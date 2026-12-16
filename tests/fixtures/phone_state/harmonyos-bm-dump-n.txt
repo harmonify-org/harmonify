@@ -1,0 +1,67 @@
+com.example.notes:
+{
+            "reason": "$string:background_playback_reason",
+            "reasonId": 16777220,
+            "requiredFeature": "",
+            "usedScene": {
+                "abilities": [
+                    "EntryAbility"
+                ],
+                "when": "always"
+            }
+        }
+    ],
+    "reqPermissionStates": [
+        0,
+        0,
+        0,
+        0
+    ],
+    "reqPermissions": [
+        "ohos.permission.FILE_ACCESS_PERSIST",
+        "ohos.permission.GET_NETWORK_INFO",
+        "ohos.permission.INTERNET",
+        "ohos.permission.KEEP_BACKGROUND_RUNNING"
+    ],
+    "routerArray": [],
+    "sandboxCreatorBundleName": "",
+    "seInfo": "",
+    "singleton": false,
+    "targetMinorApiVersion": 0,
+    "targetPatchApiVersion": 0,
+    "targetVersion": 60101024,
+    "uid": 20020270,
+    "updateTime": 1792842339774,
+    "userInfo": [
+        {
+            "accessTokenId": 537602943,
+            "accessTokenIdEx": 34897341311,
+            "bundleName": "com.example.notes",
+            "bundleUserInfo": {
+                "disabledAbilities": [],
+                "enabled": true,
+                "overlayState": [],
+                "setEnabledCaller": "",
+                "userId": 100
+            },
+            "canUninstall": true,
+            "cloneInfos": {},
+            "curAlternateIconName": "",
+            "curDynamicIconModule": "",
+            "firstInstallTime": 1783056913147,
+            "gids": [
+                20020270
+            ],
+            "installTime": 1792776605962,
+            "installedPluginSet": [],
+            "isBundleFirstLaunched": true,
+            "isRemovable": true,
+            "sandboxInfos": {},
+            "uid": 20020270,
+            "updateTime": 1792842339774
+        }
+    ],
+    "vendor": "",
+    "versionCode": 1013,
+    "versionName": "0.28.8"
+}

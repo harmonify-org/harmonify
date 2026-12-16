@@ -1,0 +1,137 @@
+name: Bug report
+description: Something in harmonify doesn't work as it should.
+title: "bug: "
+labels: ["type: bug", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. One problem per issue, please, and search the existing issues first. Never paste
+        passwords, tokens, signing files or your app's source code: describe them instead. An idea or a missing
+        capability is a feature request, a wrong docs page is Docs or upkeep, and a question goes to
+        Discussions. A security problem goes to SECURITY.md, never an issue.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and didn't find this one.
+          required: true
+        - label: Someone else could follow what I wrote to see or look into the problem.
+          required: true
+  - type: input
+    id: version
+    attributes:
+      label: harmonify version
+      description: "The output of `harmonify --version`, or the release (for example 0.48.0 Beta)."
+      placeholder: "harmonify 0.48.0 Beta"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options:
+        - beta
+        - nightly
+        - stable
+        - something else (say which in the version)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS (Apple silicon)
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating system version
+      placeholder: "Windows 11 26H2, Ubuntu 24.04, macOS 26.1, ..."
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source app
+      options:
+        - Android
+        - iOS
+        - not relevant
+  - type: dropdown
+    id: ai
+    attributes:
+      label: AI
+      options:
+        - GPT (Codex)
+        - Claude (Claude Code)
+        - My own AI service (through Codex)
+        - My own AI service (through Claude Code)
+        - not relevant
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any message harmonify printed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The commands and steps, and the app being migrated if you can name it.
+      placeholder: |
+        1. harmonify migrate ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `harmonify doctor`
+      description: Run `harmonify doctor` and paste what it prints. Remove anything private first.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How bad is it in practice?
+      options:
+        - Breaks migrations or loses data
+        - Fails often, or makes a migration much worse
+        - Fails now and then, or a small part goes wrong
+        - Only looks wrong
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        The relevant part of the output, or the migration's log (`harmonify-data/records/logs/` in the migration
+        folder). Remove anything private first.
+      render: text
+  - type: upload
+    id: attachments
+    attributes:
+      label: Screenshots, recordings or files
+      description: Screenshots, a short recording, or log files. Remove anything private first.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm,.log,.txt,.json,.zip"
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround
+      description: If you found a way around it for now, say what it was.

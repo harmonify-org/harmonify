@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Main module"
+    },
+    {
+      "name": "ability_desc",
+      "value": "Main ability"
+    },
+    {
+      "name": "ability_label",
+      "value": "HARMONIFY_SET_THIS"
+    }
+  ]
+}

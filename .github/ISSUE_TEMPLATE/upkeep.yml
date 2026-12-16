@@ -1,0 +1,41 @@
+name: Docs or upkeep
+description: A docs page is wrong or missing, a link is broken, or a dependency or tool is out of date.
+title: "upkeep: "
+labels: ["status: needs triage"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and didn't find this one.
+          required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - A docs page is wrong or missing
+        - A link is broken
+        - A dependency or tool is out of date
+        - Something else to tidy
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The page, file, command or dependency, with a link if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong or out of date
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What would fix it
+      description: Suggested text, the version to move to, or what done looks like.

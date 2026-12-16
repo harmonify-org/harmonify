@@ -1,0 +1,22 @@
+{
+  "disableAllHooks": true,
+  "disableBundledSkills": true,
+  "syncClaudeAiPlugins": false,
+  "pluginConfigs": { "cc-plugin-agents-md@builtin": { "options": { "instructionFiles": "claude-md" } } },
+  "permissions": {
+    "allow": [
+      "Read(./**)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "PowerShell",
+      "NotebookEdit",
+      "WebSearch",
+      "WebFetch",
+      "Agent",
+      "Task",
+      "TodoWrite"
+    ]
+  }
+}

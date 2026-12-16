@@ -1,0 +1,212 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------PowerManagerService----------------------------------
+POWER STATE DUMP:
+Current State: AWAKE  Reason: 34  Time: 307169035
+ScreenOffTime: Timeout=600000ms  OverrideTimeout=10000ms
+DUMP DETAILS:
+Last Screen On: 307168877
+Last Screen Off: 307164255
+Last SuspendDevice: 307164253
+Last WakeupDevice: 307168875
+Last Refresh: 307153540
+DUMP EACH STATES:
+State: AWAKE   Reason: SHELL   Time: 307169035
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: FREEZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: INACTIVE   Reason: HARD_KEY   Time: 307164488
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: STAND_BY   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DOZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SLEEP   Reason: HARD_KEY   Time: 307164489
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: HIBERNATE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SHUTDOWN   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DIM   Reason: TIMEOUT   Time: 306937749
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+RUNNING LOCK DUMP:
+  totalSize=61 validSize=0
+Summary By Type: 
+  SCREEN: 0
+  PROXIMITY_SCREEN_CONTROL: 0
+  BACKGROUND_PHONE: 0
+  RUNNINGLOCK_COORDINATION: 0
+  BACKGROUND_NOTIFICATION: 0
+  BACKGROUND_AUDIO: 0
+  BACKGROUND_SPORT: 0
+  BACKGROUND_NAVIGATION: 0
+  BACKGROUND_TASK: 0
+  BACKGROUND_USER_IDLE: 0
+Dump Lock List: 
+  index=1 time=307141230 type=SCREEN name=PowerMgrKeepOnLock uid=5528 pid=1560 state=0
+  index=2 time=307161104 type=BACKGROUND_TASK name=BoosterNetRequestRunningLock_9852 uid=1099 pid=1021 state=0
+  index=3 time=307161106 type=BACKGROUND_TASK name=BoosterNetAckRunningLock_9851 uid=1099 pid=1021 state=0
+  index=4 time=307161084 type=BACKGROUND_PHONE name=telRilRequestRunningLock_9873 uid=1001 pid=1049 state=0
+  index=5 time=307160967 type=BACKGROUND_TASK name=telRilExtRequestRunningLock_9989 uid=1001 pid=1049 state=0
+  index=6 time=307159350 type=BACKGROUND_NOTIFICATION name=distributeNotificationServicePriority_11606 uid=5523 pid=1632 state=0
+  index=7 time=307160969 type=BACKGROUND_TASK name=telRilExtAckRunningLock_9987 uid=1001 pid=1049 state=0
+  index=8 time=307161085 type=BACKGROUND_PHONE name=telRilAckRunningLock_9872 uid=1001 pid=1049 state=0
+  index=9 time=307159167 type=BACKGROUND_AUDIO name=AudioPrimaryBackgroundPlayprimary_11790 uid=1041 pid=766 state=0
+  index=10 time=307158905 type=BACKGROUND_TASK name=softbus_server_brproxy_12052 uid=1024 pid=1486 state=0
+  index=11 time=307158868 type=BACKGROUND_TASK name=handleRequestRunningLock_12089 uid=1001 pid=1049 state=0
+  index=12 time=307157064 type=BACKGROUND_PHONE name=telSmsRunningLock_13893 uid=1001 pid=1049 state=0
+  index=13 time=307157082 type=BACKGROUND_PHONE name=telSmsRunningLock_13875 uid=1001 pid=1049 state=0
+  index=14 time=307157072 type=BACKGROUND_PHONE name=telSmsRunningLock_13885 uid=1001 pid=1049 state=0
+  index=15 time=307157076 type=BACKGROUND_PHONE name=telSmsRunningLock_13880 uid=1001 pid=1049 state=0
+  index=16 time=307157064 type=BACKGROUND_PHONE name=telSmsRunningLock_13893 uid=1001 pid=1049 state=0
+  index=17 time=307157056 type=BACKGROUND_PHONE name=telSmsRunningLock_13901 uid=1001 pid=1049 state=0
+  index=18 time=307157060 type=BACKGROUND_PHONE name=telSmsRunningLock_13896 uid=1001 pid=1049 state=0
+  index=19 time=307157058 type=BACKGROUND_PHONE name=telSmsRunningLock_13899 uid=1001 pid=1049 state=0
+  index=20 time=307157056 type=BACKGROUND_PHONE name=telSmsRunningLock_13901 uid=1001 pid=1049 state=0
+  index=21 time=307157079 type=BACKGROUND_PHONE name=telSmsRunningLock_13878 uid=1001 pid=1049 state=0
+  index=22 time=307157079 type=BACKGROUND_PHONE name=telSmsRunningLock_13878 uid=1001 pid=1049 state=0
+  index=23 time=307157083 type=BACKGROUND_PHONE name=telSmsRunningLock_13873 uid=1001 pid=1049 state=0
+  index=24 time=307157081 type=BACKGROUND_PHONE name=telSmsRunningLock_13876 uid=1001 pid=1049 state=0
+  index=25 time=307157088 type=BACKGROUND_PHONE name=telSmsRunningLock_13869 uid=1001 pid=1049 state=0
+  index=26 time=307157084 type=BACKGROUND_PHONE name=telSmsRunningLock_13873 uid=1001 pid=1049 state=0
+  index=27 time=307157088 type=BACKGROUND_PHONE name=telSmsRunningLock_13869 uid=1001 pid=1049 state=0
+  index=28 time=307158869 type=BACKGROUND_TASK name=handleAckRunningLock_12088 uid=1001 pid=1049 state=0
+  index=29 time=307157729 type=BACKGROUND_TASK name=BleRunningLock_13228 uid=1096 pid=952 state=0
+  index=30 time=307157712 type=BACKGROUND_TASK name=SleepDataCollectRunningLock_13245 uid=1096 pid=952 state=0
+  index=31 time=269164992 type=BACKGROUND_TASK name=push_manager_service_highPriorityEventThread_38005965 uid=7023 pid=1241 state=0
+  index=32 time=307151036 type=BACKGROUND_TASK name=push_manager_service_defaultEventThread_19920 uid=7023 pid=1241 state=0
+  index=33 time=307151004 type=BACKGROUND_TASK name=push_manager_service_defaultThread_19953 uid=7023 pid=1241 state=0
+  index=34 time=307151023 type=BACKGROUND_TASK name=push_manager_service_healthCheckThread_19934 uid=7023 pid=1241 state=0
+  index=35 time=307132966 type=BACKGROUND_TASK name=push_manager_service_timerCallback_37990 uid=7023 pid=1241 state=0
+  index=36 time=305951058 type=BACKGROUND_TASK name=push_manager_service_systemCfgQueryThread_1219899 uid=7023 pid=1241 state=0
+  index=37 time=307133331 type=BACKGROUND_TASK name=push_manager_service_push_open_api_thread_pool_37626 uid=7023 pid=1241 state=0
+  index=38 time=307129041 type=BACKGROUND_TASK name=push_manager_service_pushAgentEventThread_41915 uid=7023 pid=1241 state=0
+  index=39 time=306835963 type=BACKGROUND_TASK name=push_manager_service_timer_callback_334993 uid=7023 pid=1241 state=0
+  index=40 time=305951054 type=BACKGROUND_TASK name=updateTokenByDeleteReason_1219902 uid=7023 pid=1241 state=0
+  index=41 time=278793702 type=SCREEN name=AccessibilityWakeLock_28377255 uid=1103 pid=748 state=0
+  index=42 time=245804 type=SCREEN name=immRunningLock_306925152 uid=20020019 pid=4057 state=0
+  index=43 time=120185053 type=BACKGROUND_TASK name=push_manager_service_hbDelayThread_186985904 uid=7023 pid=1241 state=0
+  index=44 time=307131450 type=BACKGROUND_TASK name=aodTask_39507 uid=20020019 pid=4057 state=0
+  index=45 time=307137117 type=BACKGROUND_TASK name=push_manager_service_handshake_33839 uid=7023 pid=1241 state=0
+  index=46 time=258827032 type=BACKGROUND_TASK name=push_manager_service_msgDefThread_48343924 uid=7023 pid=1241 state=0
+  index=47 time=307157735 type=BACKGROUND_TASK name=StandbyRunningLock_13222 uid=1096 pid=952 state=0
+  index=48 time=307160632 type=BACKGROUND_TASK name=DeferredProcessingWakeLock_10324 uid=1047 pid=1696 state=0
+  index=49 time=307085836 type=BACKGROUND_TASK name=push_manager_service_sceneboardPushAgentEventThread_85120 uid=7023 pid=1241 state=0
+  index=50 time=307153756 type=BACKGROUND_TASK name=bluetooth_timer_17201 uid=1002 pid=1358 state=0
+  index=51 time=307137423 type=BACKGROUND_NOTIFICATION name=timeServiceRunningLock_33533 uid=3819 pid=1287 state=0
+  index=52 time=307135983 type=BACKGROUND_TASK name=push_manager_service_downlinkThread_34974 uid=7023 pid=1241 state=0
+  index=53 time=307136215 type=BACKGROUND_TASK name=push_manager_service_connmsg_34741 uid=7023 pid=1241 state=0
+  index=54 time=281198374 type=BACKGROUND_TASK name=push_manager_service_conndetect_25972583 uid=7023 pid=1241 state=0
+  index=55 time=6599 type=SCREEN name=immRunningLock_307164357 uid=20020019 pid=4057 state=0
+  index=56 time=151836363 type=SCREEN name=MotionFwkLock_155334594 uid=5520 pid=1719 state=0
+  index=57 time=120295389 type=BACKGROUND_TASK name=push_manager_service_permissionEventThread_186875568 uid=7023 pid=1241 state=0
+  index=58 time=285082108 type=BACKGROUND_TASK name=push_manager_service_trsThread_22088849 uid=7023 pid=1241 state=0
+  index=59 time=302390871 type=BACKGROUND_TASK name=push_manager_service_uplinkmsg_4780084 uid=7023 pid=1241 state=0
+  index=60 time=302391023 type=BACKGROUND_TASK name=push_manager_service_alertThread_4779933 uid=7023 pid=1241 state=0
+  index=61 time=302390876 type=BACKGROUND_TASK name=push_manager_service_alertToMpThread_4780080 uid=7023 pid=1241 state=0
+Dump Proxy List: 
+  ProcessIndex=1 pid_uid=1021_1099 lock_cnt=2
+****lockIndex=1****workSourceSize=0****proxyCount=0
+****lockIndex=2****workSourceSize=0****proxyCount=0
+  ProcessIndex=2 pid_uid=1049_1001 lock_cnt=22
+****lockIndex=1****workSourceSize=0****proxyCount=0
+****lockIndex=2****workSourceSize=0****proxyCount=0
+****lockIndex=3****workSourceSize=0****proxyCount=0
+****lockIndex=4****workSourceSize=0****proxyCount=0
+****lockIndex=5****workSourceSize=0****proxyCount=0
+****lockIndex=6****workSourceSize=0****proxyCount=0
+****lockIndex=7****workSourceSize=0****proxyCount=0
+****lockIndex=8****workSourceSize=0****proxyCount=0
+****lockIndex=9****workSourceSize=0****proxyCount=0
+****lockIndex=10****workSourceSize=0****proxyCount=0
+****lockIndex=11****workSourceSize=0****proxyCount=0
+****lockIndex=12****workSourceSize=0****proxyCount=0
+****lockIndex=13****workSourceSize=0****proxyCount=0
+****lockIndex=14****workSourceSize=0****proxyCount=0
+****lockIndex=15****workSourceSize=0****proxyCount=0
+****lockIndex=16****workSourceSize=0****proxyCount=0
+****lockIndex=17****workSourceSize=0****proxyCount=0
+****lockIndex=18****workSourceSize=0****proxyCount=0
+****lockIndex=19****workSourceSize=0****proxyCount=0
+****lockIndex=20****workSourceSize=0****proxyCount=0
+****lockIndex=21****workSourceSize=0****proxyCount=0
+****lockIndex=22****workSourceSize=0****proxyCount=0
+  ProcessIndex=3 pid_uid=1241_7023 lock_cnt=22
+****lockIndex=1****workSourceSize=0****proxyCount=0
+****lockIndex=2****workSourceSize=0****proxyCount=0
+****lockIndex=3****workSourceSize=0****proxyCount=0
+****lockIndex=4****workSourceSize=0****proxyCount=0
+****lockIndex=5****workSourceSize=0****proxyCount=0
+****lockIndex=6****workSourceSize=0****proxyCount=0
+****lockIndex=7****workSourceSize=0****proxyCount=0
+****lockIndex=8****workSourceSize=0****proxyCount=0
+****lockIndex=9****workSourceSize=0****proxyCount=0
+****lockIndex=10****workSourceSize=0****proxyCount=0
+****lockIndex=11****workSourceSize=0****proxyCount=0
+****lockIndex=12****workSourceSize=0****proxyCount=0
+****lockIndex=13****workSourceSize=0****proxyCount=0
+****lockIndex=14****workSourceSize=0****proxyCount=0
+****lockIndex=15****workSourceSize=0****proxyCount=0
+****lockIndex=16****workSourceSize=0****proxyCount=0
+****lockIndex=17****workSourceSize=0****proxyCount=0
+****lockIndex=18****workSourceSize=0****proxyCount=0
+****lockIndex=19****workSourceSize=0****proxyCount=0
+****lockIndex=20****workSourceSize=0****proxyCount=0
+****lockIndex=21****workSourceSize=0****proxyCount=0
+****lockIndex=22****workSourceSize=0****proxyCount=0
+  ProcessIndex=4 pid_uid=1287_3819 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=5 pid_uid=1358_1002 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=6 pid_uid=1486_1024 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=7 pid_uid=1560_5528 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=8 pid_uid=1632_5523 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=9 pid_uid=1696_1047 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=10 pid_uid=1719_5520 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=11 pid_uid=4057_20020019 lock_cnt=3
+****lockIndex=1****workSourceSize=0****proxyCount=0
+****lockIndex=2****workSourceSize=0****proxyCount=0
+****lockIndex=3****workSourceSize=0****proxyCount=0
+  ProcessIndex=12 pid_uid=748_1103 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=13 pid_uid=766_1041 lock_cnt=1
+****lockIndex=1****workSourceSize=0****proxyCount=0
+  ProcessIndex=14 pid_uid=952_1096 lock_cnt=3
+****lockIndex=1****workSourceSize=0****proxyCount=0
+****lockIndex=2****workSourceSize=0****proxyCount=0
+****lockIndex=3****workSourceSize=0****proxyCount=0
+Peripherals Info: 
+  Proximity: Enabled=0 Status=0
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------ScreenlockService----------------------------------
+
+---------------------------------
+
+ Screenlock system state\tValue\t\tDescription
+ * screenState  		true		screen on / off status
+ * offReason  			0		screen failure reason
+ * interactiveState 		2		screen interaction status
+ * deviceLocked  		true		100
+ * authState  		0		100
+ * screenLocked  		true		100
+ * strongAuth  		100		0		14400000
+

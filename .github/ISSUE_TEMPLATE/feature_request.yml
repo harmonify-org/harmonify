@@ -1,0 +1,36 @@
+name: Feature request
+description: A new capability, or a better, faster or cheaper way for something to work.
+title: "feat: "
+labels: ["type: feature", "status: needs triage"]
+body:
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and didn't find this one.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What a user can't do today, or what is slow or hard, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it would work for the user. Leave the implementation to the discussion.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it, and why this one is better.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A measurement, or an app or migration that shows the need.

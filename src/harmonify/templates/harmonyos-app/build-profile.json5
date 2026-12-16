@@ -1,0 +1,46 @@
+{
+  // Project-level build profile of the migrated app.
+  // harmonify assembles the app UNSIGNED and signs it outside the build with
+  // the user's signing files, so its own builds need no signingConfigs here.
+  // When the migration is finished, harmonify may add the user's signing
+  // config for DevEco Studio.
+  "app": {
+    "products": [
+      {
+        "name": "default",
+        "compatibleSdkVersion": "6.0.1(21)",
+        "runtimeOS": "HarmonyOS",
+        // Required so hvigor 6.x can link a bytecode HAR (e.g. a native-library
+        // port dependency); harmless for apps without one. Needs compatibleSdkVersion
+        // >= 5.0.0(12), pinned above.
+        "buildOption": {
+          "strictMode": {
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

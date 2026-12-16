@@ -1,0 +1,8 @@
+{
+  "string": [
+    {"name": "note_saved", "value": "Notiz gespeichert"},
+    {"name": "note_deleted", "value": "Note deleted"},
+    {"name": "greeting", "value": "Hallo %d"},
+    {"name": "ok_alias", "value": "x"}
+  ]
+}

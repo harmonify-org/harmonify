@@ -1,0 +1,5 @@
+{
+  "string": [
+    {"name": "greeting", "value": "Bonjour %1$s"}
+  ]
+}

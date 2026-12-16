@@ -1,0 +1,14 @@
+{"timestamp": "2026-11-26T06:02:25.344Z", "type": "session_meta", "payload": {"id": "01a21672-b083-7fb2-a097-162d448d28d4", "cli_version": "0.167.0"}}
+{"timestamp": "2026-11-26T06:02:25.348Z", "type": "event_msg", "payload": {"type": "task_started"}}
+{"timestamp": "2026-11-26T06:02:25.487Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-26T06:02:25.487Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-26T06:02:25.491Z", "type": "world_state", "payload": {"type": "removed"}}
+{"timestamp": "2026-11-26T06:02:25.493Z", "type": "turn_context", "payload": {"type": "removed"}}
+{"timestamp": "2026-11-26T06:02:25.493Z", "type": "event_msg", "payload": {"type": "thread_settings_applied"}}
+{"timestamp": "2026-11-26T06:02:25.512Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-26T06:02:25.515Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-26T06:02:25.560Z", "type": "response_item", "payload": {"type": "function_call"}}
+{"timestamp": "2026-11-26T06:02:25.562Z", "type": "token_usage_record", "payload": {"thread_id": "01a21672-b083-7fb2-a097-162d448d28d4", "turn_id": "01a21672-b26e-7532-87d1-cb433d0fde85", "session_id": "01a21672-b083-7fb2-a097-162d448d28d4", "root_turn_id": "01a21672-b26e-7532-87d1-cb433d0fde85", "response_id": "resp_1", "usage": {"input_tokens": 1000, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 0, "total_tokens": 1010}, "turn_token_usage": {"input_tokens": 1000, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 0, "total_tokens": 1010}, "thread_token_usage": {"input_tokens": 1000, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 0, "total_tokens": 1010}}}
+{"timestamp": "2026-11-26T06:02:25.683Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-26T06:02:25.705Z", "type": "response_item", "payload": {"type": "function_call_output"}}
+{"timestamp": "2026-11-26T06:02:25.705Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 1000, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 0, "total_tokens": 1010}, "last_token_usage": {"input_tokens": 1000, "cached_input_tokens": 100, "cache_write_input_tokens": 0, "output_tokens": 10, "reasoning_output_tokens": 0, "total_tokens": 1010}, "last_usage_includes_reasoning": false, "model_context_window": 258400}}}

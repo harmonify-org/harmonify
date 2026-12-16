@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+dist/
+# HarmonyOS template builds and DevEco Studio files
+build/
+oh_modules/
+.hvigor/
+.preview/
+.cxx/
+.idea/
+local.properties
+# logs and secrets
+*.log
+.env
+.env.*
+# personal AI agent settings
+CLAUDE.local.md
+.claude/settings.local.json
+# macOS
+.DS_Store

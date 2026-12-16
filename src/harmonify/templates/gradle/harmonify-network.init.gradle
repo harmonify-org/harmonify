@@ -1,0 +1,75 @@
+// harmonify's network for a Gradle build: the proxy from the build's own environment (HTTPS_PROXY, NO_PROXY), the
+// trust store and, with China download servers on, the public repositories on their mirrors. Its settings come from
+// harmonify-network.json beside it, read as data: no code is made from values. Any other repository is never changed.
+import groovy.json.JsonSlurper
+import org.gradle.util.GradleVersion
+
+def cfg = new JsonSlurper().parse(new File(initscript.sourceFile.parentFile, "harmonify-network.json"))
+
+def raw = System.getenv("HTTPS_PROXY")
+if (raw) {  // no HTTPS_PROXY: the JVM proxy keys stay as the user's own gradle.properties sets them
+    def u = new URI(raw.contains("://") ? raw : "http://" + raw)
+    def login = u.rawUserInfo ? u.rawUserInfo.split(":", 2) : null
+    ["http", "https"].each { s ->
+        System.setProperty("${s}.proxyHost", u.host)
+        System.setProperty("${s}.proxyPort", String.valueOf(u.port > 0 ? u.port : 80))
+        if (login) {
+            System.setProperty("${s}.proxyUser", URLDecoder.decode(login[0], "UTF-8"))
+            System.setProperty("${s}.proxyPassword", login.length > 1 ? URLDecoder.decode(login[1], "UTF-8") : "")
+        }
+    }
+    if (login) {
+        System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "")  // Basic through CONNECT
+    }
+    def bypass = (System.getenv("NO_PROXY") ?: "").split(",").collect { it.trim() }.findAll { it }
+    if (bypass) {
+        def hosts = bypass.collect { it.startsWith(".") ? "*" + it : it }.join("|")
+        System.setProperty("http.nonProxyHosts", hosts)
+        System.setProperty("https.nonProxyHosts", hosts)
+    }
+}
+
+if (cfg.trustStore) {
+    System.setProperty("javax.net.ssl.trustStore", cfg.trustStore as String)
+    System.setProperty("javax.net.ssl.trustStoreType", "PKCS12")
+    System.setProperty("javax.net.ssl.trustStorePassword", "changeit")  // the JDK's public default: no secret
+}
+
+Map mirrors = (cfg.mirrors ?: [:]) as Map
+if (mirrors) {
+    // only what the running Gradle has: an original's own Gradle can be as old as 2.x
+    def at = { String v -> GradleVersion.current().baseVersion >= GradleVersion.version(v) }
+    def swap = { repos ->
+        repos.all { r ->
+            if (r instanceof MavenArtifactRepository && r.url != null) {
+                def to = mirrors[r.url.toString().replaceAll('/+$', '').replaceFirst('^http://', 'https://')]
+                if (to) {
+                    r.url = to
+                }
+            }
+        }
+    }
+    if (at("6.0")) {
+        gradle.beforeSettings { settings ->
+            swap(settings.pluginManagement.repositories)
+            if (at("6.8")) {
+                swap(settings.dependencyResolutionManagement.repositories)
+            }
+            swap(settings.buildscript.repositories)
+        }
+    }
+    if (at("4.4")) {  // before 4.4 the plugin repositories can't be listed: they stay as the project says
+        gradle.settingsEvaluated { settings ->
+            if (!at("6.0")) {  // no beforeSettings yet: the first chance to see them
+                swap(settings.pluginManagement.repositories)
+            }
+            if (settings.pluginManagement.repositories.isEmpty()) {  // the implicit plugin portal, on its mirror
+                settings.pluginManagement.repositories.maven { url = mirrors["https://plugins.gradle.org/m2"] }
+            }
+        }
+    }
+    gradle.beforeProject { p ->
+        swap(p.buildscript.repositories)
+        swap(p.repositories)
+    }
+}

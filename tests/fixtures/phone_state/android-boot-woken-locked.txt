@@ -1,0 +1,856 @@
+POWER MANAGER (dumpsys power)
+
+Power Manager State:
+  Settings power_manager_constants:
+    no_cached_wake_locks=true
+  mDirty=0x0
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+  mIsPowered=true
+  mPlugType=1
+  mBatteryLevel=100
+  mDreamsBatteryLevelDrain=0
+  mDockState=0
+  mStayOn=true
+  mProximityPositive=false
+  mBootCompleted=true
+  mSystemReady=true
+  mEnhancedDischargeTimeElapsed=0
+  mLastEnhancedDischargeTimeUpdatedElapsed=0
+  mEnhancedDischargePredictionIsPersonalized=false
+  mUseAutoSuspend=true
+  mHalAutoSuspendModeEnabled=false
+  mHalInteractiveModeEnabled=true
+  mWakeLockSummary=0x1
+  mNotifyLongScheduled=+50s64ms
+  mNotifyLongDispatched=(none)
+  mNotifyLongNextCheck=(none)
+  mRequestWaitForNegativeProximity=false
+  mInterceptedPowerKeyForProximity=false
+  mSandmanScheduled=false
+  mBatteryLevelLow=false
+  mLightDeviceIdleMode=false
+  mDeviceIdleMode=false
+  mDeviceIdleWhitelist=[2000, 10098, 10099, 10105, 10135, 10145, 10187, 10201, 10213, 10214]
+  mDeviceIdleTempWhitelist=[1000, 1001, 1002, 10145, 10181, 10205]
+  mLowPowerStandbyActive=false
+  mLastWakeTime=0 (23961 ms ago)
+  mLastSleepTime=0 (23961 ms ago)
+  mLastSleepReason=application
+  mLastGlobalWakeTimeRealtime=0 (23961 ms ago)
+  mLastGlobalSleepTimeRealtime=0 (23961 ms ago)
+  mLastInteractivePowerHintTime=22787 (1174 ms ago)
+  mLastScreenBrightnessBoostTime=0 (23961 ms ago)
+  mScreenBrightnessBoostInProgress=false
+  mHoldingWakeLockSuspendBlocker=true
+  mHoldingDisplaySuspendBlocker=true
+  mLastFlipTime=0
+  mIsFaceDown=false
+
+Settings and Configuration:
+  mDecoupleHalAutoSuspendModeFromDisplayConfig=false
+  mDecoupleHalInteractiveModeFromDisplayConfig=false
+  mWakeUpWhenPluggedOrUnpluggedConfig=false
+  mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig=false
+  mTheaterModeEnabled=false
+  mKeepDreamingWhenUnplugging=false
+  mSuspendWhenScreenOffDueToProximityConfig=false
+  mDreamsSupportedConfig=true
+  mDreamsEnabledByDefaultConfig=true
+  mDreamsActivatedOnSleepByDefaultConfig=false
+  mDreamsActivatedOnDockByDefaultConfig=true
+  mDreamsActivatedWhilePosturedByDefaultConfig=false
+  mDreamsEnabledOnBatteryConfig=false
+  mDreamsBatteryLevelMinimumWhenPoweredConfig=-1
+  mDreamsBatteryLevelMinimumWhenNotPoweredConfig=15
+  mDreamsBatteryLevelDrainCutoffConfig=5
+  mDreamsEnabledSetting=true
+  mDreamsActivateOnSleepSetting=false
+  mDreamsActivateOnDockSetting=true
+  mDreamsActivateWhilePosturedSetting=false
+  mDozeAfterScreenOff=true
+  mBrightWhenDozingConfig=false
+  mMinimumScreenOffTimeoutConfig=10000
+  mMaximumScreenDimDurationConfig=7000
+  mMaximumScreenDimRatioConfig=0.20000005
+  mAttentiveTimeoutConfig=-1
+  mAttentiveTimeoutSetting=-1
+  mAttentiveWarningDurationConfig=30000
+  mScreenOffTimeoutSetting=2147483647
+  mSleepTimeoutSetting=-1
+  mMaximumScreenOffTimeoutFromDeviceAdmin=9223372036854775807 (enforced=false)
+  mStayOnWhilePluggedInSetting=1
+  mUserActivityTimeoutOverrideFromWindowManager=-1
+  mUserInactiveOverrideFromWindowManager=false
+  mDozeScreenStateOverrideFromDreamManager=0
+  mDrawWakeLockOverrideFromSidekick=false
+  mDozeScreenBrightnessOverrideFromDreamManager=-1
+  mUseNormalBrightnessForDoze=false
+  mScreenBrightnessMinimum=0.035433073
+  mScreenBrightnessMaximum=1.0
+  mScreenBrightnessDefault=0.39763778
+  mDoubleTapWakeEnabled=false
+  mForegroundProfile=0
+  mUserId=0
+
+Attentive timeout: -1 ms
+Sleep timeout: -1 ms
+Screen off timeout: 2147483647 ms
+Screen dim duration: 7000 ms
+
+UID states (changing=false changed=false):
+  UID 1000:   ACTIVE  count=1 state=0
+  UID 1001:   ACTIVE  count=0 state=0
+  UID 1002:   ACTIVE  count=0 state=0
+  UID 1068:   ACTIVE  count=0 state=0
+  UID 1073:   ACTIVE  count=0 state=0
+  UID u0a97:   ACTIVE  count=0 state=5
+  UID u0a141: INACTIVE  count=0 state=19
+  UID u0a145:   ACTIVE  count=0 state=10
+  UID u0a152: INACTIVE  count=0 state=19
+  UID u0a181:   ACTIVE  count=0 state=0
+  UID u0a185:   ACTIVE  count=0 state=2
+  UID u0a205:   ACTIVE  count=0 state=6
+  UID u0a211:   ACTIVE  count=0 state=5
+  UID u0a213: INACTIVE  count=0 state=19
+
+Looper state:
+  Looper (PowerManagerService, tid 51) {19e2112}
+    (MessageQueue is using Concurrent implementation)
+    State: android.os.MessageQueue$TimedParkStateNode@1e4c199
+    PriorityQueue Messages: 
+    AsyncPriorityQueue Messages: 
+    Message 1: { when=+50s63ms what=4 target=android.os.Handler }
+    Message 2: { when=+24d20h31m15s472ms what=1 target=android.os.Handler }
+    (Total messages: 3, polling=true, quitting=false)
+
+Wake Locks: size=1
+  PARTIAL_WAKE_LOCK                 'UwbServiceCore:mUwbWakeLock' ACQ=-442ms (uid=1000 pid=677)
+
+Suspend Blockers: size=5
+  PowerManagerService.Booting: ref count=0 []
+  PowerManagerService.WakeLocks: ref count=1 [unknown: (11-06 13:15:46.323)]
+  PowerManagerService.Display: ref count=1 [holding display: (11-06 13:15:33.431)]
+  PowerManagerService.Broadcasts: ref count=0 []
+  PowerManagerService.WirelessChargerDetector: ref count=0 []
+
+Display Power: com.android.server.power.PowerManagerService$1@6b93c5e
+
+Battery saving stats:
+  Battery Saver is currently: OFF
+    Times full enabled: 0
+    Times adaptive enabled: 0
+  
+  Drain stats:
+                     Battery saver OFF                          ON
+  NonDoze NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Deep    NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Light   NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+
+Battery saver policy (*NOTE* they only apply when battery saver is ON):
+  Settings: battery_saver_constants
+    value: 
+  Settings: (overlay)
+    value: 
+  DeviceConfig: battery_saver
+    N/A
+  mAccessibilityEnabled=false
+  mAutomotiveProjectionActive=false
+  mPolicyLevel=0
+  
+  Policy 'default full'
+    advertise_is_enabled=true
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=true
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=true
+  
+  Policy 'current full'
+    advertise_is_enabled=true
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=true
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=true
+  
+  Policy 'default adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'current adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'effective'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+
+Battery saver state machine:
+  Enabled=false
+    full=false
+    adaptive=false
+  mState=1
+  mLastChangedIntReason=0
+  mLastChangedStrReason=null
+  mBootCompleted=true
+  mSettingsLoaded=true
+  mBatteryStatusSet=true
+  mIsPowered=true
+  mBatteryLevel=100
+  mIsBatteryLevelLow=false
+  mSettingAutomaticBatterySaver=0
+  mSettingBatterySaverEnabled=false
+  mSettingBatterySaverEnabledSticky=false
+  mSettingBatterySaverStickyAutoDisableEnabled=true
+  mSettingBatterySaverStickyAutoDisableThreshold=90
+  mSettingBatterySaverTriggerThreshold=0
+  mBatterySaverStickyBehaviourDisabled=false
+  mBatterySaverTurnedOffNotificationEnabled=true
+  mDynamicPowerSavingsDefaultDisableThreshold=80
+  mDynamicPowerSavingsDisableThreshold=80
+  mDynamicPowerSavingsEnableBatterySaver=false
+  mLastAdaptiveBatterySaverChangedExternallyElapsed=0
+AttentionDetector:
+ mIsSettingEnabled=false
+ mMaxExtensionMillis=900000
+ mPreDimCheckDurationMillis=2000
+ mEffectivePostDimTimeout=0
+ mLastUserActivityTime(excludingAttention)=22783
+ mAttentionServiceSupported=false
+ mRequested=false
+
+Profile power states: size=0
+Display Group User Activity:
+  displayGroupId=0
+  userActivitySummary=0x1
+  lastUserActivityTime=22787 (1268 ms ago)
+  lastUserActivityTimeNoChangeLights=0 (24055 ms ago)
+  mWakeLockSummary=0x1
+
+Wireless Charger Detector State:
+  mGravitySensor={Sensor name="Gravity Sensor", vendor="AOSP", version=3, type=9, maxRange=19.6133, resolution=2.480159E-4, power=12.7, minDelay=10000}
+  mPoweredWirelessly=false
+  mAtRest=false
+  mRestX=0.0, mRestY=0.0, mRestZ=0.0
+  mDetectionInProgress=false
+  mDetectionStartTime=0 (never)
+  mMustUpdateRestPosition=false
+  mTotalSamples=0
+  mMovingSamples=0
+  mFirstSampleX=0.0, mFirstSampleY=0.0, mFirstSampleZ=0.0
+  mLastSampleX=0.0, mLastSampleY=0.0, mLastSampleZ=0.0
+Notifier:
+Partial Wakelock Log:
+Wake Lock Log
+  11-06 13:15:36.827 - 1000 (System) - ACQ WiredAccessoryManager (partial)
+  11-06 13:15:37.383 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.394 - 1000 (System) - REL NetworkStats
+  11-06 13:15:37.394 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.398 - 1000 (System) - REL NetworkStats
+  11-06 13:15:37.605 - 1000 (System) - ACQ GnssVisibilityControl (partial)
+  11-06 13:15:37.631 - 1000 (System) - REL GnssVisibilityControl
+  11-06 13:15:37.704 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.705 - 1000 (System) - REL NetworkStats
+  11-06 13:15:38.335 - 1000 (System) - REL WiredAccessoryManager
+  11-06 13:15:39.185 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:39.202 - 1000 (System) - REL NetworkStats
+  11-06 13:15:39.427 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.433 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:39.433 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.472 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:39.472 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.472 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:39.712 - 1000 (System) - ACQ *job*r/@usagestats_mapping@android/com.android.server.usage.UsageStatsIdleService (partial)
+  11-06 13:15:39.713 - 1000 (System) - ACQ *job*r/@usagestats_mapping@android/com.android.server.usage.UsageStatsIdleService (partial)
+  11-06 13:15:39.718 - 1000 (System) - REL *job*r/@usagestats_mapping@android/com.android.server.usage.UsageStatsIdleService
+  11-06 13:15:39.722 - 1000 (System) - ACQ *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService (partial)
+  11-06 13:15:39.723 - 1000 (System) - ACQ *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService (partial)
+  11-06 13:15:39.727 - 1000 (System) - REL *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService
+  11-06 13:15:39.727 - 1000 (System) - ACQ *job*r/android/com.android.server.notification.NotificationHistoryJobService (partial)
+  11-06 13:15:39.836 - 1000 (System) - ACQ *job*r/android/com.android.server.notification.NotificationHistoryJobService (partial)
+  11-06 13:15:39.838 - 1000 (System) - REL *job*r/android/com.android.server.notification.NotificationHistoryJobService
+  11-06 13:15:39.903 - 1000 (System) - REL *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService
+  11-06 13:15:39.916 - 1000 (System) - REL *job*r/@usagestats_mapping@android/com.android.server.usage.UsageStatsIdleService
+  11-06 13:15:39.927 - 1000 (System) - REL *job*r/android/com.android.server.notification.NotificationHistoryJobService
+  11-06 13:15:39.930 - 1000 (System) - ACQ *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService (partial)
+  11-06 13:15:39.930 - 1000 (System) - ACQ *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService (partial)
+  11-06 13:15:39.939 - 1000 (System) - REL *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService
+  11-06 13:15:39.948 - 1000 (System) - REL *job*r/@SettingsProviderJobsNamespace@com.android.providers.settings/.WriteFallbackSettingsFilesJobService
+  11-06 13:15:39.991 - 1001 (com.android.stk,...) - ACQ GsmInboundSmsHandler (partial)
+  11-06 13:15:40.023 - 1001 (com.android.stk,...) - ACQ CdmaInboundSmsHandler (partial)
+  11-06 13:15:40.023 - 1073 (com.google.android.networkstack,...) - ACQ GsmCellBroadcastHandler (partial)
+  11-06 13:15:40.044 - 1073 (com.google.android.networkstack,...) - ACQ CellBroadcastHandler (partial)
+  11-06 13:15:40.049 - 1073 (com.google.android.networkstack,...) - ACQ CdmaServiceCategoryProgramHandler (partial)
+  11-06 13:15:40.099 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.100 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:40.100 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.111 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:40.111 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.112 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:40.434 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.435 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:40.439 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.447 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:40.447 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.447 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.152 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.152 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.152 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.154 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.154 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.155 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.190 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.192 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.192 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.229 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.229 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.231 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.235 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.239 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.239 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.242 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.242 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.242 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.247 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.247 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.247 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.251 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.251 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.254 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.267 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.267 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.267 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.268 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.268 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.268 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.269 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.269 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.269 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.274 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.274 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.279 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.311 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.312 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.312 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.319 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.319 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.319 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.319 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.323 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.323 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.340 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.340 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.340 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.344 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.346 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.351 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.375 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.375 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.375 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.459 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.465 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.465 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.471 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.471 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.471 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.485 - 1000 (System) - ACQ *job*r/com.android.settings/.sim.receivers.SimSlotChangeService (partial)
+  11-06 13:15:41.486 - 1000 (System) - ACQ *job*r/com.android.settings/.sim.receivers.SimSlotChangeService (partial)
+  11-06 13:15:41.490 - 1000 (System) - REL *job*r/com.android.settings/.sim.receivers.SimSlotChangeService
+  11-06 13:15:41.495 - 1000 (System) - REL *job*r/com.android.settings/.sim.receivers.SimSlotChangeService
+  11-06 13:15:41.509 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.510 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.510 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.512 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.512 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.512 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.513 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.513 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.513 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.514 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.514 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.515 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.535 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.536 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.536 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.548 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.548 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.550 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.588 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.589 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.589 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.593 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.593 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.594 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.594 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.606 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.606 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.611 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.611 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.612 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.763 - 1001 (com.android.stk,...) - REL GsmInboundSmsHandler
+  11-06 13:15:41.763 - 1001 (com.android.stk,...) - REL CdmaInboundSmsHandler
+  11-06 13:15:41.771 - 1001 (com.android.stk,...) - ACQ NitzSignalInputFilterPredicateFactory (partial)
+  11-06 13:15:41.772 - 1001 (com.android.stk,...) - REL NitzSignalInputFilterPredicateFactory
+  11-06 13:15:41.780 - 1000 (System) - ACQ time_detector (partial)
+  11-06 13:15:41.780 - 1000 (System) - REL time_detector
+  11-06 13:15:41.795 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.798 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.799 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.818 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.818 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.818 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.819 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.822 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.823 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.831 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.831 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.833 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.839 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.839 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.839 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.841 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.841 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.841 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.875 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.876 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.876 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.890 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.890 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.894 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.903 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.903 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.903 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.908 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.908 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.908 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.911 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.920 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.923 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.980 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:41.981 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.981 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.219 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.235 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.235 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.261 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.261 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.263 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.369 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.369 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.370 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.375 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.375 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.376 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.378 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.378 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.378 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.380 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.382 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.384 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.399 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.407 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.407 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.422 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.422 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.422 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.423 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.423 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.423 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.424 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.424 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.425 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.426 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.426 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.426 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.428 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.428 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.428 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.446 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.448 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.449 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.460 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.460 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.460 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.463 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.463 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.463 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.483 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.484 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.484 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.716 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.716 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.717 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.731 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.731 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.731 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.901 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.905 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.906 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.911 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:42.911 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.911 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.009 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.010 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.010 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.016 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.016 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.017 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.019 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.020 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.020 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.021 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.021 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.027 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.044 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.045 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.045 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.053 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.053 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.054 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.056 - 1073 (com.google.android.networkstack,...) - REL CdmaServiceCategoryProgramHandler
+  11-06 13:15:43.057 - 1073 (com.google.android.networkstack,...) - REL CellBroadcastHandler
+  11-06 13:15:43.057 - 1073 (com.google.android.networkstack,...) - REL GsmCellBroadcastHandler
+  11-06 13:15:43.268 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.269 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.269 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.275 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.276 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.276 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.280 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.281 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.281 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.284 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.284 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.284 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.287 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.287 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.288 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.288 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.288 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.289 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.299 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.299 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.299 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.303 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.303 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.304 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.400 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.400 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.400 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.403 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.403 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.404 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.539 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.539 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.539 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.571 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.571 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.572 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.572 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.573 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.573 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.574 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.574 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.574 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.580 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.580 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.580 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.581 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.581 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.581 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.589 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.590 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.590 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.591 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.591 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.591 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.596 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.596 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.597 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.601 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.601 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.602 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.603 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.603 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.603 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.604 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.604 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.604 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:43.916 - 1000 (System) - ACQ GnssVisibilityControl (partial)
+  11-06 13:15:43.917 - 1000 (System) - REL GnssVisibilityControl
+  11-06 13:15:44.131 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.132 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.132 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.139 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.139 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.143 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.155 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.161 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.161 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.169 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.169 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.169 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.203 - 1000 (System) - ACQ *job*r/com.android.settings/.sim.PrimarySubscriptionListChangedService (partial)
+  11-06 13:15:44.204 - 1000 (System) - ACQ *job*r/com.android.settings/.sim.PrimarySubscriptionListChangedService (partial)
+  11-06 13:15:44.277 - 1000 (System) - REL *job*r/com.android.settings/.sim.PrimarySubscriptionListChangedService
+  11-06 13:15:44.284 - 1000 (System) - REL *job*r/com.android.settings/.sim.PrimarySubscriptionListChangedService
+  11-06 13:15:44.686 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.687 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.687 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.724 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:44.724 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.727 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.685 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.686 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.691 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.708 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.709 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.709 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.739 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.740 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.740 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.766 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.766 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.767 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.893 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.895 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.895 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.959 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.967 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.967 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.990 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.992 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:45.993 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:46.027 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:46.027 - 1001 (com.android.stk,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:46.031 - 1001 (com.android.stk,...) - REL *telephony-radio*
+  11-06 13:15:46.323 - 1000 (System) - ACQ UwbServiceCore:mUwbWakeLock (partial)
+  -
+  Events: 383, Time-Resets: 9
+  Buffer, Bytes used: 1039
+  Tag Database: size(32), entries: 17, Bytes used: 1986
+
+Full Wakelock Log:
+Wake Lock Log
+  -
+  Events: 0, Time-Resets: 0
+  Buffer, Bytes used: 0
+  Tag Database: size(16), entries: 0, Bytes used: 128
+
+
+Wakefulness Session Observer:
+default timeout: 2147483647
+override timeout: -1
+  Wakefulness Session Power Group powerGroupId: 0
+    current wakefulness: 0
+    current user activity event: 6
+    current user activity duration: 1692
+    previous user activity event: 0
+    previous user activity duration: 24480
+    is in override timeout: false
+    mIsInteractive: false
+    current screen policy: 3
+    current screen policy duration: 24479
+    previous screen policy: 3
+    past screen policy duration: 0
+
+FaceDownDetector:
+  mFaceDown=false
+  mActive=true
+  mLastFlipTime=0
+  mSensorMaxLatencyMicros=2000000
+  mUserInteractionBackoffMillis=60000
+  mPreviousResultTime=0
+  mPreviousResultType=1
+  mMillisSaved=0
+  mZAccelerationThreshold=-9.5
+  mAccelerationThreshold=0.2
+  mTimeThreshold=PT1S
+  mEnabledOverride=true
+AmbientDisplaySuppressionController:
+ ambientDisplaySuppressed=false
+ mSuppressionTokens={}
+
+Low Power Standby Controller:
+  mIsActive=false
+  mIsEnabled=false
+  mSupportedConfig=false
+  mEnabledByDefaultConfig=false
+  mStandbyTimeoutConfig=0
+  mEnableCustomPolicy=false
+  Allowed UIDs=[]
+  
+  UID allowed reasons:
+
+ScreenTimeoutOverridePolicy:
+  mScreenTimeoutOverrideConfig=-1
+  mLastAutoReleaseReason=-1
+PowerManagerFlags:
+ enable_early_screen_timeout_detector:                 true (def:true)
+ improve_wakelock_latency:                             true (def:true)
+ per_display_wake_by_touch:                            true (def:true)
+ framework_wakelock_info:                              false (def:false)
+ move_wsc_logging_to_notifier:                         true (def:true)
+ wakelock_attribution_via_workchain:                   true (def:true)
+ disable_frozen_process_wakelocks:                     false (def:false)
+WINDOW MANAGER POLICY STATE (dumpsys window policy)
+    mSafeMode=false mSystemReady=true mSystemBooted=true
+    mCameraLensCoverState=CAMERA_LENS_COVER_ABSENT
+    mWakeGestureEnabledSetting=true
+    mUiMode=UI_MODE_TYPE_NORMALmEnableCarDockHomeCapture=false
+    mLidKeyboardAccessibility=0 mLidNavigationAccessibility=0 getLidBehavior=LID_BEHAVIOR_NONE
+    mLongPressOnBackBehavior=LONG_PRESS_BACK_NOTHING
+    mLongPressOnHomeBehavior=LONG_PRESS_HOME_ASSIST
+    mDoubleTapOnHomeBehavior=DOUBLE_TAP_HOME_NOTHING
+    mShortPressOnPowerBehavior=SHORT_PRESS_POWER_GO_TO_SLEEP
+    mLongPressOnPowerBehavior=LONG_PRESS_POWER_ASSISTANT
+    mSettingsKeyBehavior=SETTINGS_KEY_BEHAVIOR_SETTINGS_ACTIVITY
+    mLongPressOnPowerAssistantTimeoutMs=500
+    mVeryLongPressOnPowerBehavior=VERY_LONG_PRESS_POWER_NOTHING
+    mDoublePressOnPowerBehavior=MULTI_PRESS_POWER_NOTHING
+    mTriplePressOnPowerBehavior=MULTI_PRESS_POWER_NOTHING
+    mSupportShortPressPowerWhenDefaultDisplayOn=false
+    mPowerVolUpBehavior=POWER_VOLUME_UP_BEHAVIOR_GLOBAL_ACTIONS
+    mShortPressOnSleepBehavior=SHORT_PRESS_SLEEP_GO_TO_SLEEP
+    mShortPressOnWindowBehavior=SHORT_PRESS_WINDOW_PICTURE_IN_PICTURE
+    mShortPressOnStemPrimaryBehavior=SHORT_PRESS_PRIMARY_NOTHING
+    mDoublePressOnStemPrimaryBehavior=DOUBLE_PRESS_PRIMARY_NOTHING
+    mTriplePressOnStemPrimaryBehavior=TRIPLE_PRESS_PRIMARY_NOTHING
+    mLongPressOnStemPrimaryBehavior=LONG_PRESS_PRIMARY_NOTHING
+    mAllowStartActivityForLongPressOnPowerDuringSetup=false
+    mHasSoftInput=true
+    mDismissImeOnBackKeyPressed=false mIncallPowerBehavior=sleep
+    mIncallBackBehavior=<nothing> mEndcallBehavior=sleep
+    mDisplayHomeButtonHandlers=
+    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
+    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=2147483647 mLockScreenTimerActive=false
+    mKidsModeEnabled=false
+    mKeyMapping.size=0
+    KeyCombination rules:
+    SingleKey rules:
+      KeyCode=KEYCODE_POWER, LongPress=true, VeryLongPress=false, MaxMultiPressCount=1
+      KeyCode=KEYCODE_STYLUS_BUTTON_TAIL, LongPress=false, VeryLongPress=false, MaxMultiPressCount=2
+    Deferred key action executor:
+      empty
+    WakeGestureListener
+      mTriggerRequested=false
+      mSensor=null
+    KeyguardServiceDelegate
+      showing=true
+      inputRestricted=false
+      occluded=false
+      secure=true
+      dreaming=false
+      systemIsReady=true
+      deviceHasKeyguard=true
+      enabled=true
+      offReason=0
+      currentUser=-10000
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+    Looper state:
+      Looper (android.ui, tid 23) {fc39078}
+        (MessageQueue is using Concurrent implementation)
+        State: android.os.MessageQueue$StateNode@ff0522c
+        PriorityQueue Messages: 
+        AsyncPriorityQueue Messages: 
+        (Total messages: 1, polling=true, quitting=false)
+    ModifierShortcutManager shortcuts:
+      e Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_EMAIL]} }
+          Resolves to: Gmail
+      u Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CALCULATOR]} }
+          <No KeyboardShortcutInfo available for this shortcut>
+      p Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CONTACTS]} }
+          Resolves to: Contacts
+      c Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CALENDAR]} }
+          Resolves to: Calendar
+      b Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.android.chrome cmp=com.android.chrome/com.google.android.apps.chrome.Main (has extras) }
+          Resolves to: Chrome
+      m Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_MAPS]} }
+          Resolves to: Maps
+      y Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity }
+          Resolves to: YouTube
+Trust manager state:
+ User "Owner" (id=0, flags=0x4c13) (current): trustState=UNTRUSTED, trustManaged=0, deviceLocked=0, isActiveUnlockRunning=0, strongAuthRequired=0x1
+   Enabled agents:
+   Events:
+
+target service=null
+connected=false

@@ -1,0 +1,122 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        2267216 cz.martykan.forecastie/.activities.SplashActivity filter 4b300ea
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.net.conn.CONNECTIVITY_CHANGE:
+        4257797 cz.martykan.forecastie/.AlarmReceiver filter 5bd9eb7
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.PACKAGE_REPLACED"
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+          Action: "android.intent.action.LOCALE_CHANGED"
+      android.intent.action.PACKAGE_REPLACED:
+        4257797 cz.martykan.forecastie/.AlarmReceiver filter 5bd9eb7
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.PACKAGE_REPLACED"
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+          Action: "android.intent.action.LOCALE_CHANGED"
+      android.intent.action.LOCALE_CHANGED:
+        4257797 cz.martykan.forecastie/.AlarmReceiver filter 5bd9eb7
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.PACKAGE_REPLACED"
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+          Action: "android.intent.action.LOCALE_CHANGED"
+      android.intent.action.BOOT_COMPLETED:
+        4257797 cz.martykan.forecastie/.AlarmReceiver filter 5bd9eb7
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.PACKAGE_REPLACED"
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+          Action: "android.intent.action.LOCALE_CHANGED"
+      android.appwidget.action.APPWIDGET_UPDATE:
+        42e1d84 cz.martykan.forecastie/.widgets.ExtensiveWidgetProvider filter 97adfdb
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        cb8f96d cz.martykan.forecastie/.widgets.TimeWidgetProvider filter 7e83a78
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        e0f99a2 cz.martykan.forecastie/.widgets.SimpleWidgetProvider filter 81a551
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        2bff633 cz.martykan.forecastie/.widgets.ClassicTimeWidgetProvider filter 53841b6
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+
+Registered ContentProviders:
+  cz.martykan.forecastie/androidx.lifecycle.ProcessLifecycleOwnerInitializer:
+    Provider{7318df0 cz.martykan.forecastie/androidx.lifecycle.ProcessLifecycleOwnerInitializer}
+  cz.martykan.forecastie/.utils.StubContentProvider:
+    Provider{f8bf69 cz.martykan.forecastie/.utils.StubContentProvider}
+
+ContentProvider Authorities:
+  [cz.martykan.forecastie.lifecycle-process]:
+    Provider{7318df0 cz.martykan.forecastie/androidx.lifecycle.ProcessLifecycleOwnerInitializer}
+      applicationInfo=ApplicationInfo{871adee cz.martykan.forecastie}
+  [cz.martykan.forecastie.authority]:
+    Provider{f8bf69 cz.martykan.forecastie/.utils.StubContentProvider}
+      applicationInfo=ApplicationInfo{871adee cz.martykan.forecastie}
+
+Key Set Manager:
+  [cz.martykan.forecastie]
+      Signing KeySets: 164
+
+Packages:
+  Package [cz.martykan.forecastie] (f79c28f):
+    userId=10548
+    pkg=Package{e07d0d5 cz.martykan.forecastie}
+    codePath=/data/app/cz.martykan.forecastie-OgUrzZ_U-YuDatPQ-iBI9w==
+    resourcePath=/data/app/cz.martykan.forecastie-OgUrzZ_U-YuDatPQ-iBI9w==
+    legacyNativeLibraryDir=/data/app/cz.martykan.forecastie-OgUrzZ_U-YuDatPQ-iBI9w==/lib
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    versionCode=75 minSdk=19 targetSdk=36
+    versionName=1.23
+    splits=[base]
+    apkSigningVersion=3
+    applicationInfo=ApplicationInfo{871adee cz.martykan.forecastie}
+    applicationInfo.owns=0
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    hwflags=[ ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE ]
+    dataDir=/data/user/0/cz.martykan.forecastie
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-10-15 11:34:53
+    firstInstallTime=2026-10-15 11:34:53
+    lastUpdateTime=2026-10-15 11:34:53
+    signatures=PackageSignatures{9b9991c version:3, signatures:[f00a29e8], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.ACCESS_COARSE_LOCATION
+      android.permission.ACCESS_FINE_LOCATION
+      android.permission.FOREGROUND_SERVICE
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.POST_NOTIFICATIONS
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.SCHEDULE_EXACT_ALARM
+    install permissions:
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+    User 0: ceDataInode=35183 installed=true hidden=false suspended=false stopped=true notLaunched=false enabled=0 instant=false virtual=false
+      gids=[3003]
+      runtime permissions:
+        android.permission.ACCESS_FINE_LOCATION: granted=false, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+
+Compiler stats:
+  [cz.martykan.forecastie]
+     base.apk - 5178
+
+Active APEX packages:
+
+
+Inactive APEX packages:
+
+
+Factory APEX packages:
+
+
+  APEX session state:

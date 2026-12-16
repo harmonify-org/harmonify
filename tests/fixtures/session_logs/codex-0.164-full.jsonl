@@ -1,0 +1,29 @@
+{"timestamp": "2026-11-03T15:35:14.554Z", "type": "session_meta", "payload": {"id": "01a1a20c-da35-77c3-a1b4-a6bcbee0e803", "cli_version": "0.164.0"}}
+{"timestamp": "2026-11-03T15:35:14.554Z", "type": "event_msg", "payload": {"type": "task_started"}}
+{"timestamp": "2026-11-03T15:35:15.449Z", "type": "response_item", "payload": {"type": "additional_tools"}}
+{"timestamp": "2026-11-03T15:35:15.450Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.450Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.450Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.451Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.451Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.455Z", "type": "event_msg", "payload": {"type": "thread_settings_applied"}}
+{"timestamp": "2026-11-03T15:35:15.457Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:15.457Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:17.633Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:17.635Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:17.803Z", "type": "response_item", "payload": {"type": "custom_tool_call"}}
+{"timestamp": "2026-11-03T15:35:17.931Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:17.936Z", "type": "response_item", "payload": {"type": "custom_tool_call_output"}}
+{"timestamp": "2026-11-03T15:35:17.937Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 15084, "cached_input_tokens": 12288, "cache_write_input_tokens": 0, "output_tokens": 50, "reasoning_output_tokens": 0, "total_tokens": 15134}, "last_token_usage": {"input_tokens": 15084, "cached_input_tokens": 12288, "cache_write_input_tokens": 0, "output_tokens": 50, "reasoning_output_tokens": 0, "total_tokens": 15134}, "model_context_window": 475000}}}
+{"timestamp": "2026-11-03T15:35:20.563Z", "type": "response_item", "payload": {"type": "custom_tool_call"}}
+{"timestamp": "2026-11-03T15:35:20.639Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:20.642Z", "type": "response_item", "payload": {"type": "custom_tool_call_output"}}
+{"timestamp": "2026-11-03T15:35:20.643Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 30281, "cached_input_tokens": 27264, "cache_write_input_tokens": 0, "output_tokens": 79, "reasoning_output_tokens": 0, "total_tokens": 30360}, "last_token_usage": {"input_tokens": 15197, "cached_input_tokens": 14976, "cache_write_input_tokens": 0, "output_tokens": 29, "reasoning_output_tokens": 0, "total_tokens": 15226}, "model_context_window": 475000}}}
+{"timestamp": "2026-11-03T15:35:22.706Z", "type": "response_item", "payload": {"type": "custom_tool_call"}}
+{"timestamp": "2026-11-03T15:35:22.786Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:22.788Z", "type": "response_item", "payload": {"type": "custom_tool_call_output"}}
+{"timestamp": "2026-11-03T15:35:22.788Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 45565, "cached_input_tokens": 42368, "cache_write_input_tokens": 0, "output_tokens": 108, "reasoning_output_tokens": 0, "total_tokens": 45673}, "last_token_usage": {"input_tokens": 15284, "cached_input_tokens": 15104, "cache_write_input_tokens": 0, "output_tokens": 29, "reasoning_output_tokens": 0, "total_tokens": 15313}, "model_context_window": 475000}}}
+{"timestamp": "2026-11-03T15:35:24.590Z", "type": "event_msg", "payload": {"type": "item_completed"}}
+{"timestamp": "2026-11-03T15:35:24.591Z", "type": "response_item", "payload": {"type": "message"}}
+{"timestamp": "2026-11-03T15:35:24.596Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 60938, "cached_input_tokens": 54656, "cache_write_input_tokens": 0, "output_tokens": 121, "reasoning_output_tokens": 0, "total_tokens": 61059}, "last_token_usage": {"input_tokens": 15373, "cached_input_tokens": 12288, "cache_write_input_tokens": 0, "output_tokens": 13, "reasoning_output_tokens": 0, "total_tokens": 15386}, "model_context_window": 475000}}}
+{"timestamp": "2026-11-03T15:35:24.598Z", "type": "event_msg", "payload": {"type": "task_complete"}}

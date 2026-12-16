@@ -1,0 +1,5 @@
+{
+  "plural": [
+    {"name": "notes_count", "value": [{"quantity": "other", "value": "%d Notizen"}]}
+  ]
+}

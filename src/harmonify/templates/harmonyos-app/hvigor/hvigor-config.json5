@@ -1,0 +1,19 @@
+{
+  // Must equal the modelVersion in the root oh-package.json5.
+  "modelVersion": "5.0.0",
+  // Empty: the @ohos/* hvigor build-plugins are resolved from the bundled SDK,
+  // not from a registry, so the app declares no hvigor dependencies.
+  "dependencies": {},
+  "execution": {
+    "daemon": false
+  },
+  "logging": {
+    "level": "info"
+  },
+  "debugging": {
+    "stacktrace": false
+  },
+  "nodeOptions": {
+    "exposeGC": true
+  }
+}

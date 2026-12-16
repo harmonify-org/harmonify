@@ -1,0 +1,55 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------PowerManagerService----------------------------------
+POWER STATE DUMP:
+Current State: AWAKE  Reason: 34  Time: 124792752
+ScreenOffTime: Timeout=600000ms  OverrideTimeout=10000ms
+DUMP DETAILS:
+Last Screen On: 124792573
+Last Screen Off: 124787337
+Last SuspendDevice: 124787333
+Last WakeupDevice: 124792571
+Last Refresh: 124727349
+DUMP EACH STATES:
+State: AWAKE   Reason: SHELL   Time: 124792752
+   Failure: UNKNOWN   Reason:    From: UNKNOWN   Time: 0
+
+State: FREEZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: INACTIVE   Reason: HARD_KEY   Time: 124787583
+   Failure: UNKNOWN   Reason:    From: UNKNOWN   Time: 0
+
+State: STAND_BY   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DOZE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SLEEP   Reason: HARD_KEY   Time: 124787592
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: HIBERNATE   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: SHUTDOWN   Reason: INIT   Time: 0
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+State: DIM   Reason: TIMEOUT   Time: 124613147
+   Failure: INIT   Reason:    From: AWAKE   Time: 0
+
+----------------------------------ScreenlockService----------------------------------
+
+---------------------------------
+
+ Screenlock system state\tValue\t\tDescription
+ * screenState  		true		screen on / off status
+ * offReason  			0		screen failure reason
+ * interactiveState 		2		screen interaction status
+ * deviceLocked  		false		100
+ * authState  		4		100
+ * screenLocked  		true		100
+ * strongAuth  		100		0		0
+

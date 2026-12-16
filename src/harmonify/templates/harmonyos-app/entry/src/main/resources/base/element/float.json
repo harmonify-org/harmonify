@@ -1,0 +1,12 @@
+{
+  "float": [
+    {
+      "name": "title_size",
+      "value": "28fp"
+    },
+    {
+      "name": "body_size",
+      "value": "16fp"
+    }
+  ]
+}

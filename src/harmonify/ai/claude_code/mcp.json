@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "hulistmi": {"type": "http", "url": "https://hulistmi-ai.y6vd2dkjgb.workers.dev/mcp"}
+  }
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_name" translatable="false">Notes</string>
+    <string name="note_saved">Note saved</string>
+    <string name="note_deleted">Note deleted</string>
+    <string name="greeting">Hello <xliff:g id="name">%1$s</xliff:g></string>
+    <string name="untranslated">Only English</string>
+    <string name="ok_alias">@string/note_saved</string>
+    <string name="welcome">Welcome, %1$s</string>
+    <plurals name="notes_count">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
+    <string-array name="sort">
+        <item>By date</item>
+    </string-array>
+</resources>

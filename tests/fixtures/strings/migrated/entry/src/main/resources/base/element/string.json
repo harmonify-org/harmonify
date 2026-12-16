@@ -1,0 +1,11 @@
+{
+  "string": [
+    {"name": "app_name", "value": "Notes"},
+    {"name": "note_saved", "value": "Note saved"},
+    {"name": "note_deleted", "value": "Note deleted"},
+    {"name": "greeting", "value": "Hello %1$s"},
+    {"name": "untranslated", "value": "Only English"},
+    {"name": "ok_alias", "value": "Note saved"},
+    {"name": "welcome", "value": "$string:greeting"}
+  ]
+}

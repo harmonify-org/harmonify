@@ -1,0 +1,1357 @@
+POWER MANAGER (dumpsys power)
+
+Power Manager State:
+  Settings power_manager_constants:
+    no_cached_wake_locks=true
+  mDirty=0x0
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+  mIsPowered=true
+  mPlugType=1
+  mBatteryLevel=100
+  mDreamsBatteryLevelDrain=0
+  mDockState=0
+  mStayOn=true
+  mProximityPositive=false
+  mBootCompleted=true
+  mSystemReady=true
+  mEnhancedDischargeTimeElapsed=0
+  mLastEnhancedDischargeTimeUpdatedElapsed=0
+  mEnhancedDischargePredictionIsPersonalized=false
+  mUseAutoSuspend=true
+  mHalAutoSuspendModeEnabled=false
+  mHalInteractiveModeEnabled=true
+  mWakeLockSummary=0x1
+  mNotifyLongScheduled=+13s217ms
+  mNotifyLongDispatched=-3s129ms
+  mNotifyLongNextCheck=+13s217ms
+  mRequestWaitForNegativeProximity=false
+  mInterceptedPowerKeyForProximity=false
+  mSandmanScheduled=false
+  mBatteryLevelLow=false
+  mLightDeviceIdleMode=false
+  mDeviceIdleMode=false
+  mDeviceIdleWhitelist=[2000, 10098, 10099, 10105, 10135, 10145, 10187, 10201, 10213, 10214]
+  mDeviceIdleTempWhitelist=[1000, 1027, 2000, 10104, 10110, 10132, 10136, 10139, 10140, 10141, 10142, 10144, 10145, 10147, 10150, 10152, 10154, 10170, 10186, 10193, 10194, 10200, 10201, 10205, 10209, 10211]
+  mLowPowerStandbyActive=false
+  mLastWakeTime=72921 (4240 ms ago)
+  mLastSleepTime=68632 (8529 ms ago)
+  mLastSleepReason=sleep_button
+  mLastGlobalWakeTimeRealtime=72984 (4177 ms ago)
+  mLastGlobalSleepTimeRealtime=68680 (8481 ms ago)
+  mLastInteractivePowerHintTime=72921 (4240 ms ago)
+  mLastScreenBrightnessBoostTime=0 (77161 ms ago)
+  mScreenBrightnessBoostInProgress=false
+  mHoldingWakeLockSuspendBlocker=true
+  mHoldingDisplaySuspendBlocker=true
+  mLastFlipTime=0
+  mIsFaceDown=false
+
+Settings and Configuration:
+  mDecoupleHalAutoSuspendModeFromDisplayConfig=false
+  mDecoupleHalInteractiveModeFromDisplayConfig=false
+  mWakeUpWhenPluggedOrUnpluggedConfig=false
+  mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig=false
+  mTheaterModeEnabled=false
+  mKeepDreamingWhenUnplugging=false
+  mSuspendWhenScreenOffDueToProximityConfig=false
+  mDreamsSupportedConfig=true
+  mDreamsEnabledByDefaultConfig=true
+  mDreamsActivatedOnSleepByDefaultConfig=false
+  mDreamsActivatedOnDockByDefaultConfig=true
+  mDreamsActivatedWhilePosturedByDefaultConfig=false
+  mDreamsEnabledOnBatteryConfig=false
+  mDreamsBatteryLevelMinimumWhenPoweredConfig=-1
+  mDreamsBatteryLevelMinimumWhenNotPoweredConfig=15
+  mDreamsBatteryLevelDrainCutoffConfig=5
+  mDreamsEnabledSetting=true
+  mDreamsActivateOnSleepSetting=false
+  mDreamsActivateOnDockSetting=true
+  mDreamsActivateWhilePosturedSetting=false
+  mDozeAfterScreenOff=true
+  mBrightWhenDozingConfig=false
+  mMinimumScreenOffTimeoutConfig=10000
+  mMaximumScreenDimDurationConfig=7000
+  mMaximumScreenDimRatioConfig=0.20000005
+  mAttentiveTimeoutConfig=-1
+  mAttentiveTimeoutSetting=-1
+  mAttentiveWarningDurationConfig=30000
+  mScreenOffTimeoutSetting=2147483647
+  mSleepTimeoutSetting=-1
+  mMaximumScreenOffTimeoutFromDeviceAdmin=9223372036854775807 (enforced=false)
+  mStayOnWhilePluggedInSetting=1
+  mUserActivityTimeoutOverrideFromWindowManager=10000
+  mUserInactiveOverrideFromWindowManager=false
+  mDozeScreenStateOverrideFromDreamManager=0
+  mDrawWakeLockOverrideFromSidekick=false
+  mDozeScreenBrightnessOverrideFromDreamManager=-1
+  mUseNormalBrightnessForDoze=false
+  mScreenBrightnessMinimum=0.035433073
+  mScreenBrightnessMaximum=1.0
+  mScreenBrightnessDefault=0.39763778
+  mDoubleTapWakeEnabled=false
+  mForegroundProfile=0
+  mUserId=0
+
+Attentive timeout: -1 ms
+Sleep timeout: -1 ms
+Screen off timeout: 10000 ms
+Screen dim duration: 2000 ms
+
+UID states (changing=false changed=false):
+  UID 1000:   ACTIVE  count=11 state=0
+  UID 1001:   ACTIVE  count=0 state=0
+  UID 1002:   ACTIVE  count=0 state=0
+  UID 1068:   ACTIVE  count=0 state=0
+  UID 1073:   ACTIVE  count=0 state=0
+  UID 2000:   ACTIVE  count=0 state=19
+  UID u0a94: INACTIVE  count=0 state=19
+  UID u0a97:   ACTIVE  count=0 state=15
+  UID u0a99:   ACTIVE  count=0 state=19
+  UID u0a103:   ACTIVE  count=0 state=19
+  UID u0a104:   ACTIVE  count=0 state=19
+  UID u0a105:   ACTIVE  count=0 state=15
+  UID u0a109:   ACTIVE  count=0 state=19
+  UID u0a110:   ACTIVE  count=0 state=19
+  UID u0a128:   ACTIVE  count=0 state=19
+  UID u0a130:   ACTIVE  count=0 state=19
+  UID u0a131:   ACTIVE  count=0 state=19
+  UID u0a132:   ACTIVE  count=0 state=19
+  UID u0a137:   ACTIVE  count=0 state=19
+  UID u0a139:   ACTIVE  count=0 state=8
+  UID u0a140:   ACTIVE  count=0 state=19
+  UID u0a141:   ACTIVE  count=2 state=5
+  UID u0a142:   ACTIVE  count=0 state=5
+  UID u0a143:   ACTIVE  count=0 state=19
+  UID u0a144:   ACTIVE  count=0 state=5
+  UID u0a145:   ACTIVE  count=5 state=5
+  UID u0a147:   ACTIVE  count=0 state=5
+  UID u0a150:   ACTIVE  count=0 state=5
+  UID u0a152:   ACTIVE  count=0 state=7
+  UID u0a154:   ACTIVE  count=0 state=19
+  UID u0a160:   ACTIVE  count=0 state=5
+  UID u0a170:   ACTIVE  count=0 state=8
+  UID u0a181:   ACTIVE  count=0 state=1
+  UID u0a185:   ACTIVE  count=0 state=5
+  UID u0a186:   ACTIVE  count=0 state=19
+  UID u0a193:   ACTIVE  count=0 state=19
+  UID u0a194:   ACTIVE  count=0 state=19
+  UID u0a199: INACTIVE  count=0 state=19
+  UID u0a200:   ACTIVE  count=0 state=0
+  UID u0a201:   ACTIVE  count=0 state=19
+  UID u0a202:   ACTIVE  count=0 state=19
+  UID u0a205:   ACTIVE  count=0 state=6
+  UID u0a211:   ACTIVE  count=0 state=5
+  UID u0a213:   ACTIVE  count=0 state=19
+
+Looper state:
+  Looper (PowerManagerService, tid 51) {19e2112}
+    (MessageQueue is using Concurrent implementation)
+    State: android.os.MessageQueue$TimedParkStateNode@1e4c199
+    PriorityQueue Messages: 
+    AsyncPriorityQueue Messages: 
+    Message 1: { when=+3s760ms what=1 target=android.os.Handler }
+    Message 2: { when=+13s217ms what=4 target=android.os.Handler }
+    (Total messages: 3, polling=true, quitting=false)
+
+Wake Locks: size=18
+  PARTIAL_WAKE_LOCK                 '*job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService' ACQ=-46s784ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10141), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.providers.media.module/com.android.providers.media.MediaService' ACQ=-41s832ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10200), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 'WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork()' ACQ=-40s844ms (uid=10141 pid=1447)
+  PARTIAL_WAKE_LOCK                 'WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork()' ACQ=-40s833ms (uid=10141 pid=1447)
+  PARTIAL_WAKE_LOCK                 'Icing' ACQ=-624ms (uid=10145 pid=1672 ws=WorkSource{1027 com.android.nfc, 10145 com.google.android.gms, 10147 com.google.android.googlequicksearchbox, 10170 com.google.android.deskclock})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService' ACQ=-28s71ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10170), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService' ACQ=-26s614ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10147), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService' ACQ=-18s114ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10147), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 'IntentOp:.common.appdoctor.AppDoctorConfigChangedIntentOperation' ACQ=-17s845ms (uid=10145 pid=2241 ws=WorkSource{10145 com.google.android.gms})
+  PARTIAL_WAKE_LOCK                 '*job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService' ACQ=-16s997ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10147), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService' ACQ=-16s999ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10147), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService' ACQ=-16s998ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10147), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 'CMWakeLock' ACQ=-7s799ms (uid=10145 pid=2241 ws=WorkSource{10145 com.google.android.gms})
+  PARTIAL_WAKE_LOCK                 'wake:com.google.android.gms/.chimera.GmsIntentOperationService - 913' ACQ=-4s392ms (uid=10145 pid=1672)
+  PARTIAL_WAKE_LOCK                 'Checkin Service' ACQ=-4s350ms (uid=10145 pid=1672 ws=WorkSource{10145 com.google.android.gms})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.partnersetup/.PhenotypeJobService' ACQ=-1s351ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10139), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.partnersetup/.ClientIdJobService' ACQ=-857ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10139), (1000, JobScheduler)}})
+  PARTIAL_WAKE_LOCK                 '*job*r/com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService' ACQ=-188ms (uid=1000 pid=677 ws=WorkSource{ chains=WorkChain{(10136), (1000, JobScheduler)}})
+
+Suspend Blockers: size=5
+  PowerManagerService.Booting: ref count=0 []
+  PowerManagerService.WakeLocks: ref count=1 [unknown: (11-06 13:15:49.143)]
+  PowerManagerService.Display: ref count=1 [holding display: (11-06 13:16:35.877)]
+  PowerManagerService.Broadcasts: ref count=1 [unknown: (11-06 13:16:32.678)]
+  PowerManagerService.WirelessChargerDetector: ref count=0 []
+
+Display Power: com.android.server.power.PowerManagerService$1@6b93c5e
+
+Battery saving stats:
+  Battery Saver is currently: OFF
+    Times full enabled: 0
+    Times adaptive enabled: 0
+  
+  Drain stats:
+                     Battery saver OFF                          ON
+  NonDoze NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Deep    NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+  Light   NonIntr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+             Intr:      0m      0mAh(  0%)      0.0mAh/h          0m      0mAh(  0%)      0.0mAh/h
+
+Battery saver policy (*NOTE* they only apply when battery saver is ON):
+  Settings: battery_saver_constants
+    value: 
+  Settings: (overlay)
+    value: 
+  DeviceConfig: battery_saver
+    N/A
+  mAccessibilityEnabled=false
+  mAutomotiveProjectionActive=false
+  mPolicyLevel=0
+  
+  Policy 'default full'
+    advertise_is_enabled=true
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=true
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=true
+  
+  Policy 'current full'
+    advertise_is_enabled=true
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=true
+    defer_keyvalue_backup=true
+    enable_firewall=true
+    enable_datasaver=false
+    disable_launch_boost=true
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=0.5
+    location_mode=3
+    force_all_apps_standby=true
+    force_background_check=true
+    disable_optional_sensors=true
+    disable_aod=true
+    soundtrigger_mode=1
+    enable_quick_doze=true
+    enable_night_mode=true
+  
+  Policy 'default adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'current adaptive'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+  
+  Policy 'effective'
+    advertise_is_enabled=false
+    disable_vibration=false
+    disable_animation=false
+    defer_full_backup=false
+    defer_keyvalue_backup=false
+    enable_firewall=false
+    enable_datasaver=false
+    disable_launch_boost=false
+    enable_brightness_adjustment=false
+    adjust_brightness_factor=1.0
+    location_mode=0
+    force_all_apps_standby=false
+    force_background_check=false
+    disable_optional_sensors=false
+    disable_aod=false
+    soundtrigger_mode=0
+    enable_quick_doze=false
+    enable_night_mode=false
+
+Battery saver state machine:
+  Enabled=false
+    full=false
+    adaptive=false
+  mState=1
+  mLastChangedIntReason=0
+  mLastChangedStrReason=null
+  mBootCompleted=true
+  mSettingsLoaded=true
+  mBatteryStatusSet=true
+  mIsPowered=true
+  mBatteryLevel=100
+  mIsBatteryLevelLow=false
+  mSettingAutomaticBatterySaver=0
+  mSettingBatterySaverEnabled=false
+  mSettingBatterySaverEnabledSticky=false
+  mSettingBatterySaverStickyAutoDisableEnabled=true
+  mSettingBatterySaverStickyAutoDisableThreshold=90
+  mSettingBatterySaverTriggerThreshold=0
+  mBatterySaverStickyBehaviourDisabled=false
+  mBatterySaverTurnedOffNotificationEnabled=true
+  mDynamicPowerSavingsDefaultDisableThreshold=80
+  mDynamicPowerSavingsDisableThreshold=80
+  mDynamicPowerSavingsEnableBatterySaver=false
+  mLastAdaptiveBatterySaverChangedExternallyElapsed=0
+AttentionDetector:
+ mIsSettingEnabled=false
+ mMaxExtensionMillis=900000
+ mPreDimCheckDurationMillis=2000
+ mEffectivePostDimTimeout=0
+ mLastUserActivityTime(excludingAttention)=72921
+ mAttentionServiceSupported=false
+ mRequested=false
+
+Profile power states: size=0
+Display Group User Activity:
+  displayGroupId=0
+  userActivitySummary=0x1
+  lastUserActivityTime=72921 (4252 ms ago)
+  lastUserActivityTimeNoChangeLights=0 (77173 ms ago)
+  mWakeLockSummary=0x1
+
+Wireless Charger Detector State:
+  mGravitySensor={Sensor name="Gravity Sensor", vendor="AOSP", version=3, type=9, maxRange=19.6133, resolution=2.480159E-4, power=12.7, minDelay=10000}
+  mPoweredWirelessly=false
+  mAtRest=false
+  mRestX=0.0, mRestY=0.0, mRestZ=0.0
+  mDetectionInProgress=false
+  mDetectionStartTime=0 (never)
+  mMustUpdateRestPosition=false
+  mTotalSamples=0
+  mMovingSamples=0
+  mFirstSampleX=0.0, mFirstSampleY=0.0, mFirstSampleZ=0.0
+  mLastSampleX=0.0, mLastSampleY=0.0, mLastSampleZ=0.0
+Notifier:
+Partial Wakelock Log:
+Wake Lock Log
+  11-06 13:15:36.827 - --- - ACQ UNKNOWN (partial)
+  11-06 13:15:37.383 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.394 - 1000 (System) - REL NetworkStats
+  11-06 13:15:37.394 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.398 - 1000 (System) - REL NetworkStats
+  11-06 13:15:37.605 - 1000 (System) - ACQ GnssVisibilityControl (partial)
+  11-06 13:15:37.631 - 1000 (System) - REL GnssVisibilityControl
+  11-06 13:15:37.704 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:37.705 - 1000 (System) - REL NetworkStats
+  11-06 13:15:38.335 - --- (System) - REL UNKNOWN
+  11-06 13:15:39.185 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:39.202 - 1000 (System) - REL NetworkStats
+  11-06 13:15:39.427 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.433 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:39.433 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.472 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:39.472 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:39.472 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:39.712 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.713 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.718 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.722 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.723 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.727 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.727 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.836 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.838 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.903 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.916 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.927 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.930 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.930 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:39.939 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.948 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:39.991 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:40.023 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:40.023 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:40.044 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:40.049 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:40.099 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.100 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:40.100 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.111 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:40.111 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.112 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:40.434 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.435 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:40.439 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.447 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:40.447 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:40.447 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.152 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.152 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.152 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.154 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.154 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.155 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.190 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.192 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.192 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.229 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.229 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.231 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.235 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.239 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.239 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.242 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.242 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.242 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.247 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.247 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.247 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.251 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.251 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.254 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.267 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.267 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.267 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.268 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.268 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.268 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.269 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.269 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.269 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.274 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.274 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.279 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.311 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.312 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.312 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.319 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.319 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.319 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.319 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.323 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.323 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.340 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.340 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.340 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.344 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.346 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.351 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.375 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.375 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.375 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.459 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.465 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.465 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.471 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.471 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.471 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.485 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:41.486 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:41.490 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:41.495 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:41.509 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.510 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.510 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.512 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.512 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.512 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.513 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.513 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.513 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.514 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.514 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.515 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.535 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.536 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.536 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.548 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.548 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.550 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.588 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.589 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.589 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.593 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.593 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.594 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.594 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.606 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.606 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.611 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.611 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.612 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.763 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:41.763 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:41.771 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:41.772 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:41.780 - 1000 (System) - ACQ time_detector (partial)
+  11-06 13:15:41.780 - 1000 (System) - REL time_detector
+  11-06 13:15:41.795 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.798 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.799 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.818 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.818 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.818 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.819 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.822 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.823 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.831 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.831 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.833 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.839 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.839 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.839 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.841 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.841 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.841 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.875 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.876 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.876 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.890 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.890 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.894 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.903 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.903 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.903 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.908 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.908 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.908 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.911 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.920 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.923 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.980 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:41.981 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:41.981 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.219 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.235 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.235 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.261 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.261 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.263 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.369 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.369 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.370 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.375 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.375 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.376 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.378 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.378 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.378 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.380 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.382 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.384 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.399 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.407 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.407 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.422 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.422 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.422 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.423 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.423 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.423 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.424 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.424 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.425 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.426 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.426 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.426 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.428 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.428 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.428 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.446 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.448 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.449 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.460 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.460 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.460 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.463 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.463 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.463 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.483 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.484 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.484 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.716 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.716 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.717 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.731 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.731 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.731 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.901 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.905 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.906 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.911 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:42.911 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:42.911 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.009 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.010 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.010 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.016 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.016 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.017 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.019 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.020 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.020 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.021 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.021 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.027 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.044 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.045 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.045 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.053 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.053 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.054 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.056 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:43.057 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:43.057 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:43.268 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.269 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.269 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.275 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.276 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.276 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.280 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.281 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.281 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.284 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.284 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.284 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.287 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.287 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.288 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.288 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.288 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.289 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.299 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.299 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.299 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.303 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.303 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.304 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.400 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.400 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.400 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.403 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.403 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.404 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.539 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.539 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.539 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.571 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.571 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.572 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.572 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.573 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.573 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.574 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.574 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.574 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.580 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.580 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.580 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.581 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.581 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.581 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.589 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.590 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.590 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.591 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.591 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.591 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.596 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.596 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.597 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.601 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.601 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.602 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.603 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.603 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.603 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.604 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.604 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:43.604 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:43.916 - 1000 (System) - ACQ GnssVisibilityControl (partial)
+  11-06 13:15:43.917 - 1000 (System) - REL GnssVisibilityControl
+  11-06 13:15:44.131 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.132 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.132 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.139 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.139 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.143 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.155 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.161 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.161 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.169 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.169 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.169 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.203 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:44.204 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:44.277 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:44.284 - --- (com.android.phone,...) - REL UNKNOWN
+  11-06 13:15:44.686 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.687 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.687 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.724 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:44.724 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:44.727 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.685 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.686 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.691 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.708 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.709 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.709 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.739 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.740 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.740 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.766 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.766 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.767 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.893 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.895 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.895 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.959 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.967 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.967 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.990 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:45.992 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:45.993 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:46.027 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:46.027 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:15:46.031 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:15:46.323 - --- (com.android.phone,...) - ACQ UNKNOWN (partial)
+  11-06 13:15:46.864 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:46.896 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:15:47.035 - 1000 (System) - REL NetworkStats
+  11-06 13:15:47.047 - --- (System) - REL UNKNOWN
+  11-06 13:15:47.199 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:47.287 - 1000 (System) - REL NetworkStats
+  11-06 13:15:47.394 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:47.471 - 1000 (System) - REL NetworkStats
+  11-06 13:15:47.587 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:47.591 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:47.775 - 1000 (System) - REL NetworkStats
+  11-06 13:15:47.857 - --- (System) - REL UNKNOWN
+  11-06 13:15:47.924 - 1000 (System) - ACQ time_detector (partial)
+  11-06 13:15:47.924 - 1000 (System) - REL time_detector
+  11-06 13:15:49.020 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:15:49.143 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:49.205 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:49.207 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:49.213 - --- (System) - REL UNKNOWN
+  11-06 13:15:49.243 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:49.243 - --- (System) - REL UNKNOWN
+  11-06 13:15:49.283 - --- (System) - REL UNKNOWN
+  11-06 13:15:51.112 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:15:51.332 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:15:51.333 - --- (System) - REL UNKNOWN
+  11-06 13:15:51.900 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:52.195 - 1000 (System) - REL NetworkStats
+  11-06 13:15:52.290 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService (partial)
+  11-06 13:15:52.290 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService (partial)
+  11-06 13:15:52.373 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService
+  11-06 13:15:52.567 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:52.567 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:52.638 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:52.718 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:52.792 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:53.150 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:53.151 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:53.155 - --- (com.google.android.apps.wellbeing) - REL UNKNOWN
+  11-06 13:15:53.169 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:15:53.180 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:53.181 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:53.181 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:53.577 - 10181 (com.android.systemui) - ACQ SysUI:BroadcastSender (partial)
+  11-06 13:15:53.674 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:53.748 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:53.812 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:53.892 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:54.085 - --- (com.google.android.apps.wellbeing) - REL UNKNOWN
+  11-06 13:15:54.758 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:54.819 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:15:55.533 - 10147 (com.google.android.googlequicksearchbox) - ACQ Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:15:55.809 - 1000 (System) - REL NetworkStats
+  11-06 13:15:56.065 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:57.491 - 10181 (com.android.systemui) - REL SysUI:BroadcastSender
+  11-06 13:15:57.553 - --- (com.android.systemui) - REL UNKNOWN
+  11-06 13:15:58.118 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:58.119 - 10141 (com.google.android.apps.wellbeing) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:15:58.119 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:58.133 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:58.133 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:58.134 - --- (com.google.android.apps.wellbeing) - REL UNKNOWN
+  11-06 13:15:58.365 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:15:59.121 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:59.132 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:15:59.870 - --- (com.google.android.apps.wellbeing) - ACQ UNKNOWN (partial)
+  11-06 13:16:00.084 - --- (com.google.android.apps.wellbeing) - REL UNKNOWN
+  11-06 13:16:00.200 - 1000 (System) - ACQ *alarm* (partial)
+  11-06 13:16:00.277 - 1000 (System) - REL *alarm*
+  11-06 13:16:00.723 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:00.887 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:01.579 - 1000 (System) - REL NetworkStats
+  11-06 13:16:01.797 - --- (System) - ACQ UNKNOWN (partial)
+  11-06 13:16:01.896 - --- (System) - REL UNKNOWN
+  11-06 13:16:02.026 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:02.124 - 1000 (System) - ACQ time_detector (partial)
+  11-06 13:16:02.124 - 1000 (System) - REL time_detector
+  11-06 13:16:02.131 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService (partial)
+  11-06 13:16:02.132 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService (partial)
+  11-06 13:16:02.139 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService
+  11-06 13:16:02.139 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService (partial)
+  11-06 13:16:02.139 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService (partial)
+  11-06 13:16:02.140 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService
+  11-06 13:16:02.739 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService (partial)
+  11-06 13:16:02.822 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService (partial)
+  11-06 13:16:03.025 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService
+  11-06 13:16:10.371 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:10.396 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:10.624 - 10141 (com.google.android.apps.wellbeing) - ACQ Icing (partial)
+  11-06 13:16:10.837 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:10.883 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:11.014 - 10170 (com.google.android.deskclock) - ACQ com.google.android.deskclock:AlarmAsyncTask (partial)
+  11-06 13:16:11.147 - 10170 (com.google.android.deskclock) - ACQ com.google.android.deskclock:AlarmAsyncTask (partial)
+  11-06 13:16:11.627 - 10170 (com.google.android.deskclock) - REL com.google.android.deskclock:AlarmAsyncTask
+  11-06 13:16:11.637 - 10170 (com.google.android.deskclock) - REL com.google.android.deskclock:AlarmAsyncTask
+  11-06 13:16:11.639 - 10170 (com.google.android.deskclock) - ACQ com.google.android.deskclock:AlarmAsyncTask (partial)
+  11-06 13:16:11.648 - 10170 (com.google.android.deskclock) - REL com.google.android.deskclock:AlarmAsyncTask
+  11-06 13:16:11.809 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:11.830 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService
+  11-06 13:16:11.872 - 10145 (com.google.android.gms) - ACQ CMWakeLock (partial)
+  11-06 13:16:11.900 - 10170 (com.google.android.deskclock) - ACQ *job*r/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService (partial)
+  11-06 13:16:11.901 - 10170 (com.google.android.deskclock) - ACQ *job*r/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService (partial)
+  11-06 13:16:11.972 - 10170 (com.google.android.deskclock) - REL *job*r/com.google.android.deskclock/com.android.deskclock.indexing.IndexingJobService
+  11-06 13:16:12.424 - 10141 (com.google.android.apps.wellbeing) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.apps.wellbeing/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:12.507 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:12.522 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService (partial)
+  11-06 13:16:12.533 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService (partial)
+  11-06 13:16:12.556 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService
+  11-06 13:16:12.561 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService
+  11-06 13:16:12.572 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService (partial)
+  11-06 13:16:12.572 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService (partial)
+  11-06 13:16:12.617 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService
+  11-06 13:16:12.822 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:12.828 - 1000 (System) - ACQ *alarm* (partial)
+  11-06 13:16:13.178 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:13.271 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:13.304 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:13.341 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:13.358 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService (partial)
+  11-06 13:16:13.358 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService (partial)
+  11-06 13:16:13.369 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:13.391 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+  11-06 13:16:13.485 - 1000 (System) - REL NetworkStats
+  11-06 13:16:14.111 - 10145 (com.google.android.gms) - REL CMWakeLock
+  11-06 13:16:14.395 - 1000 (System) - REL *alarm*
+  11-06 13:16:14.552 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:14.738 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:14.739 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:14.740 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:14.757 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:14.784 - 1000 (System) - ACQ NotificationManagerService:post:android (partial)
+  11-06 13:16:15.001 - 1000 (System) - REL NotificationManagerService:post:android
+  11-06 13:16:15.385 - 10147 (com.google.android.googlequicksearchbox) - ACQ Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:15.981 - 10181 (com.android.systemui) - ACQ *alarm* (partial)
+  11-06 13:16:16.071 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:16.212 - 1000 (System) - REL NetworkStats
+  11-06 13:16:16.963 - 1000 (System) - ACQ GnssVisibilityControl (partial)
+  11-06 13:16:16.964 - 1000 (System) - REL GnssVisibilityControl
+  11-06 13:16:17.108 - 10181 (com.android.systemui) - ACQ SysUI:BroadcastSender (partial)
+  11-06 13:16:17.154 - 10145 (com.google.android.gms) - ACQ CMWakeLock (partial)
+  11-06 13:16:17.583 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.610 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.610 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.622 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.622 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.623 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.629 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.630 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.630 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.635 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.636 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.638 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.646 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.649 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.649 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.658 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.658 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.658 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.685 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.688 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.688 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.692 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.694 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.694 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.696 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.698 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.698 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.783 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:17.783 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:17.784 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:18.603 - 10214 (com.android.devicelockcontroller) - ACQ *job*e/@androidx.work.systemjobscheduler@com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:18.604 - 10214 (com.android.devicelockcontroller) - ACQ *job*e/@androidx.work.systemjobscheduler@com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:18.774 - 10214 (com.android.devicelockcontroller) - REL *job*e/@androidx.work.systemjobscheduler@com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:18.856 - 1000 (System) - ACQ ActivityManager-Sleep (partial)
+  11-06 13:16:18.871 - 10099 (com.android.providers.calendar) - ACQ CalendarReceiver_Provider (partial)
+  11-06 13:16:18.982 - 10099 (com.android.providers.calendar) - REL CalendarReceiver_Provider
+  11-06 13:16:19.265 - 1000 (System) - REL ActivityManager-Sleep
+  11-06 13:16:19.371 - 10181 (com.android.systemui) - REL SysUI:BroadcastSender
+  11-06 13:16:19.505 - 10214 (com.android.devicelockcontroller) - REL *job*e/@androidx.work.systemjobscheduler@com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:19.512 - 10137 (com.google.android.dialer) - ACQ Application creation -> Application.onCreate -> DialerBaseApplication_onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:19.695 - 10147 (com.google.android.googlequicksearchbox) - REL Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:19.778 - 1000 (System) - ACQ WifiSuspend (partial)
+  11-06 13:16:19.800 - 1000 (System) - REL WifiSuspend
+  11-06 13:16:20.002 - 10181 (com.android.systemui) - REL *alarm*
+  11-06 13:16:20.143 - 10170 (com.google.android.deskclock) - ACQ com.google.android.deskclock:AlarmAsyncTask (partial)
+  11-06 13:16:20.160 - 10170 (com.google.android.deskclock) - REL com.google.android.deskclock:AlarmAsyncTask
+  11-06 13:16:20.406 - 10145 (com.google.android.gms) - REL CMWakeLock
+  11-06 13:16:20.408 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:20.452 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:20.511 - 10145 (com.google.android.gms) - ACQ GOOGLE_C2DM (partial)
+  11-06 13:16:20.595 - 10145 (com.google.android.gms) - ACQ GCM_CONN_ALARM (partial)
+  11-06 13:16:20.596 - 10145 (com.google.android.gms) - ACQ GCM_WORK (partial)
+  11-06 13:16:20.627 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:20.774 - 10145 (com.google.android.gms) - REL GOOGLE_C2DM
+  11-06 13:16:20.828 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService
+  11-06 13:16:20.849 - 10147 (com.google.android.googlequicksearchbox) - ACQ Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:20.853 - 10131 (com.android.imsserviceentitlement) - ACQ *job*r/com.android.imsserviceentitlement/.fcm.FcmRegistrationService (partial)
+  11-06 13:16:20.859 - 10131 (com.android.imsserviceentitlement) - ACQ *job*r/com.android.imsserviceentitlement/.fcm.FcmRegistrationService (partial)
+  11-06 13:16:20.871 - 10131 (com.android.imsserviceentitlement) - REL *job*r/com.android.imsserviceentitlement/.fcm.FcmRegistrationService
+  11-06 13:16:20.984 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:21.052 - 10131 (com.android.imsserviceentitlement) - REL *job*r/com.android.imsserviceentitlement/.fcm.FcmRegistrationService
+  11-06 13:16:21.054 - 1000 (System) - ACQ *job*r/DownloadManager:com.android.providers.downloads (partial)
+  11-06 13:16:21.060 - 1000 (System) - ACQ *job*r/DownloadManager:com.android.providers.downloads (partial)
+  11-06 13:16:21.078 - 1000 (System) - REL *job*r/DownloadManager:com.android.providers.downloads
+  11-06 13:16:21.086 - 10181 (com.android.systemui) - ACQ AmbientIndication (partial)
+  11-06 13:16:21.226 - 10145 (com.google.android.gms) - REL GCM_CONN_ALARM
+  11-06 13:16:21.269 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:21.300 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:21.310 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:21.320 - 10145 (com.google.android.gms) - REL GCM_WORK
+  11-06 13:16:21.412 - 10145 (com.google.android.gms) - ACQ wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999 (partial)
+  11-06 13:16:21.563 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:21.567 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:21.632 - 10145 (com.google.android.gms) - ACQ CMWakeLock (partial)
+  11-06 13:16:21.649 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:21.704 - 10145 (com.google.android.gms) - REL CMWakeLock
+  11-06 13:16:21.756 - 1000 (System) - REL *job*r/DownloadManager:com.android.providers.downloads
+  11-06 13:16:21.761 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:21.768 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:21.783 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:21.820 - 10145 (com.google.android.gms) - REL wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999
+  11-06 13:16:21.833 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.AiAiPersistentDownloadJobService
+  11-06 13:16:21.837 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:21.848 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:21.852 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:21.858 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:21.859 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:21.929 - 10137 (com.google.android.dialer) - ACQ Application creation -> Application.onCreate -> DialerBaseApplication_onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:21.949 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:21.981 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:21.981 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:21.994 - 10137 (com.google.android.dialer) - REL Application creation -> Application.onCreate -> DialerBaseApplication_onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:22.009 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:22.031 - 10145 (com.google.android.gms) - ACQ wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999 (partial)
+  11-06 13:16:22.077 - 10145 (com.google.android.gms) - REL wake:com.google.android.gms/.auth.account.be.accountstate.LoginAccountsChangedIntentService - 999
+  11-06 13:16:22.095 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:22.110 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:22.120 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:22.127 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.a.AppDoctorConfigChangedIntentOperation (partial)
+  11-06 13:16:22.128 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:22.130 - 10181 (com.android.systemui) - REL AmbientIndication
+  11-06 13:16:22.148 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:22.155 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:22.156 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:22.397 - 10181 (com.android.systemui) - ACQ AmbientIndication (partial)
+  11-06 13:16:22.688 - 10145 (com.google.android.gms) - ACQ UlrDispSvcFastWL (partial)
+  11-06 13:16:22.688 - 10145 (com.google.android.gms) - REL UlrDispSvcFastWL
+  11-06 13:16:22.688 - 10145 (com.google.android.gms) - ACQ UlrDispSvcFastWL (partial)
+  11-06 13:16:22.692 - 10145 (com.google.android.gms) - REL UlrDispSvcFastWL
+  11-06 13:16:22.828 - 10181 (com.android.systemui) - REL AmbientIndication
+  11-06 13:16:22.975 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.975 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.976 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:22.976 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.976 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.977 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:22.977 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.977 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:22.978 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:23.162 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.superpacks.impl.PeriodicCleanupService
+  11-06 13:16:23.211 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:23.230 - 1000 (System) - ACQ *job*r/@class com.android.server.healthconnect.migration.MigrationStateChangeJob@android/com.android.server.healthconnect.HealthConnectDailyService (partial)
+  11-06 13:16:23.239 - 1000 (System) - ACQ *job*r/@class com.android.server.healthconnect.migration.MigrationStateChangeJob@android/com.android.server.healthconnect.HealthConnectDailyService (partial)
+  11-06 13:16:23.256 - 1000 (System) - REL *job*r/@class com.android.server.healthconnect.migration.MigrationStateChangeJob@android/com.android.server.healthconnect.HealthConnectDailyService
+  11-06 13:16:23.323 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:23.337 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:23.339 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:23.373 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:23.513 - 10145 (com.google.android.gms) - ACQ UlrDispSvcFastWL (partial)
+  11-06 13:16:23.540 - 1000 (System) - REL *job*r/@class com.android.server.healthconnect.migration.MigrationStateChangeJob@android/com.android.server.healthconnect.HealthConnectDailyService
+  11-06 13:16:23.552 - 1000 (System) - ACQ *job*r/DownloadManager:com.android.providers.downloads (partial)
+  11-06 13:16:23.552 - 1000 (System) - ACQ *job*r/DownloadManager:com.android.providers.downloads (partial)
+  11-06 13:16:23.579 - 1000 (System) - REL *job*r/DownloadManager:com.android.providers.downloads
+  11-06 13:16:23.999 - 1000 (System) - ACQ *alarm* (partial)
+  11-06 13:16:24.009 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:24.137 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.fedass.ekho.service.EkhoTtlService
+  11-06 13:16:24.153 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:24.176 - 10205 (com.google.android.permissioncontroller) - ACQ *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService (partial)
+  11-06 13:16:24.184 - 10205 (com.google.android.permissioncontroller) - ACQ *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService (partial)
+  11-06 13:16:24.185 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:24.192 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:24.233 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*/c.g.a.g/.c.u.QosUploaderService (partial)
+  11-06 13:16:24.240 - 10205 (com.google.android.permissioncontroller) - REL *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService
+  11-06 13:16:24.292 - 10205 (com.google.android.permissioncontroller) - REL *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.hibernation.HibernationJobService
+  11-06 13:16:24.341 - 10137 (com.google.android.dialer) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:24.352 - 10137 (com.google.android.dialer) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:24.367 - 10137 (com.google.android.dialer) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:24.394 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:24.454 - 10147 (com.google.android.googlequicksearchbox) - REL Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:24.995 - 1000 (System) - REL *job*r/DownloadManager:com.android.providers.downloads
+  11-06 13:16:25.100 - 10205 (com.google.android.permissioncontroller) - ACQ *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService (partial)
+  11-06 13:16:25.110 - 10205 (com.google.android.permissioncontroller) - ACQ *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService (partial)
+  11-06 13:16:25.161 - 10205 (com.google.android.permissioncontroller) - REL *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService
+  11-06 13:16:25.460 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:25.510 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:25.512 - 10205 (com.google.android.permissioncontroller) - REL *job*r/com.google.android.permissioncontroller/com.android.permissioncontroller.permission.service.PermissionEventCleanupJobService
+  11-06 13:16:25.561 - 10145 (com.google.android.gms) - REL UlrDispSvcFastWL
+  11-06 13:16:25.580 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService (partial)
+  11-06 13:16:25.605 - 10144 (com.google.android.as) - ACQ *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService (partial)
+  11-06 13:16:25.630 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:25.760 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:26.040 - 10150 (com.google.android.tts) - ACQ Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:26.065 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService
+  11-06 13:16:26.172 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:26.191 - 10145 (com.google.android.gms) - ACQ IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation (partial)
+  11-06 13:16:26.208 - 10150 (com.google.android.tts) - ACQ Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced (partial)
+  11-06 13:16:26.273 - 10150 (com.google.android.tts) - REL Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:26.302 - 1041 (com.google.android.tts) - ACQ AudioMix (partial)
+  11-06 13:16:26.331 - 1041 (com.google.android.tts) - ACQ AudioMix (partial)
+  11-06 13:16:26.403 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:26.411 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:26.435 - 10099 (com.android.providers.calendar) - ACQ *job*e/com.android.providers.calendar/.CalendarProviderJobService (partial)
+  11-06 13:16:26.453 - 10099 (com.android.providers.calendar) - ACQ *job*e/com.android.providers.calendar/.CalendarProviderJobService (partial)
+  11-06 13:16:26.520 - 10145 (com.google.android.gms) - REL IntentOp:.c.b.BackgroundBroadcastReceiverSupport$PersistentReceiverIntentOperation
+  11-06 13:16:26.535 - 10145 (com.google.android.gms) - ACQ CMWakeLock (partial)
+  11-06 13:16:26.583 - 10099 (com.android.providers.calendar) - REL *job*e/com.android.providers.calendar/.CalendarProviderJobService
+  11-06 13:16:26.682 - 10145 (com.google.android.gms) - REL CMWakeLock
+  11-06 13:16:26.718 - 10099 (com.android.providers.calendar) - REL *job*e/com.android.providers.calendar/.CalendarProviderJobService
+  11-06 13:16:26.726 - 10099 (com.android.providers.calendar) - REL *alarm*
+  11-06 13:16:27.015 - 10137 (com.google.android.dialer) - REL Application creation -> Application.onCreate -> DialerBaseApplication_onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:27.121 - 10150 (com.google.android.tts) - REL Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:27.151 - 1000 (System) - REL NetworkStats
+  11-06 13:16:27.286 - 10150 (com.google.android.tts) - ACQ WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork() (partial)
+  11-06 13:16:27.291 - 10150 (com.google.android.tts) - ACQ WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork() (partial)
+  11-06 13:16:27.302 - 10150 (com.google.android.tts) - REL WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork()
+  11-06 13:16:27.598 - 10150 (com.google.android.tts) - REL WorkManager:TikTokListenableWorker startWork -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> com.google.apps.tiktok.sync.impl.workmanager.SyncWorker startWork() -> NoAccountWorkerFactory startWork()
+  11-06 13:16:27.760 - 10147 (com.google.android.googlequicksearchbox) - REL Application creation -> Application.onCreate -> Startup Listeners -> AfterPackageReplaced -> StartupAfterPackageReplaced
+  11-06 13:16:28.399 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:28.880 - 1000 (System) - REL NetworkStats
+  11-06 13:16:29.295 - 1041 (System) - REL AudioMix
+  11-06 13:16:29.309 - 1041 (System) - REL AudioMix
+  11-06 13:16:29.403 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:29.779 - 10141 (com.google.android.apps.wellbeing) - ACQ NotificationManagerService:post:com.google.android.apps.wellbeing (partial)
+  11-06 13:16:30.209 - 1000 (System) - REL NetworkStats
+  11-06 13:16:30.526 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:30.575 - 10141 (com.google.android.apps.wellbeing) - REL NotificationManagerService:post:com.google.android.apps.wellbeing
+  11-06 13:16:30.686 - 1000 (System) - ACQ *alarm* (partial)
+  11-06 13:16:30.702 - 1000 (System) - REL *alarm*
+  11-06 13:16:30.800 - 10137 (com.google.android.dialer) - ACQ GnpBroadcastReceiver (partial)
+  11-06 13:16:31.424 - 1000 (System) - REL NetworkStats
+  11-06 13:16:31.613 - 10137 (com.google.android.dialer) - REL GnpBroadcastReceiver
+  11-06 13:16:31.732 - 10145 (com.google.android.gms) - ACQ *alarm* (partial)
+  11-06 13:16:32.176 - 10145 (com.google.android.gms) - ACQ CMWakeLock (partial)
+  11-06 13:16:32.425 - 1041 (com.google.android.gms) - ACQ AudioMix (partial)
+  11-06 13:16:32.430 - 1041 (com.google.android.gms) - ACQ AudioMix (partial)
+  11-06 13:16:32.453 - 1041 (com.google.android.gms) - REL AudioMix
+  11-06 13:16:32.453 - 10181 (com.android.systemui) - ACQ AudioMix (partial)
+  11-06 13:16:32.608 - 1000 (System) - ACQ ActivityManager-Sleep (partial)
+  11-06 13:16:32.786 - 1000 (System) - ACQ NetworkStats (partial)
+  11-06 13:16:33.003 - 10145 (com.google.android.gms) - REL *gms_scheduler*/c.g.a.g/.c.u.QosUploaderService
+  11-06 13:16:33.005 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:33.010 - 1000 (System) - REL NetworkStats
+  11-06 13:16:33.015 - 10181 (com.android.systemui) - REL AudioMix
+  11-06 13:16:33.015 - 1041 (com.android.systemui) - ACQ AudioMix (partial)
+  11-06 13:16:33.108 - 1000 (System) - REL ActivityManager-Sleep
+  11-06 13:16:33.363 - 10181 (com.android.systemui) - ACQ show keyguard (partial)
+  11-06 13:16:33.601 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:33.615 - 10137 (com.google.android.dialer) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.dialer/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:33.742 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:33.800 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService (partial)
+  11-06 13:16:33.800 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService (partial)
+  11-06 13:16:33.884 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*/c.g.a.g/.g.g.GcmInGmsTaskService (partial)
+  11-06 13:16:33.905 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+  11-06 13:16:34.085 - 10145 (com.google.android.gms) - ACQ GCM_WORK (partial)
+  11-06 13:16:34.093 - 10145 (com.google.android.gms) - ACQ GCM_CONN_ALARM (partial)
+  11-06 13:16:34.104 - 10145 (com.google.android.gms) - REL *alarm*
+  11-06 13:16:34.266 - 1000 (System) - ACQ WifiSuspend (partial)
+  11-06 13:16:34.281 - 10145 (com.google.android.gms) - REL GCM_CONN_ALARM
+  11-06 13:16:34.287 - 10145 (com.google.android.gms) - REL GCM_WORK
+  11-06 13:16:34.365 - 1000 (System) - REL WifiSuspend
+  11-06 13:16:34.548 - 10181 (com.android.systemui) - REL show keyguard
+  11-06 13:16:34.787 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*/c.g.a.g/.g.g.GcmInGmsTaskService (partial)
+  11-06 13:16:34.789 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:34.789 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:34.789 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:34.877 - 10181 (com.android.systemui) - ACQ AmbientIndication (partial)
+  11-06 13:16:35.043 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.043 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.052 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.082 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.088 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.090 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.107 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.107 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.112 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.146 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.151 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.151 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.170 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.170 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.171 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.195 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.195 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.195 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.197 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.198 - 1001 (com.android.phone,...) - ACQ *telephony-radio* (partial)
+  11-06 13:16:35.208 - 1001 (com.android.phone,...) - REL *telephony-radio*
+  11-06 13:16:35.239 - 1000 (System) - ACQ *alarm* (partial)
+  11-06 13:16:35.351 - 10139 (com.google.android.partnersetup) - REL *alarm*
+  11-06 13:16:35.412 - 1041 (com.google.android.partnersetup) - REL AudioMix
+  11-06 13:16:35.583 - 10145 (com.google.android.gms) - ACQ wake:com.google.android.gms/.chimera.GmsIntentOperationService - 913 (partial)
+  11-06 13:16:35.625 - 10145 (com.google.android.gms) - ACQ Checkin Service (partial)
+  11-06 13:16:35.629 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:35.879 - 1041 (com.google.android.gms) - REL AudioMix
+  11-06 13:16:35.895 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:36.172 - 10181 (com.android.systemui) - REL AmbientIndication
+  11-06 13:16:37.551 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:37.713 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/com.google.android.googlequicksearchbox/com.google.android.apps.gsa.tasks.BackgroundTasksJobService
+  11-06 13:16:37.731 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:37.731 - 10147 (com.google.android.googlequicksearchbox) - ACQ *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService (partial)
+  11-06 13:16:37.734 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:37.937 - 10145 (com.google.android.gms) - ACQ CallbackRunner (partial)
+  11-06 13:16:37.966 - 10145 (com.google.android.gms) - REL CallbackRunner
+  11-06 13:16:38.099 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:38.287 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:38.328 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:38.372 - 10137 (com.google.android.dialer) - ACQ *job*r/com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService (partial)
+  11-06 13:16:38.380 - 10137 (com.google.android.dialer) - ACQ *job*r/com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService (partial)
+  11-06 13:16:38.435 - 10137 (com.google.android.dialer) - REL *job*r/com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService
+  11-06 13:16:38.446 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:38.587 - 10137 (com.google.android.dialer) - REL *job*r/com.google.android.dialer/com.android.voicemail.impl.StatusCheckJobService
+  11-06 13:16:38.611 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.PhenotypeJobService (partial)
+  11-06 13:16:38.611 - 10145 (com.google.android.gms) - ACQ *gms_scheduler*:internal (partial)
+  11-06 13:16:38.624 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.PhenotypeJobService (partial)
+  11-06 13:16:38.636 - 10145 (com.google.android.gms) - REL *gms_scheduler*:internal
+  11-06 13:16:38.662 - 10139 (com.google.android.partnersetup) - REL *job*r/com.google.android.partnersetup/.PhenotypeJobService
+  11-06 13:16:38.695 - 10147 (com.google.android.googlequicksearchbox) - REL *job*r/@androidx.work.systemjobscheduler@com.google.android.googlequicksearchbox/androidx.work.impl.background.systemjob.SystemJobService
+  11-06 13:16:38.800 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.AppHidingJobService (partial)
+  11-06 13:16:38.810 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.AppHidingJobService (partial)
+  11-06 13:16:38.931 - 10139 (com.google.android.partnersetup) - REL *job*r/com.google.android.partnersetup/.AppHidingJobService
+  11-06 13:16:39.031 - 10144 (com.google.android.as) - REL *job*r/com.google.android.as/com.google.android.apps.miphone.aiai.common.brella.service.AiAiExampleStoreTtlService
+  11-06 13:16:39.095 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.ClientIdJobService (partial)
+  11-06 13:16:39.116 - 10145 (com.google.android.gms) - ACQ Wakeful StateMachine: GeofencerStateMachine (partial)
+  11-06 13:16:39.118 - 10139 (com.google.android.partnersetup) - ACQ *job*r/com.google.android.partnersetup/.ClientIdJobService (partial)
+  11-06 13:16:39.130 - 10145 (com.google.android.gms) - REL Wakeful StateMachine: GeofencerStateMachine
+  11-06 13:16:39.173 - 10139 (com.google.android.partnersetup) - REL *job*r/com.google.android.partnersetup/.ClientIdJobService
+  11-06 13:16:39.431 - 10139 (com.google.android.partnersetup) - REL *job*r/com.google.android.partnersetup/.AppHidingJobService
+  11-06 13:16:39.462 - 10136 (com.google.android.settings.intelligence) - ACQ *job*r/com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService (partial)
+  11-06 13:16:39.468 - 10136 (com.google.android.settings.intelligence) - ACQ *job*r/com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService (partial)
+  11-06 13:16:39.501 - 10145 (com.google.android.gms) - REL *gms_scheduler*/c.g.a.g/.g.g.GcmInGmsTaskService
+  11-06 13:16:39.504 - 10136 (com.google.android.settings.intelligence) - REL *job*r/com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService
+  11-06 13:16:39.621 - 10145 (com.google.android.gms) - REL *gms_scheduler*/c.g.a.g/.g.g.GcmInGmsTaskService
+  11-06 13:16:39.753 - 10136 (com.google.android.settings.intelligence) - REL *job*r/com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService
+  11-06 13:16:39.782 - 10136 (com.google.android.settings.intelligence) - ACQ *job*r/com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService (partial)
+  11-06 13:16:39.786 - 10136 (com.google.android.settings.intelligence) - ACQ *job*r/com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService (partial)
+  11-06 13:16:39.813 - 10136 (com.google.android.settings.intelligence) - REL *job*r/com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService
+  -
+  Events: 828, Time-Resets: 57
+  Buffer, Bytes used: 2592
+  Tag Database: size(64), entries: 64, Bytes used: 9722
+
+Full Wakelock Log:
+Wake Lock Log
+  -
+  Events: 0, Time-Resets: 0
+  Buffer, Bytes used: 0
+  Tag Database: size(16), entries: 0, Bytes used: 128
+
+
+Wakefulness Session Observer:
+default timeout: 2147483647
+override timeout: -1
+  Wakefulness Session Power Group powerGroupId: 0
+    current wakefulness: 1
+    current user activity event: 0
+    current user activity duration: 17247
+    previous user activity event: 2
+    previous user activity duration: 30174
+    is in override timeout: false
+    mIsInteractive: true
+    current screen policy: 3
+    current screen policy duration: 4314
+    previous screen policy: 0
+    past screen policy duration: 4344
+
+FaceDownDetector:
+  mFaceDown=false
+  mActive=false
+  mLastFlipTime=0
+  mSensorMaxLatencyMicros=2000000
+  mUserInteractionBackoffMillis=60000
+  mPreviousResultTime=0
+  mPreviousResultType=1
+  mMillisSaved=0
+  mZAccelerationThreshold=-9.5
+  mAccelerationThreshold=0.2
+  mTimeThreshold=PT1S
+  mEnabledOverride=true
+AmbientDisplaySuppressionController:
+ ambientDisplaySuppressed=false
+ mSuppressionTokens={}
+
+Low Power Standby Controller:
+  mIsActive=false
+  mIsEnabled=false
+  mSupportedConfig=false
+  mEnabledByDefaultConfig=false
+  mStandbyTimeoutConfig=0
+  mEnableCustomPolicy=false
+  Allowed UIDs=[]
+  
+  UID allowed reasons:
+
+ScreenTimeoutOverridePolicy:
+  mScreenTimeoutOverrideConfig=-1
+  mLastAutoReleaseReason=-1
+PowerManagerFlags:
+ enable_early_screen_timeout_detector:                 true (def:true)
+ improve_wakelock_latency:                             true (def:true)
+ per_display_wake_by_touch:                            true (def:true)
+ framework_wakelock_info:                              false (def:false)
+ move_wsc_logging_to_notifier:                         true (def:true)
+ wakelock_attribution_via_workchain:                   true (def:true)
+ disable_frozen_process_wakelocks:                     false (def:false)
+WINDOW MANAGER POLICY STATE (dumpsys window policy)
+    mSafeMode=false mSystemReady=true mSystemBooted=true
+    mCameraLensCoverState=CAMERA_LENS_COVER_ABSENT
+    mWakeGestureEnabledSetting=true
+    mUiMode=UI_MODE_TYPE_NORMALmEnableCarDockHomeCapture=false
+    mLidKeyboardAccessibility=0 mLidNavigationAccessibility=0 getLidBehavior=LID_BEHAVIOR_NONE
+    mLongPressOnBackBehavior=LONG_PRESS_BACK_NOTHING
+    mLongPressOnHomeBehavior=LONG_PRESS_HOME_ASSIST
+    mDoubleTapOnHomeBehavior=DOUBLE_TAP_HOME_NOTHING
+    mShortPressOnPowerBehavior=SHORT_PRESS_POWER_GO_TO_SLEEP
+    mLongPressOnPowerBehavior=LONG_PRESS_POWER_ASSISTANT
+    mSettingsKeyBehavior=SETTINGS_KEY_BEHAVIOR_SETTINGS_ACTIVITY
+    mLongPressOnPowerAssistantTimeoutMs=500
+    mVeryLongPressOnPowerBehavior=VERY_LONG_PRESS_POWER_NOTHING
+    mDoublePressOnPowerBehavior=MULTI_PRESS_POWER_NOTHING
+    mTriplePressOnPowerBehavior=MULTI_PRESS_POWER_NOTHING
+    mSupportShortPressPowerWhenDefaultDisplayOn=false
+    mPowerVolUpBehavior=POWER_VOLUME_UP_BEHAVIOR_GLOBAL_ACTIONS
+    mShortPressOnSleepBehavior=SHORT_PRESS_SLEEP_GO_TO_SLEEP
+    mShortPressOnWindowBehavior=SHORT_PRESS_WINDOW_PICTURE_IN_PICTURE
+    mShortPressOnStemPrimaryBehavior=SHORT_PRESS_PRIMARY_NOTHING
+    mDoublePressOnStemPrimaryBehavior=DOUBLE_PRESS_PRIMARY_NOTHING
+    mTriplePressOnStemPrimaryBehavior=TRIPLE_PRESS_PRIMARY_NOTHING
+    mLongPressOnStemPrimaryBehavior=LONG_PRESS_PRIMARY_NOTHING
+    mAllowStartActivityForLongPressOnPowerDuringSetup=false
+    mHasSoftInput=true
+    mDismissImeOnBackKeyPressed=false mIncallPowerBehavior=sleep
+    mIncallBackBehavior=<nothing> mEndcallBehavior=sleep
+    mDisplayHomeButtonHandlers=
+    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
+    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=2147483647 mLockScreenTimerActive=false
+    mKidsModeEnabled=false
+    mKeyMapping.size=0
+    KeyCombination rules:
+    SingleKey rules:
+      KeyCode=KEYCODE_POWER, LongPress=true, VeryLongPress=false, MaxMultiPressCount=1
+      KeyCode=KEYCODE_STYLUS_BUTTON_TAIL, LongPress=false, VeryLongPress=false, MaxMultiPressCount=2
+    Deferred key action executor:
+      empty
+    WakeGestureListener
+      mTriggerRequested=false
+      mSensor=null
+    KeyguardServiceDelegate
+      showing=true
+      inputRestricted=false
+      occluded=false
+      secure=true
+      dreaming=false
+      systemIsReady=true
+      deviceHasKeyguard=true
+      enabled=true
+      offReason=OFF_BECAUSE_OF_USER
+      currentUser=-10000
+      bootCompleted=true
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+      KeyguardStateMonitor
+        mIsShowing=true
+        mSimSecure=false
+        mInputRestricted=true
+        mTrusted=false
+        mCurrentUserId=0
+    Looper state:
+      Looper (android.ui, tid 23) {fc39078}
+        (MessageQueue is using Concurrent implementation)
+        State: android.os.MessageQueue$StateNode@ff0522c
+        PriorityQueue Messages: 
+        AsyncPriorityQueue Messages: 
+        (Total messages: 1, polling=true, quitting=false)
+    ModifierShortcutManager shortcuts:
+      e Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_EMAIL]} }
+          Resolves to: Gmail
+      u Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CALCULATOR]} }
+          <No KeyboardShortcutInfo available for this shortcut>
+      p Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CONTACTS]} }
+          Resolves to: Contacts
+      c Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_CALENDAR]} }
+          Resolves to: Calendar
+      b Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.android.chrome cmp=com.android.chrome/com.google.android.apps.chrome.Main (has extras) }
+          Resolves to: Chrome
+      m Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] sel=act=android.intent.action.MAIN cat=[android.intent.category.APP_MAPS]} }
+          Resolves to: Maps
+      y Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity }
+          Resolves to: YouTube
+Trust manager state:
+ User "Owner" (id=0, flags=0x4c13) (current): trustState=UNTRUSTED, trustManaged=0, deviceLocked=1, isActiveUnlockRunning=0, strongAuthRequired=0x0
+   Enabled agents:
+    com.google.android.gms/.auth.trustagent.GoogleTrustAgent
+     bound=1, connected=1, managingTrust=0, trusted=0
+   Events:
+    #0  11-06 13:16:34.060 AgentConnected: agent=GoogleTrustAgent
+
+target service=10145/com.google.android.gms/.chimera.PersistentInternalBoundBrokerService@-2147483648
+connected=true

@@ -1,0 +1,154 @@
+
+-------------------------------[ability]-------------------------------
+
+
+----------------------------------DisplayManagerService----------------------------------
+-------------- DMS FREEZED PID LIST  --------------
+[PID: 1]:  [UNKNOWN]
+-------------- DMS KEY EVENTS LIST  --------------
+[10-25 02:06:40.124]: Dms construct.
+[10-25 02:06:41.235]: Dms OnScreenChange register success.
+[10-25 02:06:41.237]: Dms register rs events success.
+[10-25 02:06:41.237]: Dms subscribed to sensor successfully.
+[10-25 02:06:41.237]: Dms init end.
+[10-25 02:06:41.238]: Default screen id : 0
+[10-25 02:06:41.238]: OnScreenChange triggered. screenId: 0  screenEvent: 0
+[10-25 02:06:41.245]: Dms AddSystemAbilityListener finished.
+[10-25 02:06:41.245]: Dms onstart end.
+[10-25 02:06:41.319]: CreateScreenProperty by rsInterface success.
+[10-25 02:06:41.328]: create screen session success.
+[10-25 02:06:41.330]: Dms RefreshRateChange register success.
+[10-25 02:06:41.330]: screenRotation: 0 ret value: 0correctionRet:0
+[10-25 02:06:41.381]: GetScreenPower state:0
+[10-25 02:06:41.449]: whitelist pkgs updated:cn.cctvnews.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:cn.xuexi.qg4ohos
+[10-25 02:06:41.449]: whitelist pkgs updated:cn.yonghui.hyd.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:com.cgb.credit
+[10-25 02:06:41.449]: whitelist pkgs updated:com.cib.xyk.hmapp
+[10-25 02:06:41.449]: whitelist pkgs updated:com.csii.wjnsbank.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:com.ctrip.ebooking
+[10-25 02:06:41.449]: whitelist pkgs updated:com.example.rrsp
+[10-25 02:06:41.449]: whitelist pkgs updated:com.ghbank.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:com.koudai.hm.weidian.buyer
+[10-25 02:06:41.449]: whitelist pkgs updated:com.mygolbs.mybus.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:com.pingan.cbw
+[10-25 02:06:41.449]: whitelist pkgs updated:com.pingan.oharm.lifecircle
+[10-25 02:06:41.449]: whitelist pkgs updated:com.psbc.mbank.creditcard.hm
+[10-25 02:06:41.449]: whitelist pkgs updated:com.tencent.weread.hmos
+[10-25 02:06:41.449]: whitelist pkgs updated:com.ushaqi.zhuishushenqi.hos.adfree
+[10-25 02:06:41.449]: whitelist pkgs updated:com.xxwolo.cc5o
+[10-25 02:06:41.449]: whitelist pkgs updated:com.yumc.kfc.superapp
+[10-25 02:06:41.449]: whitelist pkgs updated:net.csdn.csdnplusoh
+[10-25 02:06:43.817]: GetScreenPower state:0 screenId:0
+[10-25 02:07:21.876]: set client userId: 100 newScbPid: 6152 clientName: com.ohos.sceneboard
+[10-25 02:07:21.883]:   oldUserId: 0  currentScbPId: -1  newUserId: 100  newScbPid: 6152  coldBoot: 1
+[10-29 12:45:55.124]: screenId: 0 rotation: 0 width: 1216 height: 2688 type: ROTATION_END
+[10-29 13:43:02.799]: screenId: 0 rotation: 90 width: 2688 height: 1216 type: ROTATION_BEGIN
+[10-29 13:43:03.276]: screenId: 0 rotation: 90 width: 2688 height: 1216 type: ROTATION_END
+[10-29 13:43:03.369]: screenId: 0 rotation: 270 width: 2688 height: 1216 type: ROTATION_BEGIN
+[10-29 13:43:03.952]: screenId: 0 rotation: 270 width: 2688 height: 1216 type: ROTATION_END
+[10-29 13:43:04.476]: screenId: 0 rotation: 0 width: 1216 height: 2688 type: ROTATION_BEGIN
+-------------- DMS Multi User Info --------------
+[oldScbPid:] 
+[userId:] 100
+[ScbPid:] 6152
+---------------- Screen ID: 0 ----------------
+PhysicalFoldStatus:           UNKNOWN
+FoldLockStatus:               UNLOCKED
+DisplayFoldStatus:            UNKNOWN
+TentMode:                     false
+[SCREEN SESSION]
+Name:                         UNKNOWN
+DisplayId:                    0
+RSScreenId:                   0
+isInternal:                   true
+isExtend:                     false
+NodeId:                       7310034337794
+activeModes<id, W, H, RS>:    512, 1216, 2688, 60
+SourceMode:                   0
+ScreenCombination:            5
+Rotation:                     0
+ScreenRequestedOrientation:   0
+isExtend:                     0
+[RS INFO]
+ScreenPowerState:             0
+SupportedColorGamuts:         0, 4, 6
+ScreenColorGamut:             4
+GraphicPixelFormat:           12
+SupportedScreenHDRFormat:     2, 1, 3
+ScreenHDRFormat:              2
+SupportedColorSpaces:         0, 2294273, 2294278
+ScreenColorSpace:             2294273
+[CUTOUT INFO]
+WaterFall_L<X,Y,W,H>:         0, 0, 0, 0
+WaterFall_T<X,Y,W,H>:         0, 0, 0, 0
+WaterFall_R<X,Y,W,H>:         0, 0, 0, 0
+WaterFall_B<X,Y,W,H>:         0, 0, 0, 0
+BoundingRects<X,Y,W,H>:       [572, 24, 71, 69] 
+[SCREEN INFO]
+VirtualWidth:                 374
+VirtualHeight:                827
+LastParentId:                 18446744073709551615
+ParentId:                     1
+IsScreenGroup:                0
+VirtualPixelRatio:            3.25
+Rotation:                     0
+Orientation:                  1
+SourceMode:                   0
+ScreenType:                   1
+[SCREEN PROPERTY]
+Rotation:                     0
+Density:                      3.25
+DensityInCurResolution:       3.25
+PhyWidth:                     70
+PhyHeight:                    154
+RefreshRate:                  120
+VirtualPixelRatio:            3.25
+ScreenRotation:               0
+Orientation:                  0
+DisplayOrientation:           0
+GetScreenType:                1
+ReqOrientation:               0
+DPI<X, Y>:                    441.234, 443.345
+Offset<X, Y>:                 0, 0
+StartPosition<X, Y>:          0, 0
+Bounds<L,T,W,H>:              0, 0, 1216, 2688, 
+PhyBounds<L,T,W,H>:           0, 0, 1216, 2688, 
+AvailableArea<X,Y,W,H>        0, 0, 1216, 2688, 
+DefaultDeviceRotationOffset   0
+DisplayGroupId                0
+MainDisplayIdOfGroup          0
+---------------- Display ID: 0 ----------------
+[DISPLAY INFO]
+Width:                        1216
+Height:                       2688
+------------- Client Screen Infos -------------
+Name:                         UNKNOWN
+ScreenId:                     0
+RSScreenId:                   0
+DisplayNode:                  7310034337794
+ScreenCombination:            5
+isExtend:                     false
+Rotation:                     0
+Density:                      3.25
+DensityInCurResolution:       3.25
+PhyWidth:                     70
+PhyHeight:                    154
+RefreshRate:                  60
+VirtualPixelRatio:            3.25
+Orientation:                  0
+DisplayOrientation:           0
+ScreenType:                   1
+ReqOrientation:               0
+DPI<X, Y>:                    441.234, 443.345
+Offset<X, Y>:                 0, 0
+StartPosition<X, Y>:          0, 0
+Bounds<L,T,W,H>:              0, 0, 1216, 2688, 
+PhyBounds<L,T,W,H>:           0, 0, 1216, 2688, 
+AvailableArea<X,Y,W,H>:       0, 0, 1216, 2688, 
+DefaultDeviceRotationOffset:  0
+DisplayGroupId:               0
+MainDisplayIdOfGroup:         0
+-----------------------------------------------
+dms.hidumper.supportdebug false
+

@@ -1,0 +1,9 @@
+{
+  // modelVersion must match hvigor/hvigor-config.json5 (hvigor enforces equality).
+  "modelVersion": "5.0.0",
+  "name": "app",
+  "version": "1.0.0",
+  "license": "",
+  "dependencies": {},
+  "devDependencies": {}
+}
