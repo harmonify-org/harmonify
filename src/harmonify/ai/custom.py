@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 FORMATS = ("responses", "anthropic")  # the two formats the AI tools speak; Codex dropped Chat Completions (0.167.0)
 SECRET = "custom-ai-key"  # the key's name in the password store
 KEY_HOST = "custom_key_host"  # config.json: the host the stored key was entered for; never sent to another
-IMAGES = "custom_images"  # config.json: "no" once the customer accepted a model that misreads pictures
+IMAGES = "custom_images"  # config.json: "no" once the customer accepted a model that didn't read the test picture
 PROVIDER = "harmonify-custom"  # Codex's id for the service (its `model_provider`)
 NO_KEY = "no-key"  # Claude Code starts no session without a sign-in: a service without a key gets this placeholder
 CHECK = Path(__file__).with_name("custom-check.png")  # the test picture: these digits and nothing else
@@ -49,7 +49,7 @@ class Service:
     format: str = ""  # one of FORMATS; "": none chosen (a reset setting)
     model: str = ""
     key: bool = False  # it has a key (in the password store, never here)
-    images: bool = True  # False: the customer accepted that this model misreads pictures
+    images: bool = True  # False: the customer accepted a model that didn't read the test picture
 
     @property
     def host(self) -> str:
@@ -66,7 +66,8 @@ class Service:
 
 @dataclass(frozen=True)
 class Tried:
-    """A test's outcome: `why` "" when a run can start; `images` False when the picture came back read wrong."""
+    """A test's outcome: `why` "" when a run can start; `images` False when the answer lacked the picture's digits
+    (read wrong, or never seen: harmonify can't tell which)."""
     why: str = ""
     images: bool = True
 

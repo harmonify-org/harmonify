@@ -571,7 +571,7 @@ def _run_rows(rounds: list[facts.Round], info: facts.RunInfo,
     if own is not None:
         ai.append(tr("your own AI service at {host}. harmonify hasn't tested this model, so results may be weaker "
                      "than with Claude or GPT. It is billed by that service, if it charges per use.").format(host=own[0])
-                  + ("" if own[1] else " " + tr("This model read harmonify's test picture wrong, so the app's screens "
+                  + ("" if own[1] else " " + tr("This model didn't read harmonify's test picture, so the app's screens "
                                                 "weren't compared reliably with the original.")))
     if ai:
         out += _kv(tr("AI"), _e(", ".join(ai)))

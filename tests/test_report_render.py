@@ -330,7 +330,7 @@ def test_cost_row_rules(tmp_path):
     assert "at least $2.50" in page and "subscription" not in page
     # the customer's own AI service: its host named as untested, and never a cost at Anthropic's prices
     rows = []
-    for images in (True, False):  # False: the customer accepted a model that read the test picture wrong
+    for images in (True, False):  # False: the customer accepted a model that did not read the test picture
         m = M(tmp_path / f"own-{images}")
         _stream(m, 1, INIT_API, _result(cost=2.5))
         m.record_file.parent.mkdir(parents=True, exist_ok=True)

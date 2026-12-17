@@ -3854,16 +3854,16 @@ TEXT: dict[str, str] = {
     "ai.custom.key.none": "没有密钥：使用 {host} 时不带密钥",
     # harmonify doctor: the own AI service's model
     "ai.custom.untested": "harmonify 没有测试过 {model}：结果可能不如 Claude 或 GPT",
-    # harmonify doctor: the customer accepted a model that misreads pictures
-    "ai.custom.no_images": "{model} 读错了 harmonify 的测试图片：应用的界面无法可靠地与原应用比较，结果会更差",
+    # harmonify doctor: the customer accepted a model that didn't read the test picture
+    "ai.custom.no_images": "{model} 没有读出 harmonify 的测试图片：应用的界面无法可靠地与原应用比较，结果会更差",
     # before a migration on the customer's own AI service: the question
     "ai.custom.danger.ask": "在您自己的 AI 服务上运行这次迁移吗？",
     # its first warning; {how} is the model and the host
     "ai.custom.danger.warn": "这次迁移运行在 {how}。如果您的服务按用量收费，费用由您承担；应用越大，费用越高。",
     # its second warning
     "ai.custom.danger.untested": "harmonify 没有测试过这个模型，结果可能不如 Claude 或 GPT。",
-    # its third warning, for a model the customer accepted although it misreads pictures
-    "ai.custom.danger.images": "这个模型读错了 harmonify 的测试图片，因此应用的界面无法可靠地与原应用比较。",
+    # its third warning, for a model the customer accepted although it didn't read the test picture
+    "ai.custom.danger.images": "这个模型没有读出 harmonify 的测试图片，因此应用的界面无法可靠地与原应用比较。",
     # the ✓ line's answer once the customer said yes
     "ai.custom.danger.done.yes": "使用您自己的 AI 服务",
     # the own AI service's questions: the format
@@ -3904,8 +3904,8 @@ TEXT: dict[str, str] = {
     "custom.test.failed": "测试未通过",
     # its second answer
     "custom.test.stop": "到此为止",
-    # the own AI service's test: the model took the picture but read it wrong
-    "custom.images.ask": "{model} 读错了测试图片。仍要使用它吗？",
+    # the own AI service's test: the model's answer lacked the picture's digits (read wrong, or never seen)
+    "custom.images.ask": "{model} 没有读出测试图片。仍要使用它吗？",
     # its first warning
     "custom.images.warn.checks": "迁移要用截图把新应用与原应用进行比较。使用这个模型时，这些检查并不可靠。",
     # its second warning

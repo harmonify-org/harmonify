@@ -691,7 +691,7 @@ computer), choose **Your own AI service** in setup or `harmonify config`. harmon
 
 harmonify then asks for your consent to send your code to that address, and tests it through the AI tool with no
 project data: the key, a tool call and one test picture. A model that can't call tools, or a service that refuses
-pictures, can't be used. A model that reads the picture wrong can be used only if you accept that the app's screens
+pictures, can't be used. A model that doesn't read the picture can be used only if you accept that the app's screens
 won't be checked reliably against the original.
 
 harmonify hasn't tested these models, so the result may be weaker than with Claude or GPT, and the report says so.

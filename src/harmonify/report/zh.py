@@ -702,8 +702,8 @@ TEXT: dict[str, str] = {
         "推理强度 {v}",
     "your own AI service at {host}. harmonify hasn't tested this model, so results may be weaker than with Claude or GPT. It is billed by that service, if it charges per use.":
         "您在 {host} 的 AI 服务。harmonify 没有测试过这个模型，结果可能不如 Claude 或 GPT。如果该服务按用量收费，则由它计费。",
-    "This model read harmonify's test picture wrong, so the app's screens weren't compared reliably with the original.":
-        "这个模型读错了 harmonify 的测试图片，因此应用的界面未能可靠地与原应用比较。",
+    "This model didn't read harmonify's test picture, so the app's screens weren't compared reliably with the original.":
+        "这个模型没有读出 harmonify 的测试图片，因此应用的界面未能可靠地与原应用比较。",
     "harmonify found no Kotlin, Java, C/C++, Swift or Objective-C files in the source.":
         "harmonify 在源代码中没有找到 Kotlin、Java、C/C++、Swift 或 Objective-C 文件。",
     " and {n} more":

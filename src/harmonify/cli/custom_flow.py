@@ -52,8 +52,8 @@ def _asked(old: custom.Service) -> tuple[custom.Service, str | None] | None:
 
 
 def _tested(service: custom.Service, key: str) -> custom.Service | None:
-    """`service` once its tool is there, its host has the consent and the test passed; a model that read the picture
-    wrong only with the customer's explicit yes. None when a step stopped: nothing was saved."""
+    """`service` once its tool is there, its host has the consent and the test passed; a model that didn't read the
+    picture only with the customer's explicit yes. None when a step stopped: nothing was saved."""
     from harmonify.setup import ai as setup_ai
 
     with custom.trying(service, key):
