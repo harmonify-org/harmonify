@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from harmonify.ai import codex
-from harmonify.ai.claude_code import ClaudeCode
+from harmonify.ai.claude_code import ClaudeCode, rule_glob
 from harmonify.system.box import claude_windows as cw
 from test_codex import migration, standin  # noqa: F401  (standin is a fixture)
 
@@ -37,7 +37,8 @@ def test_the_inventory_session_can_only_read(tmp_path, monkeypatch):
     allow, deny = settings["permissions"]["allow"], settings["permissions"]["deny"]
     # Read rules, and writing its answer file only: a bare Glob or Grep allow matches every path, so Grep could read
     # any file the denies don't name; a bare Edit or Write deny would beat the answer file's allow
-    answer = {"Write(./answer.json)", "Edit(./answer.json)"}
+    here = rule_glob(m.inventory)  # its folder's absolute path: ./ follows a cd
+    answer = {f"Write({here}/answer.json)", f"Edit({here}/answer.json)"}
     assert answer <= set(allow), allow
     assert all(r.startswith("Read(") and r.endswith(")") for r in set(allow) - answer - {"Bash"}), allow
     assert {"WebSearch", "WebFetch", "Agent"} <= set(deny) and not {"Edit", "Write"} & set(deny)
@@ -50,7 +51,8 @@ def test_the_inventory_session_can_only_read(tmp_path, monkeypatch):
     assert "--json-schema" not in argv and "--mcp-config" not in argv
     argv = ClaudeCode().inventory_command(m, "m", "medium", "p", goal="INSPECT-GOAL.md", answers="answer-*.json")
     allow = json.loads(Path(argv[argv.index("--settings") + 1]).read_text(encoding="utf-8"))["permissions"]["allow"]
-    assert {"Write(./answer-*.json)", "Edit(./answer-*.json)"} <= set(allow) and "Write(./answer.json)" not in allow
+    assert {f"Write({here}/answer-*.json)", f"Edit({here}/answer-*.json)"} <= set(allow)
+    assert f"Write({here}/answer.json)" not in allow and not [r for r in allow if "(./" in r]
     try:
         env = ClaudeCode()._base_env(m, "inventory")  # never env(): its login lookup would run the real claude
     finally:

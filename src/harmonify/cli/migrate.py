@@ -972,7 +972,7 @@ def _new(given: Path, raw_apk: str | None, migrations_dir: Path, cont: bool, ai:
          into: Own | None = None) -> int:
     named, given = Path(os.path.abspath(given)), _app_folder(given)
     if (m := _inside_migration(given)) is not None:
-        if layout.bad_name(m.name):  # not "or continue it": that would refuse
+        if layout.bad_name(m.folder):  # not "or continue it": that would refuse
             raise config.ConfigError.keyed("layout.bad_name", path=m.folder)
         raise config.ConfigError.keyed("migrate.inside_migration", path=given, name=m.name)
     apk = _apk(raw_apk)

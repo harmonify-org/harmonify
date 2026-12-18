@@ -987,6 +987,7 @@ def test_a_big_projects_build_fix_command_fits_windows_command_line(step, monkey
     deny = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())["permissions"]["deny"]
     copy = claude_code.rule_glob(m.build_copy)
     assert f"Edit({copy}/feature-module-59/.kotlin/**)" in deny
+    assert f"Edit({copy}/BUILD-GOAL.md)" in deny and f"Edit({copy}/.harmonify/**)" in deny  # its own folder's
 
 
 def test_both_ai_tools_keep_the_withheld_files_and_build_output_from_the_agent(step, monkeypatch):

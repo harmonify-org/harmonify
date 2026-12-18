@@ -161,10 +161,17 @@ def folder_name(candidates: Sequence[str], when: datetime) -> str:
     return f"{app}_{when:%Y%m%d-%H%M%S}"
 
 
-def bad_name(name: str) -> bool:
-    """A folder name holding a control or bidi/format character: harmonify never makes one, so it came from a rename
-    or someone else's folder. Such a migration stays listed but is not opened until it is renamed."""
-    return messages.UNPRINTABLE.search(name) is not None
+def _pattern_char(s: str) -> bool:
+    """A character Claude Code's rules on the migration's folders would read as a pattern (( and ) stay literal)."""
+    return any(c in config.RULE_CHARS and c not in "()" for c in s)
+
+
+def bad_name(folder: Path) -> bool:
+    """A migration folder whose name holds a control or bidi/format character, or whose real path holds a pattern
+    character (_pattern_char) after its drive, which Windows may write with a ?: harmonify never makes one, so it
+    came from a rename, a move or someone else's folder. It stays listed but is not opened until renamed or moved."""
+    real = Path(os.path.realpath(folder))
+    return messages.UNPRINTABLE.search(folder.name) is not None or _pattern_char("".join(real.parts[1:]))
 
 
 def open(folder: Path) -> tuple[Migration, dict[str, object]]:
@@ -185,7 +192,7 @@ def open(folder: Path) -> tuple[Migration, dict[str, object]]:
         raise config.ConfigError.keyed("layout.old" if old else "layout.not_migration", path=m.folder)
     if fmt > FORMAT:
         raise config.ConfigError.keyed("layout.newer", name=m.name, version=record.get("harmonify", "?"))
-    if bad_name(m.name):  # a migration's only: a project folder of that name still starts one
+    if bad_name(m.folder):  # a migration's only: a project folder of that name still starts one
         raise config.ConfigError.keyed("layout.bad_name", path=m.folder)
     return m, record
 

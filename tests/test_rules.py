@@ -77,10 +77,16 @@ def test_session_command_carries_rule_flags(tmp_path):
     """The round's machine-path rules go into its own settings file beside the static ones, never on argv."""
     write_config(harmonyos_tools_dir=str(tmp_path / "tools"))
     allow, deny = claude_code.session_rules("//p")
-    path = claude_code.round_settings(tmp_path / "s", "settings.json", allow, deny)
+    path = claude_code.round_settings(tmp_path / "s", "settings.json", allow, deny, tmp_path / "w(o)rk[1]")
     cmd = claude_code.session_command("claude", "m", "medium", path)
     static = json.loads((agent_loop.PKG / "ai/claude_code/settings.json").read_text())
     rules = json.loads(path.read_text())
+    # a rule on ./ gets the session's folder (./ follows a cd): parentheses as written, brackets as * (a glob)
+    here = claude_code.rule_path(tmp_path) + "/w(o)rk*1*"
+    static["permissions"]["allow"] = [f"Read({here}/**)" if r == "Read(./**)" else f"Edit({here}/**)"
+                                      if r == "Edit(./**)" else r for r in static["permissions"]["allow"]]
+    static["permissions"]["deny"] = [f"Edit({here}/source/**)" if r == "Edit(./source/**)" else r
+                                     for r in static["permissions"]["deny"]]
     want, unwanted = static["permissions"]["allow"] + allow, static["permissions"]["deny"] + deny
     if os.name == "nt":  # the round's commands only as harmonify's hook rewrites them (claude_windows.settings)
         from harmonify.system.box import claude_windows

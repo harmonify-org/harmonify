@@ -185,7 +185,7 @@ def remove_command(name: str) -> str:
 
 def _rename(v: View) -> bool:
     """Its folder is there under a name harmonify refuses (layout.bad_name): renaming it is the only way on."""
-    return layout.bad_name(v.entry.name) and v.state not in rules.BLOCKING and v.twin is None
+    return v.state not in rules.BLOCKING and v.twin is None and layout.bad_name(v.entry.folder)
 
 
 def mark(v: View, needs: bool = False) -> tuple[str, terminal.Colour]:
@@ -426,7 +426,9 @@ def detail(v: View, width: int | None = None) -> list[str]:
     here = v.state not in ("missing", "unavailable")
     record = (index._record(e.folder) or {}) if here else {}
     start = next((r for r in reversed(v.runs) if r.get("type") == "run-start"), {})
-    why = "" if v.state == "stopped" and v.detail == "stopped" else _why(v)  # the first line says "by you"
+    usable = not (here and layout.bad_name(e.folder))  # else: no command for it, each would refuse; its hint says to rename it
+    # the first line says "by you"; a refused folder: its AI and commands can't be read, the hint says what to do
+    why = "" if not usable or v.state == "stopped" and v.detail == "stopped" else _why(v)
     told: list[str] = []  # what the state means and what to do, under the first line
     if v.state == "waiting" and v.detail == "usage-limit" and \
             "retry" not in ((pause.opened(m, v.runs) or {}).get("params") or {}):  # a real reset, not a next try
@@ -434,13 +436,12 @@ def detail(v: View, width: int | None = None) -> list[str]:
     if v.state == "waiting":  # a device wait: what to do and what ends it
         p = pause.opened(m, v.runs) or {}
         told[:0] = pause.then_lines(v.detail, pause.with_declined(v.runs, p))
-    if v.state == "stopped" and v.detail == "crash-loop" and \
+    if usable and v.state == "stopped" and v.detail == "crash-loop" and \
             (command := ai.of(index._record(v.entry.folder) or {}).fix(_end(v).get("text") or "")):
         told.insert(0, t("end.fix", command=command))
     from harmonify.android import build  # not at import: the build reaches this module for its notices
 
     built = record.get("android_build")
-    usable = not layout.bad_name(e.name)  # else: no command for it, each would refuse; its hint says to rename it
     if usable and v.state != "done" and isinstance(built, dict) and built.get("outcome") == "source-only" and \
             built.get("why") in build.REOPEN:  # how to build the original later
         told.insert(0, t(build.REOPEN[str(built["why"])], name=_name(v)))

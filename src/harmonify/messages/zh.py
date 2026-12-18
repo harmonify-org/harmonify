@@ -577,7 +577,7 @@ TEXT: dict[str, str] = {
     # continuing a migration made by a newer harmonify; {name} is the migration folder's name, {version} the newer harmonify's version
     "layout.newer": "{name} 由更新版本的 harmonify（{version}）创建：请更新 harmonify 后再继续",
     # opening a migration whose folder name holds a control or invisible character; {path} is that folder, on its own line
-    "layout.bad_name": "harmonify 无法使用名称中含有控制字符或不可见字符的文件夹：\n  {path}\n请只用字母、数字、- 和 _ 重命名它，然后重试。",
+    "layout.bad_name": "此路径中有文件夹的名称含有控制字符、不可见字符或 *?[]{{}} 中的字符：\n  {path}\n请只用字母、数字、- 和 _ 重命名该文件夹，或把迁移移出该文件夹，然后重试。",
     # a migration (or its report rebuild) that waited for the migration's lock while someone deleted or moved its folder; {path} is that folder
     "layout.deleted": "在 harmonify 等待期间，{path} 已被删除或移动",
     # starting a migration or another tool-using command while a migration runs; {name} is the running migration's folder name
@@ -744,7 +744,7 @@ TEXT: dict[str, str] = {
     # bare harmonify: a stopped migration under the heading; {command} continues it
     "bare.stopped": "{name}（已停止）：{command}",
     # bare harmonify: a stopped migration whose folder name harmonify can't use; no command continues it until it is renamed
-    "bare.rename": "{name}（已停止）：请先重命名其文件夹",
+    "bare.rename": "{name}（已停止）：请先重命名或移动其文件夹",
     # bare harmonify: an older harmonify's stopped migration of a watch, TV, car or Mac app
     "bare.unsupported": "{name}（已停止）：harmonify 只迁移手机应用，无法继续。如需删除：{remove}",
     # harmonify status: a duration under an hour
@@ -1302,9 +1302,9 @@ TEXT: dict[str, str] = {
     # harmonify list: the last line, when several migrations stopped on something only the user can fix; {names} their names
     "list.needs_you_many": "有 {n} 个迁移需要您处理：请运行 harmonify status，后接其中一个名称：{names}",
     # harmonify list: under the table, for the one row marked "rename folder"; {where} is the folder that holds it
-    "list.rename_one": "标记的文件夹名称含有控制字符或不可见字符，harmonify 无法使用。请只用字母、数字、- 和 _ 重命名它。\n它位于 {where}",
+    "list.rename_one": "标记的迁移文件夹或其上层文件夹的名称含有控制字符、不可见字符或 *?[]{{}} 中的字符，harmonify 无法使用。请只用字母、数字、- 和 _ 重命名该文件夹，或移动该迁移。\n它位于 {where}",
     # harmonify list: the same for several marked rows; {n} how many, {where} the folder (or folders) that hold them
-    "list.rename_many": "有 {n} 个文件夹的名称含有控制字符或不可见字符，harmonify 无法使用。请只用字母、数字、- 和 _ 重命名它们。\n它们位于 {where}",
+    "list.rename_many": "有 {n} 个迁移文件夹或其上层文件夹的名称含有控制字符、不可见字符或 *?[]{{}} 中的字符，harmonify 无法使用。请只用字母、数字、- 和 _ 重命名这些文件夹，或移动这些迁移。\n它们位于 {where}",
     # harmonify list: the state of a migration only the user can move on (shown in red)
     "state.needs_you": "需要您处理",
     # harmonify migrate, before a new migration is made (and on a continue when it wasn't answered): the test account question

@@ -216,7 +216,10 @@ def sandbox_settings(m: Migration, kind: Kind, check: bool = False) -> dict[str,
             "autoAllowBashIfSandboxed": False,
             "filesystem": {"denyRead": [*map(str, box.secrets(keep=folder)), *map(str, box.private_to_harmonify(m.folder, kind, check))],
                            # Codex's three, for a migration under /tmp too
-                           "denyWrite": [str(m.original), str(m.work / "source"), str(m.records)],
+                           "denyWrite": [str(m.original), str(m.work / "source"), str(m.records),
+                                         # build-fix-settings.json's own denies: a rule holding * names no path here
+                                         *(str(m.build_copy / n) for n in ("BUILD-GOAL.md", ".harmonify")
+                                           if kind == "build-fix")],
                            "allowWrite": [*map(str, mail), *temps, *account_temp()],
                            "allowRead": [] if kind == "inventory" else [str(system_env.agent_file(m.data, kind).parent)]},
             "network": {"allowedDomains": [], **({"allowUnixSockets": own} if own else {})},
@@ -239,17 +242,23 @@ def own_sandbox(m: Migration, kind: Kind, home: Path | None = None, check: bool 
     return sandbox_settings(m, kind, check)
 
 
-def round_settings(folder: Path, base: str, allow: list[str], deny: list[str],
+def round_settings(folder: Path, base: str, allow: list[str], deny: list[str], cwd: Path,
                    sandbox: dict[str, object] | None = None) -> Path:
     """The round's own settings file: `base` (settings.json or build-fix-settings.json beside this file) with the
     round's machine-path rules added, written to `folder` (outside both agents' folders) and passed with --settings.
     Never on the command line: the build-fix rules for every hidden path went over Windows' 32,767-character limit
     (CreateProcessW) for about 20 Gradle modules, and the process list would show the paths. Claude Code merges these
     lists with no other file's (`--setting-sources ""`); a bare tool name denied here leaves its context as with
-    --disallowedTools. `sandbox`: Claude Code's own sandbox for the round's commands (sandbox_settings)."""
+    --disallowedTools. A rule on ./ is written with `cwd`, the session's folder: Claude Code reads ./ against its
+    current folder, which follows the AI's own `cd`. Parentheses stay as written (Claude Code reads them literally,
+    and a * would let these allows reach look-alike folders); the other rule characters, which only a build copy's
+    own folder names can hold, become * as in rule_glob. `sandbox`: Claude Code's own sandbox for the round's
+    commands (sandbox_settings)."""
     data = json.loads((HERE / base).read_text(encoding="utf-8"))
-    data["permissions"]["allow"] += allow
-    data["permissions"]["deny"] += deny
+    here = "".join("*" if c in config.RULE_CHARS and c not in "()" else c for c in rule_path(cwd))
+    for side, more in (("allow", allow), ("deny", deny)):
+        data["permissions"][side] = [re.sub(r"^(\w+)\(\./", lambda f: f"{f[1]}({here}/", r)
+                                     for r in data["permissions"][side] + more]
     if sys.platform == "win32":  # the list pass runs commands only in a process container
         from harmonify.system.box import claude_windows
 
@@ -1016,11 +1025,11 @@ class ClaudeCode(backend.Backend):
             deny.append(f"Read({rule_glob(gitdir)}/**)")  # builds' alone
         sandbox = own_sandbox(m, kind, home)
         if kind == "build-fix":
-            argv = build_fix_command(program, model, effort,
-                                     round_settings(folder, "build-fix-settings.json", allow, deny, sandbox))
+            argv = build_fix_command(program, model, effort, round_settings(folder, "build-fix-settings.json", allow,
+                                                                            deny, m.build_copy, sandbox))
         else:
             argv = session_command(program, model, effort,
-                                   round_settings(folder, "settings.json", allow, deny, sandbox),
+                                   round_settings(folder, "settings.json", allow, deny, m.work, sandbox),
                                    backend.prompt(note, prompt))
         # the customer chose to keep their own skills on: their skills folder as a plugin, and the flag that
         # switches skills off goes (settings.json keeps Claude Code's bundled skills off)
@@ -1057,7 +1066,7 @@ class ClaudeCode(backend.Backend):
                                                                      *box.HARMONIFYS)]
         (allow if OWN_SANDBOX else deny).append("Bash")  # Windows: PowerShell's, in harmonify's box (claude_windows)
         # beside the rounds', never in m.inventory, which the pass's commands may write
-        settings = round_settings(m.data / "claude", "inventory-settings.json", allow, deny,
+        settings = round_settings(m.data / "claude", "inventory-settings.json", allow, deny, m.inventory,
                                   own_sandbox(m, "inventory", self.home(), self.checking))
         return build_fix_command(str(self.program() or "claude"), model, effort, settings, prompt)
 

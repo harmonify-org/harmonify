@@ -298,6 +298,33 @@ def test_a_typed_link_windows_cant_follow_names_no_migration(tmp_path):
         assert e.value.key == "status.unknown"
 
 
+def test_a_migration_folder_renamed_with_a_rule_character_is_not_opened(capsys):
+    """Claude Code's rules name the migration's folders: [1] in its name or a folder above would also match a
+    look-alike's. ( ) stay literal."""
+    from harmonify.cli import migrate, migrations
+
+    config.config_dir()
+    m = make("Cool_20261024-100000")
+    bad = m.folder.rename(m.folder.with_name("Cool[1]_20261024-100000"))
+    with pytest.raises(config.ConfigError) as e:
+        layout.open(bad)
+    assert e.value.key == "layout.bad_name"
+    ok = bad.rename(bad.with_name("Cool (1)_20261024-100000"))
+    assert layout.open(ok)[0].name == ok.name
+    (moved := ok.parent / "old[1]").mkdir()  # moved by hand under such a folder, continued by its path
+    with pytest.raises(config.ConfigError) as e:
+        layout.open(ok := ok.rename(moved / ok.name))
+    assert e.value.key == "layout.bad_name"
+    entry, = index.find(str(ok))  # as `status <path>` adds it: then refused by name too, before consent or a question
+    assert migrate._continue(index.find(entry.name)[0]) == 1 and "Rename that folder" in capsys.readouterr().err
+    layout.write_record(Migration(ok), index._record(ok) | {"run": {"ai": "gpt"}})
+    records.append(Migration(ok), "run-start", sync=True)
+    records.append(Migration(ok), "run-end", sync=True, reason="logged-out")  # its AI can't be read through open
+    v, = [v for v in index.views() if v.entry.folder == ok]
+    status = "\n".join(migrations.detail(v))
+    assert migrations.continue_command(ok) not in status and "claude" not in status.lower() and "Rename that folder" in status
+
+
 def test_a_migration_folder_named_with_a_control_character_is_listed_but_not_run(tmp_path, capsys, monkeypatch):
     """A folder renamed with a control or format character stays listed, name escaped; continuing it says to rename it.
 

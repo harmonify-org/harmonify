@@ -29,7 +29,7 @@ BLOCKING = ("missing", "unavailable", "newer")  # a newest migration in these st
 def blocked(v: View) -> bool:
     """A migration migrate never continues or asks about: gone, a newer harmonify's, one of two copies, or under a
     name harmonify refuses (layout.bad_name). Its hint (cli/migrations.hint) says which."""
-    return v.state in BLOCKING or v.twin is not None or layout.bad_name(v.entry.name)
+    return v.state in BLOCKING or v.twin is not None or layout.bad_name(v.entry.folder)
 
 
 @dataclass(frozen=True)
