@@ -715,6 +715,16 @@ TEXT: dict[str, str] = {
     "pause.declined.do": "Connect a confirmed {kind}; harmonify continues as soon as one is connected. To be asked about {serial} again, unplug it and plug it in again, or stop and continue the migration again.",
     "pause.apk_cant_run": "the original app can't run on the Android phone {serial}: {why}",
     "pause.apk_cant_run.do": "Connect another confirmed Android phone, or choose below.",
+    "pause.offer_stop": "Stop here",
+    "pause.original_unbuilt": "the Android app couldn't be built",
+    "pause.original_unbuilt_ios": "the iOS app couldn't be built",
+    "pause.original_unbuilt.failed": "What failed: {error}",
+    "pause.original_unbuilt.why": "Why it wasn't fixed: {why}.",
+    "pause.original_unbuilt.saved": "To fix it on this computer (a login, the network, a tool), stop, then continue "
+                                    "the migration. To fix it in your project, stop, then start a new migration from "
+                                    "the project.",
+    "pause.original_unbuilt.loss": "Without the original app, harmonify compares with the source code only: no feature "
+                                   "is checked against the running app.",
     "pause.offer_source_only": "Continue without the running app (compare with the source code only)",
     "pause.signing_phone": "the HarmonyOS phone {serial} isn't in this app's signing profile",
     "pause.signing_phone.why": "A debug profile lists the phones the app may be installed on. Add the device ID {udid} to the debug profile in AppGallery Connect, download it again and give it below, or connect a phone that is in the profile.",

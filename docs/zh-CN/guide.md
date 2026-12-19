@@ -24,7 +24,7 @@
 ## 迁移如何进行
 
 1. harmonify 将项目复制到新的迁移文件夹。您的原文件夹始终不变。
-2. 构建原应用，或使用您通过 `--apk` 提供的 APK（Android 应用），在 Android 手机、harmonify 的 Android 模拟器，或（iOS 应用）专用 iOS 模拟器或测试 iPhone 上运行。如果原应用无法构建，harmonify 会让 AI 在副本中修复构建，否则只对照源代码。
+2. 构建原应用，或使用您通过 `--apk` 提供的 APK（Android 应用），在 Android 手机、harmonify 的 Android 模拟器，或（iOS 应用）专用 iOS 模拟器或测试 iPhone 上运行。如果原应用无法构建，harmonify 会让 AI 在副本中修复构建；仍无法构建时，会询问您是停下来补齐构建所需的内容，还是只对照源代码继续。
 3. 根据源代码列出应用功能。功能清单由同一 AI 服务商的独立只读会话生成，执行迁移的 AI 不会给自己的工作评分。
 4. AI 分轮工作：编写 HarmonyOS 应用，构建后安装到 HarmonyOS 手机上，在两端逐项对照原应用检查功能。直到清单中每项功能都有结论，或不再取得进展。
 5. harmonify 自行完成最终构建、签名、安装到 HarmonyOS 手机、代码检查，并生成报告。

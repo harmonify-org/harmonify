@@ -933,3 +933,63 @@ def test_the_gradle_box_reaches_harmonifys_hosts_and_the_originals_only(tmp_path
     # the output folders the build-fix agent's boxes hide: bound to themselves, so build code can't remove one
     (m.build_copy / "build").mkdir()
     assert m.build_copy / "build" in build.gradle_box(m, tools, tmp_path / "home", {}, []).rw
+
+
+@pytest.mark.parametrize("why, interactive, pick", [("cannot", True, "source"), ("no_progress", True, "stop"),
+                                                    ("failed", True, "source"), ("cannot", False, None),
+                                                    ("access", True, None)])
+def test_an_original_the_ai_couldnt_build_waits_for_the_users_choice(setup, monkeypatch, why, interactive, pick):
+    """When the AI's build fix gives up (or makes no progress), the run waits until the user picks:
+    stop, fix the build and continue (step 3 runs again then), or go on with the source code only. The wait says what
+    failed, why, and what the source code only costs. A run nobody can answer, and a reason with its own way forward
+    (a login the build lacks), fall back as before."""
+    from types import SimpleNamespace
+
+    from harmonify.migration import agent_loop, pause, records
+    from harmonify.migration.activity import State
+
+    m = setup[0]
+    failed = build.Result(False, "access" if why == "access" else "failed",
+                          summary="FAILURE: Build failed with an exception.\n* What went wrong:\nExecution failed for task "
+                                  "':app:checkDebugAarMetadata'.\n> Could not resolve all files for configuration "
+                                  "':app:debugRuntimeClasspath'.\n   > Could not find com.example:maps-sdk:2.4.1.",
+                          host="maven.example.com" if why == "access" else "", code="401")
+    monkeypatch.setattr(build, "run", lambda *a, **k: failed)
+    monkeypatch.setattr(build, "_network", lambda s, text: None)
+    monkeypatch.setattr(build, "_access", lambda s, host, code: "access")
+    monkeypatch.setattr(build, "_fix_refused", lambda s: None)
+    monkeypatch.setattr(build, "_fix", lambda s, mod, var: SimpleNamespace(
+        stop=None, apk=None, why=why, text="the project needs a key only its developer has" if why == "cannot" else ""))
+    monkeypatch.setattr(terminal, "is_interactive", lambda: interactive)
+    state = State(m, "Cool")
+    shown = []
+
+    def nap(seconds):
+        p = state.pause
+        shown.append((pause.cause_text(p.cause, p.params), pause.then_lines(p.cause, p.params), p.offers))
+        state.choose(1 + [messages.t(k) for k in p.offers].index(messages.t(
+            "pause.offer_source_only" if pick == "source" else "pause.offer_stop")))
+
+    monkeypatch.setattr(pause, "_nap", nap)
+    s = build._Step(m, state, None, Run(), layout.open(m.folder)[1])
+    if pick == "stop":
+        with pytest.raises(agent_loop.Stopped):
+            build._loop(s, ":app", "debug")
+        assert build.pending(m, layout.open(m.folder)[1])  # nothing settled: the continue builds it again
+    else:
+        build._loop(s, ":app", "debug")
+        assert layout.open(m.folder)[1]["android_build"]["outcome"] == "source-only"
+    asked = [r for r in records.read(m) if r["type"] == "pause"]
+    assert bool(asked) == (pick is not None) and len(shown) == len(asked)
+    if pick:
+        cause, lines, _ = shown[0]
+        assert "Android" in cause
+        said = " ".join(lines)
+        # what failed, in the build's own words: its cause, without Gradle's frame around it
+        assert "Could not find com.example:maps-sdk:2.4.1." in said
+        assert "What went wrong" not in said and "FAILURE" not in said and "> " not in said
+        reason = build.why_text(why, {"text": "the project needs a key only its developer has"})
+        # a build that failed with no AI round to fix it: "What failed" says it all, its reason would only repeat it
+        assert (reason in said) == (why != "failed") and ("Why it wasn't fixed" in said) == (why != "failed")
+        assert messages.t("pause.original_unbuilt.loss") in lines
+        assert messages.t("pause.original_unbuilt.saved") in lines  # a fix in the project needs a new migration

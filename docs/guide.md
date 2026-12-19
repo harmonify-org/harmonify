@@ -23,8 +23,9 @@ New to harmonify? Install it first: [Installing harmonify](install.md).
 
 1. harmonify copies your project into a new migration folder. Your own folder is never changed.
 2. It builds your original app, or takes the APK you give with `--apk` (Android apps), and runs it on your Android phone, on its Android emulator, or (for an iOS app) in
-   its own iOS Simulator or on a test iPhone. If the original won't build, it can ask the AI to fix the build in its copy, or compare
-   with the source code only.
+   its own iOS Simulator or on a test iPhone. If the original won't build, the AI fixes the build in its copy. If it
+   still can't be built, harmonify asks you to stop and fix what the build needs, or to go on with the source code
+   only.
 3. It makes a list of the app's features from the source code. Separate read-only AI sessions (with the same
    AI provider) make it, so the AI that does the work doesn't grade itself.
 4. The AI works in rounds: it writes the HarmonyOS app, builds it, installs it on your HarmonyOS phone, and checks

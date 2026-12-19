@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from harmonify import config, masking
+from harmonify import config, masking, messages
 from harmonify.ai.backend import KEY_KINDS
 from harmonify.android.project import outputs, walk_beneath
 from harmonify.migration import endings, log, records, scaffold
@@ -302,7 +302,7 @@ class Fixer:
         ending, info, changed, n = self.last
         self.last = None
         if (why := cannot(self.m.build_copy)) is not None:
-            return Outcome(why="cannot", text=masking.active().text(why)[:200])
+            return Outcome(why="cannot", text=messages.shortened(masking.active().text(why), 300))
         self.last_error = "" if changed else str(info.get("text") or self.last_error)
         if (reason := self.progress.after(ending, changed)) is not None:  # type: ignore[arg-type]
             if reason == "no-progress":

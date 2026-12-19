@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import functools
 import re
+import textwrap
 from typing import Literal
 
 from harmonify.messages import en, zh
@@ -40,6 +41,13 @@ class Own(str):
 
 # shown as they are: harmonify's own text, or a value whose text is a number or a repr, which escapes already
 _AS_IS = (Own, int, float, list, tuple, set, frozenset, dict, type(None))
+
+
+def shortened(text: str, limit: int) -> str:
+    """`text` in at most `limit` characters, ended with "…" when cut: at a word, or at a character when no space
+    comes early enough (Chinese, a long path), where cutting at a word would leave nothing."""
+    cut = textwrap.shorten(text, limit, placeholder="…")
+    return cut if cut != "…" else text[:limit - 1] + "…"
 
 
 @functools.cache

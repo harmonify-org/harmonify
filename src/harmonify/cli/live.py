@@ -28,7 +28,7 @@ GRAPH = 6  # a graph's rows
 SPAN = 20 * 60  # seconds the token rate looks back
 # a pause's lines that say what ends it: grey, on the key line under its offers
 CONTINUES = ("pause.phone_back", "pause.pin.then", "pause.blocked.then", "pause.replace.then")
-LOSSES = ("pause.replace.loss",)  # a pause's data-loss line: a `·` line, always in view
+LOSSES = ("pause.replace.loss", "pause.original_unbuilt.loss")  # a pause's data-loss line: a `·` line, always in view
 MARKS: dict[str, tuple[str, terminal.Colour]] = {
     "works": ("✓", "green"), "platform": ("≠", "blue"), "blocked": ("✗", "red"), "differs": ("●", "yellow"),
     "built": ("■", "yellow"),

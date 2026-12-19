@@ -107,7 +107,8 @@ elif step == "linkout":
 elif step == "sleep":
     time.sleep(60)
 elif step == "cannot":
-    Path("BUILD-JOURNAL.md").write_text("CANNOT BUILD: the library was removed from every repository\\n")
+    Path("BUILD-JOURNAL.md").write_text("CANNOT BUILD: the library was removed from every repository"
+                                        + "".join(f" and mirror {{i}}" for i in range(40)) + "\\n")
 elif step == "fix":
     gradle.write_text(gradle.read_text().replace("BROKEN", "lib:1.0") + "// key fixed-s3cret-value\\n")
     os.symlink("settings.gradle", "x")  # a link inside: listed by its target only (one out fails the scan)
@@ -281,7 +282,9 @@ def test_cannot_build_gives_its_reason(step):
     _step3(m, r, backend)
     ab = layout.open(m.folder)[1]["android_build"]
     assert (ab["outcome"], ab["why"]) == ("source-only", "cannot")
-    assert ab["text"] == "the library was removed from every repository"
+    full = "the library was removed from every repository" + "".join(f" and mirror {i}" for i in range(40))
+    text = ab["text"]  # a long reason is cut at a word, and says so
+    assert len(text) <= 300 and text.endswith("…") and full[len(text) - 1] == " " and full.startswith(text[:-1])
 
 
 def test_an_agent_build_with_only_apks_over_the_copy_limit_is_told_why(step, tmp_path, monkeypatch):

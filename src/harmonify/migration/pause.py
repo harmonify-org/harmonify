@@ -159,6 +159,8 @@ def cause_text(cause: str, params: object, lang: str | None = None, today: date 
         return t("pause.your_turn")
     if cause.startswith("signing."):
         return _signing_text(cause, params, t)
+    if cause == "original-unbuilt":
+        return t("pause.original_unbuilt_ios" if params.get("ios") else "pause.original_unbuilt")
     if cause == "proxy-login":
         return t("pause.proxy_login_needed" if params.get("needed") else "pause.proxy_login",
                  host=str(params.get("host", "?")))
@@ -246,6 +248,17 @@ def then_lines(cause: str, params: object) -> list[str]:
             return [t("pause.signing_files.do")] if params.get("files_only") else []
         case "proxy-login":
             return [t("pause.proxy_login_needed.do" if params.get("needed") else "pause.proxy_login.do")]
+        case "original-unbuilt":
+            from harmonify.android.build import why_text  # not at import: the build imports this module
+
+            why = why_text(str(params.get("why") or "failed"), {"text": str(params.get("text") or "")},
+                           ios=bool(params.get("ios")))
+            error = str(params.get("error") or "")
+            # `failed`: no AI round could fix it, and "What failed" already says what its reason would
+            return [*([t("pause.original_unbuilt.failed", error=error)] if error else []),
+                    *([t("pause.original_unbuilt.why", why=why)] if params.get("why") != "failed" else []),
+                    t("pause.original_unbuilt.saved"),
+                    t("pause.original_unbuilt.loss")]
         case _:
             return []
     if declined:  # a "no" to a phone during this wait: how to be asked about it again

@@ -12,6 +12,7 @@ import collections
 import contextlib
 import functools
 import io
+import itertools
 import os
 import re
 import shutil
@@ -63,6 +64,9 @@ DEFAULT_HOSTS = ("repo.maven.apache.org", "dl.google.com")
 REOPEN = {"access": "fallback.reopen", "licence": "fallback.reopen.licence", "parts": "fallback.reopen.parts",
           "intel_macos": "fallback.reopen.intel_macos", "no_java_macos": "fallback.reopen.no_java_macos",
           "xcode_old": "fallback.reopen.xcode_old", "no_tuist": "fallback.reopen.no_tuist"}
+# the endings nobody else can fix for the user: the build failed and the AI's fix gave up, made no progress or couldn't
+# run. The run waits for the user's choice there; the others keep their own way forward
+ASK = ("cannot", "no_progress", "failed")
 Kind = Literal["ok", "parts", "licence", "access", "network", "unreachable", "no-task", "intel", "failed"]
 # macOS: a program built for Intel Macs only (an old aapt2 or protoc) on a Mac without Rosetta (errno 86); the program
 # named on the same line: Java's form, then a shell's (from a token's start: no rescan of a long line). Ending at once
@@ -846,7 +850,10 @@ def _network(s: _Step, text: str, also: Iterable[str] = ()) -> str | None:
 
 def _fallback(s: _Step, why: str, result: Result | None = None, **params: object) -> None:
     """The source-only fallback: recorded with why (and the host, licence and parts), said once on the screen with
-    the bell, and in the report with Gradle's error."""
+    the bell, and in the report with Gradle's error. For a reason in ASK, on a screen someone can answer, the user
+    chooses first."""
+    if why in ASK and s.state is not None and terminal.is_interactive():
+        _ask_unbuilt(s, why, result, params)
     _record(s.m, outcome="source-only", why=why, host=params.get("host") or None,
             licence=params.get("id") or None, parts=list(params.get("parts") or ()) or None,
             majors=list(params.get("majors") or ()) or None,
@@ -868,6 +875,26 @@ def _fallback(s: _Step, why: str, result: Result | None = None, **params: object
                 "harmonify migrate ")))
     attention.attention(state, "source-only", "notify.source_only", name=s.m.name,  # type: ignore[arg-type]
                         why=why_text(why, params, ios=ios))
+
+
+def _ask_unbuilt(s: _Step, why: str, result: Result | None, params: dict[str, object]) -> None:
+    """The original app still can't be built: the run waits, with no timeout, until the user picks. Stop (as Ctrl+C):
+    nothing is recorded, so the continue builds its saved copy again once they fixed what it needs. Or go on with the
+    source code only: returns, and the fallback is recorded."""
+    from harmonify.migration.agent_loop import Stopped  # not at import: the loop imports this module
+
+    def stop() -> None:
+        raise Stopped("stopped")
+
+    # the build's own error: its first lines past Gradle's frame ("FAILURE: …", "* What went wrong:", "> " marks)
+    error = [x for line in (result.summary if result is not None else "").splitlines()
+             if (x := line.strip().lstrip("> ").strip()) and not x.startswith(("FAILURE:", "* ", "** "))]
+    pause.wait(s.m, "original-unbuilt", {"why": why, "text": str(params.get("text") or ""),
+                                         "error": messages.shortened("; ".join(error[:3]), 300),
+                                         "ios": s.record.get("source_platform") == "ios"},
+               lambda: False, itertools.repeat(3600), s.state,  # type: ignore[arg-type]
+               [pause.Offer("pause.offer_stop", stop), pause.Offer("pause.offer_source_only", lambda: None)],
+               answer=True)
 
 
 def step3(m: Migration, run: object, state: object, backend: object = None, relay: object = None,

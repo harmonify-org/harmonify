@@ -161,3 +161,16 @@ def test_a_script_decides_chinese_before_the_region():
 
     assert [messages._from_locale(n) for n in ("zh-Hans-HK", "zh-Hans-MO", "zh_CN.UTF-8", "zh-Hans")] == ["zh"] * 4
     assert [messages._from_locale(n) for n in ("zh-Hant-CN", "zh-Hant", "zh_TW.UTF-8", "zh_HK", "en-TR")] == ["en"] * 5
+
+
+def test_a_shortened_text_keeps_a_start_and_says_it_was_cut():
+    """Cut at a word where there is one; a text with no space early enough (Chinese, a long path) at a character."""
+    assert messages.shortened("one two three", 300) == "one two three"
+    # no cache: every error and AI reason it cuts would stay until the process ends; render's own lookup keeps its own
+    assert not hasattr(messages.shortened, "cache_info") and hasattr(messages._shown_as_repr, "cache_info")
+    text = "the library was removed" + " and mirror" * 40
+    words = messages.shortened(text, 60)
+    assert len(words) <= 60 and words.endswith("…") and text.startswith(words[:-1]) and text[len(words) - 1] == " "
+    for text in ("项目依赖无法下载，构建所需的资源不存在。" * 16, "/" + "a" * 400 + " end"):
+        cut = messages.shortened(text, 300)
+        assert len(cut) == 300 and cut.endswith("…") and text.startswith(cut[:-1])

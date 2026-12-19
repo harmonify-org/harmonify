@@ -1262,6 +1262,13 @@ TEXT: dict[str, str] = {
     # under that wait, above the numbered offers
     "pause.apk_cant_run.do": "请连接另一台已确认的 Android 手机，或在下方选择。",
     # an offer in that wait, picked by its number on the migrate screen
+    "pause.offer_stop": "到此为止",
+    "pause.original_unbuilt": "无法构建 Android 应用",
+    "pause.original_unbuilt_ios": "无法构建 iOS 应用",
+    "pause.original_unbuilt.failed": "失败的内容：{error}",
+    "pause.original_unbuilt.why": "未能修复的原因：{why}。",
+    "pause.original_unbuilt.saved": "若在这台电脑上修复（登录、网络、工具），请停止后继续迁移。若在您的项目中修复，请停止后从该项目开始新的迁移。",
+    "pause.original_unbuilt.loss": "没有原应用时，harmonify 只能与源代码比较：不会对照运行中的应用检查任何功能。",
     "pause.offer_source_only": "不使用运行中的原应用继续（只与源代码比较）",
     # a migrate pause (after "⏸ Paused 3 min: "): the phone isn't in the app's signing profile
     "pause.signing_phone": "HarmonyOS 手机 {serial} 不在此应用的签名配置文件中",
