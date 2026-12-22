@@ -182,7 +182,7 @@ def test_reconcile_by_name_and_apk(tmp_path, monkeypatch, capsys):
     [(m, _)] = migrate.runs
     before = sorted(os.listdir(migrate.top))
     code, out = migrate(m.name, "--apk", fixture)
-    assert code == 1 and "--apk can't be used when continuing a migration by its name" in out
+    assert code == 1 and "--app can't be used when continuing a migration by its name" in out
     assert sorted(os.listdir(migrate.top)) == before and len(migrate.runs) == 1
     # --into starts a new migration only: never with --continue or a fix, nor on a migration by its name
     own = harmony(tmp_path / "MyHarmonyApp")
@@ -541,7 +541,7 @@ def test_a_watch_apps_unfinished_migration_is_never_continued_and_a_phone_app_mi
     assert f"To continue {wear.name}" not in out
     assert menus[-1] == ([":app (debug)", ":wear (debug)"], [1], t("migrate.pick_phones"))
     with pytest.raises(config.ConfigError) as e:  # the watch app's APK: the project's phone app needs its own
-        migrate_cli._variant(project_reader.read(root), root, (tmp_path / "w.apk", "com.example.cool.wear"), "Cool")
+        migrate_cli._variant(project_reader.read(root), root, migrate_cli.Apk(tmp_path / "w.apk", "com.example.cool.wear"), "Cool")
     assert e.value.key == "migrate.apk_not_phone"
 
     only = project(tmp_path / "Watch", app_id="com.example.watch")  # another app: none of its migrations unfinished
@@ -549,7 +549,7 @@ def test_a_watch_apps_unfinished_migration_is_never_continued_and_a_phone_app_mi
     code, out = migrate(only)
     assert code != 0 and _said(out, "migrate.no_phone_app", path=only), out
     with pytest.raises(config.ConfigError) as e:  # its own APK: the project has no phone app at all
-        migrate_cli._variant(project_reader.read(only), only, (tmp_path / "w.apk", "com.example.watch"), "Watch")
+        migrate_cli._variant(project_reader.read(only), only, migrate_cli.Apk(tmp_path / "w.apk", "com.example.watch"), "Watch")
     assert e.value.key == "migrate.no_phone_app"
 
     # the phone app's ID computed in code and the project moved since: the APK tells its migration, which continues
@@ -598,7 +598,7 @@ def test_an_apks_default_is_its_own_variants_unfinished_migration(tmp_path, monk
         '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>')
     made("Cool_20261020-100000", project_dir=str(root), variant="paidDebug")
     made("Cool_20261021-100000", project_dir=str(root), module=":wear", app_id="com.example.cool.wear")  # newer
-    got = migrate_cli._variant(project_reader.read(root), root, (tmp_path / "a.apk", "com.example.cool"), "Cool")
+    got = migrate_cli._variant(project_reader.read(root), root, migrate_cli.Apk(tmp_path / "a.apk", "com.example.cool"), "Cool")
     assert got.name == "paidDebug" and defaults == [":app (paidDebug)"]
 
 

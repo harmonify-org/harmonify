@@ -24,7 +24,7 @@ harmonify 使用您已有的 AI 编程工具，将 Android 或 iOS 应用迁移�
 - Android 应用需要真实的 Android 手机（推荐），或在本机运行 harmonify 的 Android 模拟器。iOS 应用需要从 App Store 安装 Xcode，应用会在 harmonify 自己的 iOS 模拟器或测试 iPhone 上运行。
 - 用于迁移的 AI：Claude 或 ChatGPT 账号，或[您自己的 AI 服务](./guide.md#您自己的-ai-服务)（云端模型服务、公司网关或在您自己电脑上运行的模型）。工作会消耗您的套餐额度或 API 用量。
 - [华为开发者账号](https://developer.huawei.com/consumer/en/)，用于下载 HarmonyOS 工具，以及制作允许应用安装到手机的签名文件。如果账号已完成实名认证，harmonify 可以为您制作签名文件；否则需要用一次华为的免费开发工具 DevEco Studio 生成签名密钥。
-- 应用源代码：原生 Android 项目（Kotlin 或 Java，Views 或 Jetpack Compose），或原生 iOS Xcode 项目或 Swift Playgrounds 应用（Swift 或 Objective-C）。不支持 Flutter、React Native 或 Compose Multiplatform 界面。harmonify 会用源代码构建原应用。Android 应用也可以直接提供您已有的 APK，harmonify 会运行它而不再构建。
+- 应用源代码：原生 Android 项目（Kotlin 或 Java，Views 或 Jetpack Compose），或原生 iOS Xcode 项目或 Swift Playgrounds 应用（Swift 或 Objective-C）。不支持 Flutter、React Native 或 Compose Multiplatform 界面。harmonify 会用源代码构建原应用。也可以直接提供您已构建好的应用（Android 应用的 APK，iOS 应用的 `.ipa`、`.app` 或压缩的 `.app`），harmonify 会运行它而不再构建。
 
 ## 安装
 

@@ -938,12 +938,12 @@ def _clean(m: Migration, source: str, updated: str) -> bool:
 
 
 def _package(m: Migration) -> str:
-    """The original app's ID: an iOS record's bundle ID (its app_id, else its built .app's: there is no APK), else
-    the saved APK's own package; "" when it can't be read."""
+    """The original app's ID: an iOS one's saved .app's own bundle ID (a given app may be another configuration's
+    than the record's app_id), else the record's; else the saved APK's own package; "" when it can't be read."""
     if source_platform.recorded(m) == "ios":
         from harmonify.ios import device
 
-        app_id = layout.open(m.folder)[1].get("app_id") or device.bundle_id(m)
+        app_id = device.bundle_id(m) or layout.open(m.folder)[1].get("app_id")
         return app_id if isinstance(app_id, str) else ""
     try:
         return apk_file.package(m.records / ORIGINAL_APK)
@@ -980,6 +980,18 @@ def _sweep_apk_copies(m: Migration) -> None:
     for stale in m.records.glob(f"{APK_TMP}*.apk"):
         with contextlib.suppress(OSError):  # e.g. a folder of that name: not ours to remove
             files.unlink_beneath(m.data, f"records/{stale.name}")
+
+
+def save_app(m: Migration, app: Path) -> None:
+    """Saves `app`, an iOS app given with --apk, as the migration's original, its last one replaced. Under the run
+    lock; the mark first, as save_apk: a kill leaves the old app or the new one, never one harmonify deletes at done
+    as its own build."""
+    from harmonify.ios import given
+
+    record = layout.open(m.folder)[1]
+    layout.write_record(m, {k: v for k, v in record.items() if k not in ("source_apk_failed", "source_apk_built")}
+                        | {"source_apk": False})
+    given.keep(app, m.data)
 
 
 def save_apk(m: Migration, apk: Path) -> None:

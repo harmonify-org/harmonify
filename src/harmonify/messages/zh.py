@@ -814,9 +814,9 @@ TEXT: dict[str, str] = {
     # harmonify help: the migrate command's line
     "help.migrate.summary": "开始或继续迁移",
     # harmonify help migrate: its two forms
-    "help.migrate.details": "harmonify migrate <项目文件夹> [--apk 文件] [--into 文件夹 [--skip-existing]] [--continue] [--ai 名称]：开始新的迁移（--continue：改为继续该应用未完成的迁移）\n--into 文件夹：从该文件夹中您自己的 HarmonyOS 项目开始，而不是空白应用。harmonify 会复制它，保留您的代码，并在其中完成迁移：原版应用有而它还没有的一切。每项功能都会在手机上试用，包括您的应用中已有的功能。harmonify 会在开始时询问；--skip-existing 可提前回答，略过代码检查发现已有的功能：占用的 AI 套餐额度更少，但这类功能中的问题不会被发现。\nharmonify migrate <名称> [--ai 名称]：继续该迁移\nharmonify chat <名称> [--ai 名称]：和 AI 一起处理迁移中未解决的问题（harmonify help chat）\n--ai 名称：新迁移使用的 AI（claude、gpt 或 custom）；对继续的迁移，为从现在起使用的 AI。",
+    "help.migrate.details": "harmonify migrate <项目文件夹> [--app 文件] [--into 文件夹 [--skip-existing]] [--continue] [--ai 名称]：开始新的迁移（--continue：改为继续该应用未完成的迁移）\n--into 文件夹：从该文件夹中您自己的 HarmonyOS 项目开始，而不是空白应用。harmonify 会复制它，保留您的代码，并在其中完成迁移：原版应用有而它还没有的一切。每项功能都会在手机上试用，包括您的应用中已有的功能。harmonify 会在开始时询问；--skip-existing 可提前回答，略过代码检查发现已有的功能：占用的 AI 套餐额度更少，但这类功能中的问题不会被发现。\nharmonify migrate <名称> [--ai 名称]：继续该迁移\nharmonify chat <名称> [--ai 名称]：和 AI 一起处理迁移中未解决的问题（harmonify help chat）\n--ai 名称：新迁移使用的 AI（claude、gpt 或 custom）；对继续的迁移，为从现在起使用的 AI。",
     # harmonify migrate with no or wrong arguments
-    "migrate.usage": "用法：harmonify migrate <项目文件夹> [--apk 文件] [--into 文件夹] [--continue] [--ai 名称]\nharmonify migrate <名称> [--ai 名称]",
+    "migrate.usage": "用法：harmonify migrate <项目文件夹> [--app 文件] [--into 文件夹] [--continue] [--ai 名称]\nharmonify migrate <名称> [--ai 名称]",
     "chat.usage": "用法：harmonify chat <名称> [--ai 名称]",
     "migrate.fix_moved": "{option} 现在是单独的命令：harmonify chat <名称>",
     "help.chat.summary": "和 AI 一起处理迁移中未解决的问题",
@@ -876,8 +876,6 @@ TEXT: dict[str, str] = {
     # harmonify migrate: the iOS app found; {path} its Xcode project, workspace or package
     # while xcodebuild lists the schemes
     "migrate.reading_ios": "正在读取 Xcode 项目（Xcode 每个 scheme 需要几秒钟）…",
-    # --apk given for an iOS app
-    "migrate.apk_ios": "{path} 是 iOS 应用：--apk 用于 Android 应用的 APK，请不要使用它",
     # the run stops: the run's iOS Simulator, the app's install or the test driver failed; {why} is the tool's English line
     "migrate.ios_simulator_failed": "iOS 应用无法在 iOS 模拟器中启动：{why}",
     # the run's end: the app's deployment target is newer than every iOS Simulator runtime Xcode has
@@ -896,7 +894,33 @@ TEXT: dict[str, str] = {
     # harmonify migrate ARG that matches nothing; {names} the migrations' names
     "migrate.unknown": "{arg} 既不是文件夹，也不是迁移的名称。现有迁移：{names}",
     # harmonify migrate given an APK instead of a project
-    "migrate.apk_alone": "{path} 是应用安装包（APK）：harmonify 需要应用的源代码。请指定 Android 项目文件夹，并用 --apk 提供该 APK。",
+    "migrate.apk_alone": "{path} 是应用安装包（APK）：harmonify 需要应用的源代码。请指定 Android 项目文件夹，并用 --app 提供该 APK。",
+    # harmonify migrate given an .ipa instead of a project
+    "migrate.ipa_alone": "{path} 是 iOS 应用安装包：harmonify 需要应用的源代码。请指定 Xcode 项目文件夹，并用 --app 提供该应用。",
+    # harmonify migrate --app FILE on an iOS project: not an iOS app
+    "migrate.ios_app_bad": "{path} 不是 iOS 应用（.ipa、.app 或压缩的 .app）",
+    # harmonify migrate --app FILE: an APK given for an iOS project
+    "migrate.apk_android_on_ios": "{path} 是 Android 应用：本项目是 iOS 应用，请提供它的 .ipa 或 .app",
+    # harmonify migrate --app FILE: an iOS app given for an Android project
+    "migrate.ios_app_on_android": "{path} 是 iOS 应用：本项目是 Android 应用，请提供它的 APK",
+    # harmonify migrate --app FILE: the iOS app's bundle ID isn't this project's
+    "migrate.ios_app_other": "该应用属于另一个应用：其 Bundle ID 为 {apk_id}，本项目的为 {app_id}。请提供本应用，或不使用 --app。",
+    # harmonify migrate --app: the one scheme the iOS app matches
+    "migrate.scheme_from_app": "使用 scheme {variant}：它与应用的 Bundle ID {app_id} 一致",
+    # harmonify migrate --app FILE: the menu's title when several schemes match (timed)
+    "migrate.app_several": "有多个 scheme 使用该应用的 Bundle ID {app_id}：",
+    # harmonify migrate --app FILE: an App Store or TestFlight download
+    "migrate.ios_app_encrypted": "该应用来自 App Store，已加密，无法在商店之外运行。请从 Xcode 导出开发版或 Ad Hoc 版本，或不使用 --app。",
+    # harmonify migrate --app FILE: a device build for a migration in the iOS Simulator
+    "migrate.ios_app_device": "该应用是为 iPhone 构建的，而不是为 iOS 模拟器。请设置您的 iPhone（harmonify config ios_device），或提供模拟器版本，或不使用 --app。",
+    # harmonify migrate --app FILE: a Simulator build for a migration on the iPhone
+    "migrate.ios_app_simulator": "该应用是为 iOS 模拟器构建的，而本次迁移在您的 iPhone 上运行。请提供开发版或 Ad Hoc 的 .ipa，或不使用 --app。",
+    # harmonify migrate FOLDER --app FILE continuing an iOS migration whose original app ran
+    "rules.app_ignored": "已忽略该应用：{name} 已有原应用。",
+    # harmonify migrate FOLDER --app FILE continuing an iOS migration that had no original app
+    "rules.app_reopen": "{name} 此前没有原应用；harmonify 将安装此应用，AI 从下一轮起将与之比较。",
+    # harmonify migrate FOLDER --app FILE continuing an iOS migration whose saved app never started
+    "rules.app_replaced": "{name} 已保存的应用从未启动成功；harmonify 将保存此应用，并在下一轮之前启动。",
     # harmonify migrate refusing a Flutter app
     "migrate.flutter": "{path} 是 Flutter 应用：harmonify 只迁移原生 Android 应用",
     "migrate.flutter.ios": "{path} 是 Flutter 应用：harmonify 只迁移原生 iOS 应用",
@@ -944,26 +968,29 @@ TEXT: dict[str, str] = {
     "migrate.pick": "harmonify 要迁移哪个应用？",
     # harmonify migrate: under the app menu, why its watch, TV and car apps are grey
     "migrate.pick_phones": "暂时无法选择手表、电视和车载应用：harmonify 迁移的是手机应用。",
-    # harmonify migrate --apk FILE: the APK is a watch, TV or car app's
-    "migrate.apk_not_phone": "该 APK 是手表、电视或车载应用：harmonify 目前只迁移手机应用。请提供手机应用的 APK，或去掉 --apk。",
+    # harmonify migrate --app FILE: the APK is a watch, TV or car app's
+    "migrate.apk_not_phone": "该 APK 是手表、电视或车载应用：harmonify 目前只迁移手机应用。请提供手机应用的 APK，或去掉 --app。",
     # harmonify migrate: the project holds no phone app, only watch, TV or car apps
     "migrate.no_phone_app": "{path} 中没有手机应用：其中的应用适用于手表、电视或汽车，而 harmonify 目前只迁移手机应用。",
     # harmonify migrate --continue, or a migration's name: an older harmonify's migration of a watch, TV, car or Mac app
     "migrate.unsupported_unfinished": "{name} 迁移的是手表、电视、车载或 Mac 应用，而 harmonify 只迁移手机应用，所以无法继续。如需删除：{remove}",
-    # harmonify migrate --apk: the one variant the APK matches
+    # harmonify migrate --app: the one variant the APK matches
     "migrate.variant_from_apk": "使用 {module}（{variant}）：它与 APK 的应用 ID {app_id} 一致",
-    # harmonify migrate --apk FILE: the file isn't there
+    # harmonify migrate --app FILE: the file isn't there
     "migrate.apk_missing": "文件不存在：{path}",
-    # harmonify migrate --apk FILE: not an APK
+    # harmonify migrate --app FILE: not an APK
     "migrate.apk_bad": "{path} 不是 Android 应用安装包（APK）",
-    # harmonify migrate --apk FILE: the APK's app ID isn't this project's
-    "migrate.apk_other_app": "该 APK 属于另一个应用：其应用 ID 为 {apk_id}，本项目的为 {app_id}。请提供本应用的 APK，或不使用 --apk。",
-    # harmonify migrate --apk FILE: the menu's title when several variants match (timed)
+    # harmonify migrate --app FILE: the APK's app ID isn't this project's
+    "migrate.apk_other_app": "该 APK 属于另一个应用：其应用 ID 为 {apk_id}，本项目的为 {app_id}。请提供本应用的 APK，或不使用 --app。",
+    # harmonify migrate --app FILE: the menu's title when several variants match (timed)
     "migrate.apk_several": "有多个变体使用该 APK 的应用 ID {app_id}：",
-    # harmonify migrate --apk FILE: the project's app ID is computed in code
+    # harmonify migrate --app FILE: the project's app ID is computed in code
     "migrate.apk_id_from_apk": "harmonify 无法从 Gradle 文件中读取本项目的应用 ID；将使用 APK 的应用 ID：{apk_id}",
-    # harmonify migrate NAME --apk FILE
-    "migrate.apk_on_name": "按名称继续迁移时不能使用 --apk",
+    "migrate.ios_id_from_app": "harmonify 无法从 Xcode 项目中读取此 scheme 的 bundle ID；将使用该应用的 bundle ID：{apk_id}",
+    # harmonify migrate NAME --app FILE
+    "migrate.apk_on_name": "按名称继续迁移时不能使用 --app",
+    # harmonify migrate ... --apk FILE: the option's older name, still taken
+    "migrate.apk_renamed": "--apk 已改名为 --app，目前仍可使用，今后请改用 --app。",
     # harmonify migrate: before copying the project
     "migrate.copying": "正在复制您的项目…",
     "migrate.copying_into": "正在复制您的项目并构建您的 HarmonyOS 应用…",
@@ -1021,7 +1048,7 @@ TEXT: dict[str, str] = {
     # the live migration screen's notices: under migrate.install_failed when the cause is in the APK
     "migrate.install_no_retry": "此 APK 无法在{device}上运行，因此 harmonify 不会再次尝试。",
     # the live migration screen's notices: the last line after a failed install of the original app; {project} the project folder or zip
-    "migrate.install_ways": "如需使用其他 APK：harmonify migrate {project} --continue --apk 文件。如需新的迁移：harmonify migrate {project}",
+    "migrate.install_ways": "如需使用其他 APK：harmonify migrate {project} --continue --app 文件。如需新的迁移：harmonify migrate {project}",
     # the {why} of migrate.install_failed (and of a phone's pause): another app of that ID on the device; {device} a device.name text
     "install.why.other_signature": "{device}上已有一个应用 ID 相同但签名不同的应用。请将其移除（adb uninstall {app_id}），然后运行：harmonify migrate {name}",
     # the {why} of migrate.install_failed
@@ -1104,9 +1131,9 @@ TEXT: dict[str, str] = {
     "rules.ai_changed": "上次：{old}。现在：{new}。",
     # after rules.continuing: a continued migration keeps its AI although the settings changed; {old}/{new} as status.ai
     "rules.ai_kept": "{name} 沿用其 AI：{old}。你当前的设置：{new}。",
-    # harmonify migrate FOLDER --apk FILE continuing a migration whose original app is installed
+    # harmonify migrate FOLDER --app FILE continuing a migration whose original app is installed
     "rules.apk_ignored": "已忽略该 APK：{name} 已有原应用。",
-    # harmonify migrate FOLDER --apk FILE continuing a migration that had no APK
+    # harmonify migrate FOLDER --app FILE continuing a migration that had no APK
     "rules.apk_reopen": "{name} 此前没有原应用；harmonify 将安装此 APK，AI 从下一轮起将与之比较。",
     # continuing a migration whose HarmonyOS tools version changed: the live screen's notices and the end screen
     "rules.reconcile_tools": "{name} 使用的 HarmonyOS 工具 {old} 已不存在或已更改，因此将使用 {new} 继续。",
@@ -1116,7 +1143,7 @@ TEXT: dict[str, str] = {
     "rules.reconcile_java": "{name} 使用的 Java {old} 已不存在或已更改，因此将使用 Java {new} 继续。",
     # harmonify migrate FOLDER: before the project's files are hashed
     "rules.recording": "正在记录您的项目文件…",
-    # harmonify migrate FOLDER --apk FILE continuing a migration whose saved APK never installed
+    # harmonify migrate FOLDER --app FILE continuing a migration whose saved APK never installed
     "rules.apk_replaced": "{name} 已保存的 APK 从未安装成功；harmonify 将保存此 APK，并在下一轮之前安装。",
     # the live migration screen: the first line; {app} the app's name
     "screen.title": "harmonify  {app} → HarmonyOS",
@@ -3360,7 +3387,7 @@ TEXT: dict[str, str] = {
     "start.done.ready": "就绪",
     # a ✓ line's label: the original app the migration compares with
     "start.done.original": "原始应用",
-    # the original app's ✓ line without --apk
+    # the original app's ✓ line without --app
     "start.done.built": "从您的项目构建",
     # a ✓ line's label: the Android device the run uses
     "start.done.android": "Android",

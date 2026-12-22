@@ -2,6 +2,7 @@
 starts WebDriverAgent; the rounds name them. simctl and WebDriverAgent are fakes here."""
 
 import plistlib
+import shutil
 from pathlib import Path
 
 import pytest
@@ -302,10 +303,12 @@ def test_a_source_only_round_starts_no_adb_server(tmp_path, monkeypatch):
     assert seen == [False], out
 
 
-def test_the_original_is_named_by_its_recorded_id_first(ios):
-    """The record's app_id wins over the built app's own."""
+def test_the_original_is_named_by_its_saved_apps_id_first(ios):
+    """The saved app's own ID wins over the record's app_id (a given app may be Release's); the record's without one."""
     m, fake, seen = ios
     layout.write_record(m, layout.open(m.folder)[1] | {"app_id": "com.example.Recorded"})
+    assert agent_loop._package(m) == APP_ID
+    shutil.rmtree(m.records / ORIGINAL_APP)
     assert agent_loop._package(m) == "com.example.Recorded"
 
 

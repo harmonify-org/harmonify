@@ -258,6 +258,27 @@ def resolve(root: Path, marker: Path, scheme: str, into: Path, developer: str, t
     return "" if code == 0 else _error(err)
 
 
+def bundle_ids(root: Path, v: Variant) -> set[str]:
+    """`v`'s app target's bundle ID in each configuration of its Xcode project: an archived .ipa is Release's, which
+    may differ from Debug's (com.x.app.debug), the one read() keeps. Debug's alone when Xcode can't say more."""
+    ids = {v.app_id} if v.app_id else set()
+    if v.target is None or (x := xcode.installed()) is None:  # a Swift package's app: one bundle ID
+        return ids
+    project, target = v.target
+    with _mirrored(root, root / v.module) as (tmp, mirror, _, _, _):
+        flags = ["-project", str(mirror / project), "-clonedSourcePackagesDirPath", str(Path(tmp) / "packages")]
+        code, out, _ = _xcodebuild(["-list", "-json", *flags], x.developer, None)
+        listed = _json(out) if code == 0 else None
+        configurations = (listed.get("project") or {}).get("configurations") if isinstance(listed, dict) else None
+        for c in [c for c in configurations or [] if isinstance(c, str) and c != "Debug"]:
+            code, out, _ = _xcodebuild(["-showBuildSettings", "-json", *flags, "-target", target, "-configuration", c],
+                                       x.developer, None)  # -target takes no -derivedDataPath
+            ids |= {b["buildSettings"]["PRODUCT_BUNDLE_IDENTIFIER"] for b in (_json(out) if code == 0 else None) or []
+                    if isinstance(b, dict) and isinstance(b.get("buildSettings"), dict)
+                    and isinstance(b["buildSettings"].get("PRODUCT_BUNDLE_IDENTIFIER"), str)}
+    return ids
+
+
 def read(root: Path, marker: Path, device: str = "simulator") -> Project:
     """The apps Xcode lists for `marker` (`root`: the folder migrated): one per application for `device` (the iOS
     Simulator, or an iPhone) that a scheme builds, by its own scheme where it has one; the other schemes

@@ -505,7 +505,11 @@ def _build(tmp: Migration, project: Project, apk: Path | None, bundle: str, reco
     if record["module"] == "Package.swift" and project.root.name.endswith(".swiftpm"):  # layout.Migration.build_copy
         (tmp.records / layout.OWN_NAME).write_bytes(os.fsencode(project.root.name))
         record["format"] = max(int(str(record["format"])), layout.OWN_NAME_FORMAT)  # an older version would build without it, outside build-copy/<name>
-    if apk:  # installed by the run, before its first round (agent_loop._install_original)
+    if apk and record["source_platform"] == "ios":  # run as step 3's build would be: step 3 doesn't build
+        from harmonify.ios import given
+
+        given.keep(apk, tmp.data)
+    elif apk:  # installed by the run, before its first round (agent_loop._install_original)
         try:
             src = open(apk, "rb")
         except OSError:  # the APK's side, not harmonify's

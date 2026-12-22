@@ -26,6 +26,7 @@ import time
 import zipfile
 import zlib
 from collections.abc import Callable, Iterator, Sequence
+from typing import NamedTuple
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,6 +34,8 @@ from harmonify import config, consent, doctor, masking, messages, setup, signing
 from harmonify.android import apk as apk_file
 from harmonify.android import project as android
 from harmonify.android import build, needs, repos, withhold
+from harmonify.ios import build as ios_build
+from harmonify.ios import given as ios_given
 from harmonify.ios import project as ios_project
 from harmonify.android.project import Project, Variant
 from harmonify.cli import clear_offer, issues_screen
@@ -58,7 +61,16 @@ from harmonify.system import disk, files, host, network, notify, power, secret_s
 from harmonify.toolchain import android_sdk, huawei, java, temurin, xcode
 from harmonify.terminal import blocks, screen
 
-Apk = tuple[Path, str]  # the APK and its app ID
+
+
+class Apk(NamedTuple):
+    """What --apk gives: the original app ready built."""
+    path: Path
+    app_id: str  # an APK's app ID, an iOS app's bundle ID; "" for neither
+    kind: str = "android"  # "ios" for an iOS app; "" for neither, refused once the project's kind is known
+    platform: str = ""  # an iOS app's: ios_given.DEVICE or SIMULATOR
+
+
 Own = tuple[Path, str, bool]  # --into's HarmonyOS project, its own bundle name, and --skip-existing
 # how a run ended -> migrate's exit code; a done one (no more progress too) and an old run's end reasons are 0
 EXIT = {"done": 0, "stopped": 130, "interrupted": 130, "error": 1, "crash-loop": 1, "logged-out": 1, "plan-limit": 1,
@@ -81,7 +93,7 @@ class _BadOption(Exception):
 
 
 def _parse(args: list[str]) -> tuple[list[str], str | None, bool, str | None, str | None, bool] | None:
-    """(positional arguments, --apk value, --continue, --ai value, --into value, --skip-existing); None for a usage
+    """(positional arguments, --app value, --continue, --ai value, --into value, --skip-existing); None for a usage
     error. _BadOption for an option it doesn't know."""
     positional: list[str] = []
     apk: str | None = None
@@ -96,8 +108,8 @@ def _parse(args: list[str]) -> tuple[list[str], str | None, bool, str | None, st
             skip_existing = True
         elif a in ("--fix", "--fix-interactive"):  # said once, with the command that took their place
             raise config.ConfigError.keyed("migrate.fix_moved", option=a)
-        elif a == "--apk" or a.startswith("--apk="):
-            value = next(rest, None) if a == "--apk" else a.removeprefix("--apk=")
+        elif a in ("--app", "--apk") or a.startswith(("--app=", "--apk=")):  # --apk: the older name, kept working
+            value = next(rest, None) if "=" not in a else a.split("=", 1)[1]
             if apk is not None or not value:
                 return None
             apk = value
@@ -133,6 +145,8 @@ def run(args: list[str], chat: bool = False) -> int:
     if parsed is None:
         return _usage(chat)
     positional, apk, cont, ai, into, skip_existing = parsed
+    if any(a == "--apk" or a.startswith("--apk=") for a in args):
+        blocks.say(t("migrate.apk_renamed"))
     if chat and (apk or cont or into or skip_existing or len(positional) != 1):
         return _usage(chat)
     if skip_existing and into is None:
@@ -316,6 +330,8 @@ def _start(arg: str, apk: str | None, cont: bool, ai: str | None = None, fixing:
         return _new(path, apk, migrations_dir, cont, ai, _into(into, migrations_dir, skip_existing=skip_existing))
     if path.suffix.lower() == ".apk":
         raise config.ConfigError.keyed("migrate.apk_alone", path=path)
+    if path.suffix.lower() == ".ipa":
+        raise config.ConfigError.keyed("migrate.ipa_alone", path=path)
     if fixing and path.suffix.lower() == ".zip":
         raise config.ConfigError.keyed("migrate.fix_on_project")
     if path.suffix.lower() == ".zip" and path.is_file():  # a regular file: a FIFO would hang the read
@@ -872,7 +888,8 @@ def _repositories_again(m: Migration, record: dict[str, object], answers: dict[s
     after an `access` fallback, the refused host's logins again. True when a login was given for that fallback: the
     build is reopened."""
     why = build.fallback_why(record)
-    if not m.original.is_dir() or (m.records / build.ORIGINAL_APK).is_file():  # an --apk saved: no build
+    if not m.original.is_dir() or (m.records / build.ORIGINAL_APK).is_file() \
+            or (m.records / build.ORIGINAL_APP).is_dir():  # an app saved: no build
         return False
     if not (build.pending(m, record) or why == "access"):
         return False
@@ -920,12 +937,21 @@ def _prepare(m: Migration, settings: dict[str, object], project: Path | None, ap
     if project is not None and rec.get("project") != str(project):  # moved or re-cloned: "this project" now
         layout.write_record(m, rec := rec | {"project": str(project)})
         index.add(m, rec)
-    if apk is not None:
+    if apk is not None and apk.kind == "ios":  # its Simulator is new each run: the original ran once, it stays
+        ios_given.fits(apk.platform, ios_build.ios_kind(rec))
+        if any(r.get("type") == "original-app" and r.get("installed") is True for r in records.read(m)):
+            lines.append(t("rules.app_ignored", name=m.name))
+        else:
+            had = (m.records / build.ORIGINAL_APP).is_dir()
+            agent_loop.save_app(m, apk.path)
+            lines.append(t("rules.app_replaced" if had else "rules.app_reopen", name=m.name))
+            rec = layout.open(m.folder)[1]
+    elif apk is not None:
         if rec.get("source_apk") is True:
             lines.append(t("rules.apk_ignored", name=m.name))
         else:
             had = (m.records / agent_loop.ORIGINAL_APK).is_file()
-            agent_loop.save_apk(m, apk[0])
+            agent_loop.save_apk(m, apk.path)
             lines.append(t("rules.apk_replaced" if had else "rules.apk_reopen", name=m.name))
             rec = layout.open(m.folder)[1]
     lines += rules.reconcile(m, rec, settings, switched)
@@ -938,12 +964,32 @@ def _apk(raw: str | None) -> Apk | None:
         return None
     path = Path(terminal.clean_path(raw))
     _readable_here(path)  # here, where the path is made: --apk=~/... reaches harmonify unexpanded
-    if not path.is_file():
+    if not (path.is_file() or path.is_dir()):  # a regular file or a .app: a FIFO would hang the read
         raise config.ConfigError.keyed("migrate.apk_missing", path=path)
-    try:
-        return path.resolve(), apk_file.package(path)
-    except ValueError:
-        raise config.ConfigError.keyed("migrate.apk_bad", path=path) from None
+    kind = ios_given.kind(path)
+    if kind == "ios":
+        try:
+            app = ios_given.read(path)
+        except ValueError:
+            raise config.ConfigError.keyed("migrate.ios_app_bad", path=path) from None
+        ios_given.check(app)
+        return Apk(path.resolve(), app.bundle, kind, app.platform)
+    if kind == "android":
+        try:
+            return Apk(path.resolve(), apk_file.package(path))
+        except ValueError:
+            raise config.ConfigError.keyed("migrate.apk_bad", path=path) from None
+    return Apk(path.resolve(), "", "")  # neither: refused by the project's kind (_fits)
+
+
+def _fits(apk: Apk | None, kind: str) -> None:
+    """The app given is of the project's kind: an APK for an Android app, a .ipa or .app for an iOS app."""
+    if apk is None or apk.kind == kind:
+        return
+    if kind == "ios":
+        raise config.ConfigError.keyed("migrate.apk_android_on_ios" if apk.kind else "migrate.ios_app_bad",
+                                       path=apk.path)
+    raise config.ConfigError.keyed("migrate.ios_app_on_android" if apk.kind else "migrate.apk_bad", path=apk.path)
 
 
 def _under(path: Path, top: Path) -> bool:
@@ -976,7 +1022,7 @@ def _new(given: Path, raw_apk: str | None, migrations_dir: Path, cont: bool, ai:
             raise config.ConfigError.keyed("layout.bad_name", path=m.folder)
         raise config.ConfigError.keyed("migrate.inside_migration", path=given, name=m.name)
     apk = _apk(raw_apk)
-    kind, root, project = _pick_source(given, given, apk=apk is not None, cont=cont, named=named)
+    kind, root, project = _pick_source(given, given, apk=apk.kind if apk else "", cont=cont, named=named)
     marker = root if kind == "ios" else None
     if marker and _named_marker(marker, named):
         marker = named  # B.xcodeproj named beside A's, or beside a workspace that isn't its own
@@ -1020,7 +1066,7 @@ def _zip(path: Path, raw_apk: str | None, migrations_dir: Path, cont: bool, ai: 
             _unpack(path, dest, migrations_dir)
             try:
                 base = _zip_base(dest)
-                kind, root, project = _pick_source(base, path, upward=False, apk=apk is not None, cont=cont)
+                kind, root, project = _pick_source(base, path, upward=False, apk=apk.kind if apk else "", cont=cont)
             except config.ConfigError as e:
                 if e.key == "migrate.several_projects":
                     raise config.ConfigError.keyed("migrate.zip_several", zip=path.name,
@@ -1041,16 +1087,18 @@ def _zip(path: Path, raw_apk: str | None, migrations_dir: Path, cont: bool, ai: 
     return made if isinstance(made, int) else _run(*made)
 
 
-def _pick_source(path: Path, shown: Path, *, upward: bool = True, apk: bool = False,
+def _pick_source(path: Path, shown: Path, *, upward: bool = True, apk: str = "",
                  cont: bool = False, named: Path | None = None) -> tuple[str, Path, Project | None]:
     """Which app at `path` to migrate: its kind, Gradle root or Xcode file, and its project when already read. An iOS
     app is refused off Apple silicon, or passed over when an Android app is beside it; a folder holding both on a Mac
     asks, the Android app first, unless it is inside the Android project (the iOS app then), the other app grey on a
-    Mac set up for one kind. `shown`: the path the user gave (the zip). `apk`: --apk given, an Android app's APK, so
-    the Android app beside an iOS one is taken unasked. With `cont` (--continue), an unfinished migration of a phone
+    Mac set up for one kind. `shown`: the path the user gave (the zip). `apk`: the kind of app --apk gives ("" for
+    none): the app of that kind beside the other is taken unasked, an Android app's for an app of neither kind. With `cont` (--continue), an unfinished migration of a phone
     app keeps its kind when this Mac is set up for it. `named`: the Xcode file the user gave (Repo/ZApp.xcodeproj):
     the iOS app judged, never another project beside it (AFramework.xcodeproj)."""
     apps = source_platform.found(path, upward=upward)
+    if "ios" in apps and apk == "ios":
+        apps.pop("android", None)
     if "android" in apps and (apk or android.refused(apps["android"]) is not None):  # Flutter, React Native: _make
         apps.pop("ios", None)  # refuses it
     if "ios" in apps and not source_platform.ios_host():
@@ -1101,7 +1149,7 @@ def _pick_source(path: Path, shown: Path, *, upward: bool = True, apk: bool = Fa
             identity = Path(os.path.realpath(shown if path != shown else copy))
             if (only in ("both", kind) or _finish_left(kind, identity)):
                 try:
-                    project = _read_project(copy, identity, None, marker)
+                    project = _read_project(copy, identity, marker)
                 except config.ConfigError:
                     pass  # its app or variants are unknown: ask which platform before its reader refuses it
                 else:
@@ -1216,23 +1264,30 @@ def _variant(project: Project, identity: Path, apk: Apk | None, name: str, new: 
     resumed = index.unfinished_variant(identity, project.variants)
     kept = None if new else resumed  # continued only: a new migration is never a grey or hidden app's
     pickable = [v for v in variants if v.offer == android.PICK or v == kept]
-    pkg = _safe(apk[1]) if apk else ""
+    pkg = _safe(apk.app_id) if apk else ""
     if apk is not None:
-        matching = android.apk_variants(variants, apk[1])
+        ios = apk.kind == "ios"
+        seen = [v for v in variants if v.offer != android.HIDDEN]  # apk_variants' order: a known ID's match first
+        matching = android.apk_variants(variants, apk.app_id) if not ios else (
+            [v for v in seen if v.app_id == apk.app_id]
+            or [v for v in seen if v.app_id and apk.app_id in ios_project.bundle_ids(project.root, v)]
+        ) + [v for v in seen if v.app_id is None]
         if not matching:
             ids = sorted({v.app_id for v in variants if v.app_id})
-            raise config.ConfigError.keyed("migrate.apk_other_app", apk_id=pkg, app_id=_safe(", ".join(ids)))
+            raise config.ConfigError.keyed("migrate.ios_app_other" if ios else "migrate.apk_other_app", apk_id=pkg,
+                                           app_id=_safe(", ".join(ids)))
         if not (matching := [v for v in matching if v in pickable]):  # the APK of a watch, TV or car app
-            raise config.ConfigError.keyed("migrate.apk_not_phone" if pickable else "migrate.no_phone_app",
-                                           path=identity)
+            raise config.ConfigError.keyed("ios_run.not_iphone" if ios and pickable else "migrate.apk_not_phone"
+                                           if pickable else "migrate.no_phone_app", path=identity)
         if len(matching) == 1:
             v = matching[0]
-            blocks.say(t("migrate.variant_from_apk", module=_safe(v.module_shown(name)), variant=_safe(v.name),
-                    app_id=pkg))
+            blocks.say(t("migrate.scheme_from_app", variant=_safe(v.name), app_id=pkg) if ios else
+                       t("migrate.variant_from_apk", module=_safe(v.module_shown(name)), variant=_safe(v.name),
+                         app_id=pkg))
             return v
         best = index.unfinished_variant(identity, tuple(matching)) or matching[0]  # the APK's own, not another's
-        return matching[_menu(t("migrate.apk_several", app_id=pkg), [_safe(v.shown(name)) for v in matching],
-                              matching.index(best))]
+        return matching[_menu(t("migrate.app_several" if ios else "migrate.apk_several", app_id=pkg),
+                              [_safe(v.shown(name)) for v in matching], matching.index(best))]
     if not pickable:
         raise config.ConfigError.keyed("migrate.no_phone_app", path=identity)
     shown = [v for v in variants if v.offer not in (android.HIDDEN, android.MAC) or v == kept]
@@ -1244,10 +1299,8 @@ def _variant(project: Project, identity: Path, apk: Apk | None, name: str, new: 
                        t("migrate.pick_phones") if grey else "")]
 
 
-def _read_project(root: Path, shown: Path, apk: Apk | None, marker: Path | None) -> Project:
-    if marker is not None:  # an iOS app: Xcode reads its schemes; there is no APK to give
-        if apk is not None:
-            raise config.ConfigError.keyed("migrate.apk_ios", path=shown)
+def _read_project(root: Path, shown: Path, marker: Path | None) -> Project:
+    if marker is not None:  # an iOS app: Xcode reads its schemes
         if (kind := android.framework(root)) is not None:  # Flutter's or React Native's ios/: only their shell
             raise config.ConfigError.keyed(f"migrate.{kind}.ios", path=shown)
         print(t("migrate.reading_ios"), flush=True)
@@ -1274,9 +1327,10 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
     if into is not None and (_under(given, theirs_at) or origin is None and _under(theirs_at, given)):
         # one inside the other (a zip inside the project too): one copy would carry the other, withheld files included
         raise config.ConfigError.keyed("migrate.into_inside", path=into[0], project=shown)
-    if project is None:
-        project = _read_project(root, shown, apk, marker)
     kind = "android" if marker is None else "ios"
+    _fits(apk, kind)  # before Xcode or Gradle reads the project
+    if project is None:
+        project = _read_project(root, shown, marker)
     mine = cont and any(not index.finished(v) and index.same_app(v.entry, shown, x) for v in index.views()
                         for x in project.variants if x.offer not in android.UNSUPPORTED)  # to go on with
     # with --apk, a variant's computed ID is the APK's (below), so which migration is the app's waits for decide
@@ -1286,8 +1340,9 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
         raise _unsupported(old.entry.name)
     variant = _variant(project, shown, apk, origin.stem if origin else root.name, not cont)
     if apk is not None and variant.app_id is None:  # computed in code: the APK's is the app's
-        blocks.say(t("migrate.apk_id_from_apk", apk_id=_safe(apk[1])))
-        variant = replace(variant, app_id=apk[1])
+        blocks.say(t("migrate.ios_id_from_app" if apk.kind == "ios" else "migrate.apk_id_from_apk",
+                     apk_id=_safe(apk.app_id)))
+        variant = replace(variant, app_id=apk.app_id)
     with terminal.working(t("rules.recording")):
         fingerprint = android.fingerprint(root, config.migrations_dir())
     settings = rules.current(ai)  # a new migration's: --ai, else the `ai` setting
@@ -1331,6 +1386,8 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
     if isinstance(d, rules.Continue):
         v = d.view
         return _continued(v.entry, settings, shown, apk, ai, t("rules.start_over", project=command))
+    if apk is not None and apk.kind == "ios":  # where a new migration's original runs: the setting, as it records
+        ios_given.fits(apk.platform, str(config.value("ios_device") or "simulator"))
     # --continue answered "start a new one": a new migration copies the project, here with the migrations folder
     if _under(migrations_dir := Path(os.path.realpath(config.migrations_dir())), root):
         key = "migrate.contains_migrations" + (".windows" if sys.platform == "win32" else "")  # no other folder there
@@ -1371,7 +1428,7 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
     bundle, chosen = (sign.choice.bundle, sign.choice.as_run()) if sign.choice else (scaffold.TEMPLATE_NAME, {})
     with terminal.working(t("migrate.copying_into" if into else "migrate.copying")) \
             if staged is None or into else contextlib.nullcontext():
-        m, record = scaffold.create(project, variant, apk[0] if apk else None, bundle, staged=staged,
+        m, record = scaffold.create(project, variant, apk.path if apk else None, bundle, staged=staged,
                                     origin=origin, run=settings | chosen, answers=answers,
                                     platform="ios" if ios else "android", into=into[0] if into else None,
                                     own_signing=theirs is not None, skip_existing=bool(into and into[2]))
@@ -1381,7 +1438,7 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
     if key_ok:
         layout.write_record(m, record := record | {"key_ok": key_ok})
     if apk is not None or not refused:  # a refused licence already said the run uses the source code only
-        terminal.answered(t("start.done.original"), _safe(terminal.short_path(apk[0])) if apk else t("start.done.built"))
+        terminal.answered(t("start.done.original"), _safe(terminal.short_path(apk.path)) if apk else t("start.done.built"))
     terminal.answered(t("start.done.folder"), _safe(terminal.short_path(m.folder)))
     for line in _withheld_lines(record) + _into_lines(record, theirs is not None):
         blocks.say(line)

@@ -22,7 +22,7 @@ New to harmonify? Install it first: [Installing harmonify](install.md).
 ## How a migration works
 
 1. harmonify copies your project into a new migration folder. Your own folder is never changed.
-2. It builds your original app, or takes the APK you give with `--apk` (Android apps), and runs it on your Android phone, on its Android emulator, or (for an iOS app) in
+2. It builds your original app, or takes the app you give with `--app` (an APK, or an iOS app's `.ipa` or `.app`), and runs it on your Android phone, on its Android emulator, or (for an iOS app) in
    its own iOS Simulator or on a test iPhone. If the original won't build, the AI fixes the build in its copy. If it
    still can't be built, harmonify asks you to stop and fix what the build needs, or to go on with the source code
    only.
@@ -178,15 +178,18 @@ harmonify migrate <your project folder>
 Give the folder of your Android project (the one with `settings.gradle` or `settings.gradle.kts`) or of your iOS app
 (the one with its Xcode project or workspace, or a Swift Playgrounds app's `.swiftpm` folder). A zip of the project
 works too: harmonify asks before unpacking it into the migration, and your zip isn't changed. If the folder holds
-several apps, harmonify asks which one. For an Android app you can also give the app's APK with `--apk FILE`:
-harmonify then runs that APK instead of building your project.
+several apps, harmonify asks which one. You can also give the app already built with `--app FILE`: an Android
+app's APK, or for an iOS app an `.ipa`, a `.app` or a zipped `.app`. harmonify then runs that app instead of building
+your project. A Simulator build runs in the iOS Simulator; a development or ad-hoc `.ipa` runs on your iPhone when
+it is set up (`harmonify config ios_device`), signed with your Apple team as harmonify's own build is. An App Store or
+TestFlight download is encrypted and can't be used.
 
 Options:
 
 | Option | What it does |
 |---|---|
 | `--ai claude`, `--ai gpt` or `--ai custom` | Which AI this new migration uses (the default is your setting `ai`); on a migration you continue, the AI it uses from now on |
-| `--apk FILE` | Android only: the original app's APK. harmonify runs it instead of building your project, for example when the project doesn't build on this computer |
+| `--app FILE` | The original app, built: an APK, or an iOS app's `.ipa`, `.app` or zipped `.app`. harmonify runs it instead of building your project, for example when the project doesn't build on this computer. `--apk FILE`, its older name, still works. |
 | `--continue` | Continue this app's unfinished migration instead of starting a new one |
 | `--skip-existing` | With `--into`: don't try on the phones the features a code check finds already in your HarmonyOS app |
 | `--into FOLDER` | Start from your own HarmonyOS project in that folder instead of an empty app (see [Starting from your own HarmonyOS app](#starting-from-your-own-harmonyos-app)) |
@@ -640,7 +643,7 @@ Type each command after `harmonify`: `harmonify <command> [arguments]`. For exam
 | Option | Example | What it does |
 |---|---|---|
 | `--ai <name>` | `harmonify migrate ~/Projects/MyApp --ai gpt` | The AI this migration uses: `claude`, `gpt` or `custom` |
-| `--apk <file>` | `harmonify migrate ~/Projects/MyApp --apk path/to/app.apk` | Android only: run this APK instead of building the app |
+| `--app <file>` | `harmonify migrate ~/Projects/MyApp --app path/to/app.apk` | Run this app (an APK, `.ipa` or `.app`) instead of building the app |
 | `--continue` | `harmonify migrate ~/Projects/MyApp --continue` | Continue the app's unfinished migration, not a new one |
 | `--into <folder>` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp` | Start from your own HarmonyOS project instead of an empty app ([more](#starting-from-your-own-harmonyos-app)) |
 | `--skip-existing` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp --skip-existing` | With `--into`: don't try on the phones the features a code check finds already in your app |

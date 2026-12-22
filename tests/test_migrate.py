@@ -28,6 +28,8 @@ from conftest import denied, git_bash, pasted
 from test_index import make
 from test_records import mig
 from test_terminal import on_screen, plain
+from test_ios_given import ios_app
+from test_ios_given import zipped as zipped_app
 from test_wiring import tools_config
 
 
@@ -945,6 +947,7 @@ def test_apk_takes_the_android_app_without_asking(tmp_path, monkeypatch, capsys)
     (root / "ios/Weather.xcodeproj/project.pbxproj").write_text("{}\n")
     code, out = migrate(root, "--apk", Path(__file__).parent / "fixtures/minimal.apk")
     assert code == 0 and _which(root) not in migrate.asked, out
+    assert "--apk is now --app. It still works for now; use --app from here on." in out  # the older name
     [(m, record)] = migrate.runs
     assert record["project"] == str(root / "android")
 
@@ -1084,6 +1087,7 @@ def _ios_app(monkeypatch, tmp_path, xcode_found=True):
     x = xcode.Xcode(Path("/Applications/Xcode.app"), "26.3", 26) if xcode_found else None
     monkeypatch.setattr(xcode, "installed", lambda: x)
     monkeypatch.setattr(xcode, "runtimes", lambda x: [xcode.Runtime("r", "iOS 26.3", (26, 3), ("iPhone 17",))])
+    monkeypatch.setattr(ios_project, "bundle_ids", lambda r, v: {v.app_id})  # each configuration's: Debug's only
     return root
 
 
@@ -1111,12 +1115,164 @@ def test_ios_without_xcode_is_blocked(tmp_path, monkeypatch, capsys):
     assert code == 1 and migrate.runs == [] and "Xcode isn't installed" in out, out
 
 
-def test_apk_refused_for_ios(tmp_path, monkeypatch, capsys):
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_ios_app_given_with_apk(tmp_path, monkeypatch, capsys):
+    """A Simulator build, as a .app, a zipped .app or an .ipa: saved where step 3 puts its build, so it doesn't
+    build."""
+    from harmonify.android import build
+    from harmonify.ios import given
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    app = ios_app(tmp_path / "ci")
+    for i, src in enumerate((app, zipped_app(app, tmp_path / "Weather.zip"),
+                             zipped_app(app, tmp_path / "Weather.ipa", "Payload/"))):
+        code, out = migrate(root, "--app", src)
+        assert code == 0 and "Using scheme Weather: it matches the app's bundle ID com.niazoff.Weather" in out, out
+        m, record = migrate.runs[-1]
+        assert (m.records / "original-app.app/Weather").stat().st_mode & 0o111 and not build.pending(m, record)
+        assert "source_apk_built" not in record  # never deleted at done as harmonify's own build
+        assert len(migrate.runs) == i + 1
+
+
+@pytest.mark.parametrize("make, said", [
+    (lambda tmp: Path(__file__).parent / "fixtures/minimal.apk", "is an Android app: this project is an iOS app"),
+    (lambda tmp: zipped(tmp / "notes.zip", {"notes.txt": "x"}), "isn't an iOS app (.ipa, .app or a zipped .app)"),
+    (lambda tmp: ios_app(tmp, bundle="com.other.App"), "That app is another app: its bundle ID is com.other.App"),
+    (lambda tmp: ios_app(tmp, family=(2,)), "the iOS app is made for iPad only"),
+    (lambda tmp: ios_app(tmp, platform="iphoneos", cryptid=1), "comes from the App Store and is encrypted"),
+    (lambda tmp: ios_app(tmp, platform="iphoneos"), "That app is built for iPhones, not the iOS Simulator"),
+    (lambda tmp: ios_app(tmp), "built for the iOS Simulator, and this migration runs on your iPhone"),
+    (lambda tmp: ios_app(tmp, bundle="com.niazoff.Weather.beta"), "its bundle ID is com.niazoff.Weather.beta"),
+])
+def test_ios_app_refused(tmp_path, monkeypatch, capsys, make, said):
     migrate = Harness(tmp_path, monkeypatch, capsys)
     root = _ios_app(monkeypatch, tmp_path)
-    apk = Path(__file__).parent / "fixtures/minimal.apk"
-    code, out = migrate(root, "--apk", apk)
-    assert code == 1 and migrate.runs == [] and "--apk gives an Android app's APK" in out, out
+    if "iPhone" in said and "iPhones" not in said:  # a migration on the iPhone
+        value = config.value
+        monkeypatch.setattr(config, "value", lambda k: "iphone" if k == "ios_device" else value(k))
+    (given := tmp_path / "given").mkdir()
+    code, out = migrate(root, "--app", make(given))
+    assert code == 1 and migrate.runs == [] and said in out, out
+
+
+def test_ios_app_refused_for_android_and_as_the_project(tmp_path, monkeypatch, capsys):
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    app = ios_app(tmp_path / "ci")
+    code, out = migrate(project(tmp_path / "Cool"), "--app", app)
+    assert code == 1 and "is an iOS app: this project is an Android app, so give its APK" in out, out
+    code, out = migrate(zipped_app(app, tmp_path / "Weather.ipa", "Payload/"))
+    assert code == 1 and "is an iOS app package: harmonify needs the app's source code" in out, out
+    assert migrate.runs == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_continue_with_an_ios_app(tmp_path, monkeypatch, capsys):
+    """Android's rules: given to a migration that ran without its original, ignored once one ran."""
+    from harmonify.ios import given
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    assert migrate(root)[0] == 0
+    [(m, _)] = migrate.runs
+    code, out = migrate(root, "--continue", "--app", ios_app(tmp_path / "device", platform="iphoneos"))
+    assert code == 1 and "built for iPhones, not the iOS Simulator" in out, out
+    code, out = migrate(root, "--continue", "--app", ios_app(tmp_path / "ci"))
+    assert code == 0 and f"{m.name} ran without the original app; harmonify installs this app" in out, out
+    assert migrate.runs[-1][0] == m and (m.records / "original-app.app/Weather").is_file()
+    records.append(m, "original-app", installed=False, device="udid", why="crashed", clean=True, simulator=True)
+    layout.write_record(m, layout.open(m.folder)[1] | {"source_apk_built": True})  # as if harmonify had built it
+    code, out = migrate(root, "--continue", "--app", ios_app(tmp_path / "second"))
+    assert code == 0 and f"{m.name}'s saved app never started; harmonify saves this one" in out, out
+    assert "source_apk_built" not in layout.open(m.folder)[1]  # the user's app: never deleted at done
+    records.append(m, "original-app", installed=True, device="udid", why="", clean=True, simulator=True)
+    code, out = migrate(root, "--continue", "--app", ios_app(tmp_path / "other"))
+    assert code == 0 and f"The app is ignored: {m.name} already has its original app." in out, out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_ios_app_takes_the_ios_app_without_asking(tmp_path, monkeypatch, capsys):
+    from harmonify.ios import given
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    project(root / "android", app_id="org.harmonify.fixture")
+    code, out = migrate(root, "--app", ios_app(tmp_path / "ci"))
+    assert code == 0 and _which(root) not in migrate.asked, out
+    assert migrate.runs[0][1]["source_platform"] == "ios"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_ios_app_matches_any_configurations_bundle_id(tmp_path, monkeypatch, capsys):
+    """An archived .ipa is Release's: its bundle ID is Release's, never Debug's (com.x.app.debug)."""
+    from harmonify.ios import given
+    from harmonify.ios import project as ios_project
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    monkeypatch.setattr(ios_project, "bundle_ids", lambda r, v: {v.app_id, "com.niazoff.WeatherRelease"})
+    code, out = migrate(root, "--app", ios_app(tmp_path / "ci", bundle="com.niazoff.WeatherRelease"))
+    assert code == 0 and "Using scheme Weather: it matches the app's bundle ID com.niazoff.WeatherRelease" in out, out
+    assert agent_loop._package(migrate.runs[-1][0]) == "com.niazoff.WeatherRelease"  # what hmfy's commands name
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_ios_app_matches_a_scheme_whose_bundle_id_isnt_read(tmp_path, monkeypatch, capsys):
+    """A Swift package's bundle ID computed in code: unknown, so any app matches it, as Android's unknown app_id."""
+    from harmonify.android.project import Project
+    from harmonify.ios import given
+    from harmonify.ios import project as ios_project
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    monkeypatch.setattr(ios_project, "read", lambda r, marker, device="simulator": Project(r, (Variant(
+        "ios/Weather.xcodeproj", "Weather", None, "", "1.0", ("ios/Weather.xcodeproj", "Weather")),), "Weather"))
+    monkeypatch.setattr(ios_project, "bundle_ids", lambda r, v: set())
+    code, out = migrate(root, "--app", ios_app(tmp_path / "ci", bundle="dev.x.spring"))
+    assert code == 0 and "Using scheme Weather" in out, out
+    assert "can't read this scheme's bundle ID" in out and "Gradle" not in out, out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
+def test_ios_app_matches_a_known_scheme_before_one_whose_bundle_id_isnt_read(tmp_path, monkeypatch, capsys):
+    """apk_variants' order: a known ID's match (exact, else another configuration's) first, the unknown ones after."""
+    from harmonify.android.project import Project
+    from harmonify.ios import given
+    from harmonify.ios import project as ios_project
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    monkeypatch.setattr(given, "entitlements", lambda app: {})
+    root = _ios_app(monkeypatch, tmp_path)
+    target = ("ios/Weather.xcodeproj", "Weather")
+    monkeypatch.setattr(ios_project, "read", lambda r, marker, device="simulator": Project(r, (
+        Variant("ios/Weather.xcodeproj", "Demo", None, "", "1.0", target),
+        Variant("ios/Weather.xcodeproj", "Weather", "com.niazoff.Weather", "", "1.0", target)), "Weather"))
+    monkeypatch.setattr(ios_project, "bundle_ids", lambda r, v: {
+        "com.niazoff.Weather", "com.niazoff.WeatherRelease"} if v.app_id else set())
+    for bundle in ("com.niazoff.WeatherRelease", "com.niazoff.Weather"):
+        code, out = migrate(root, "--app", ios_app(tmp_path / bundle, bundle=bundle))
+        assert code == 0 and migrate.runs[-1][1]["variant"] == "Weather", out  # asked, Weather the default
+
+
+def test_a_damaged_apk_is_refused_not_a_traceback(tmp_path):
+    """zipfile's own errors on a damaged APK (a version it can't read, a broken UTF-8 name): main's refusal."""
+    raw = bytearray((Path(__file__).parent / "fixtures/minimal.apk").read_bytes())
+    at = raw.rfind(b"PK\x05\x06")
+    first = int.from_bytes(raw[at + 16:at + 20], "little")  # the central directory's first entry
+    for i, (offset, value) in enumerate(((6, 0xFF), (46, 0xFF))):  # its version needed; its name's first byte
+        bad = bytearray(raw)
+        bad[first + offset] = value
+        if offset == 46:
+            bad[first + 9] |= 0x08  # flags: the name is UTF-8 (bit 11, in their second byte)
+        (path := tmp_path / f"bad{i}.apk").write_bytes(bad)
+        with pytest.raises(config.ConfigError) as e:
+            migrate_cli._fits(migrate_cli._apk(str(path)), "android")  # an Android project's
+        assert e.value.key == "migrate.apk_bad", e.value
 
 
 def test_ios_record_matches_no_android_device(monkeypatch, tmp_path):

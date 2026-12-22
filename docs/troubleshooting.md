@@ -150,11 +150,11 @@ Android and iOS apps only. A shared Kotlin Multiplatform module beside native An
 
 **"this Mac is set up for Android apps only" (or iOS only).** `harmonify config source_apps both`.
 
-**"is an app package (APK)".** harmonify needs the source code. Give the project folder, and the APK with
-`--apk FILE` if you have it.
+**"is an app package (APK)" or "is an iOS app package".** harmonify needs the source code. Give the project folder,
+and the APK or `.ipa` with `--app FILE` if you have it.
 
 **The original app doesn't build.** The AI fixes the build in harmonify's copy of your project without asking, unless
-`harmonify config fix_original_build` is `no`. You can also give the app's APK with `--apk FILE`. Without either,
+`harmonify config fix_original_build` is `no`. You can also give the app already built with `--app FILE` (an APK, or an iOS app's `.ipa` or `.app`). Without either,
 harmonify compares with the source code only, which checks less. For an iOS app, the AI can fix the build only with Xcode 27 or later (it needs macOS 26.6 or later).
 
 **Windows: "differ only in upper and lower case" or "Windows can't store this name".** Windows can't keep those
