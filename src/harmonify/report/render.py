@@ -123,17 +123,21 @@ def _setup(rows: list[facts.Row]) -> str:
         # the AI's words are masked here, before their marks go and their case changes: the page's mask matches a
         # secret exactly. "：": an item's Chinese translation
         mask = masking.active().text
-        things = [*((mask(what), n, mask(why), waits) for what, n, why, waits in r.parts),
-                  *((what, "", todo.strip()[:1].upper() + todo.strip()[1:], []) for what, todo in (
-                      (*re.split(r": |：", mask(x), maxsplit=1), "")[:2] for x in r.lines[:r.ai]))]
+        things = [*((mask(what), n, mask(why), waits, guides) for what, n, why, waits, guides in r.parts),
+                  *((what, "", todo.strip()[:1].upper() + todo.strip()[1:], [], guides) for (what, todo), guides in zip(
+                      ((*re.split(r": |：", mask(x), maxsplit=1), "")[:2] for x in r.lines[:r.ai]), r.guides,
+                      strict=True))]
         which = _e(facts.tr("Which features"))
         body = "".join(
             f'<li><div class="head"><span>{_plain(what)}</span><span>{_e(n)}</span></div>'
             + (f'<div class="why">{_plain(why)}</div>' if why else "")
+            + ('<div class="why">' + " · ".join(
+                f'<a href="{_e(url)}" target="_blank" rel="noreferrer">{_e(label)} ↗</a>' for label, url in guides)
+               + "</div>" if guides else "")
             + (f"<details><summary>{which}</summary><ul>" + "".join(
                 f"<li>{_plain(mask(feature))}" + (f'<div class="why">{_plain(mask(own))}</div>' if own else "") + "</li>"
                 for feature, own in waits) + "</ul></details>" if waits else "") + "</li>"
-            for what, n, why, waits in things)
+            for what, n, why, waits, guides in things)
         body = (f'<ul class="wait">{body}</ul>' if body else "") + "".join(
             f"<div>{_code(line)}</div>" for line in r.lines[r.ai:])
         if body:

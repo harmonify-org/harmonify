@@ -8,7 +8,7 @@ import functools
 import json
 import re
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -32,7 +32,7 @@ KEY_KINDS = frozenset({"api_key", "api_key_env"})  # billed per use: the danger 
 # otherwise. OPENAI_API_KEY is never passed (exec ignores it)
 LOGIN_VARS = {"CODEX_API_KEY": "OpenAI", "OPENAI_API_KEY": "OpenAI", "ANTHROPIC_API_KEY": "Anthropic",
               "CLAUDE_CODE_OAUTH_TOKEN": "Anthropic"}
-# model, effort; custom: the customer's own model, and no effort is passed
+# model, effort; custom: the customer's own model, and no effort level sent unless one was chosen (custom_effort)
 DEFAULTS = {"claude": ("claude-opus-5-5", "medium"), "gpt": ("gpt-6.1-sol", "medium"), "custom": ("", "")}
 # the custom service's key, in the AI tool's own process alone: never in a command's environment
 CUSTOM_KEY_VAR = "HARMONIFY_CUSTOM_AI_KEY"
@@ -203,8 +203,7 @@ class Model:
     """One model `harmonify config` offers: the name `<ai>_model` saves and the tool's own --model takes."""
     name: str
     efforts: tuple[str, ...]  # the efforts it takes, of the backend's own, lowest to highest
-    recommended: bool = False  # the tool's own default (Codex) or harmonify's (DEFAULTS)
-    note: str = ""  # a message key, "" for none
+    default: bool = False  # harmonify's own default (DEFAULTS), never the tool's
 
 
 class Backend(ABC):
@@ -212,8 +211,9 @@ class Backend(ABC):
     driver: str  # the program that runs the sessions, whatever the account: "codex" or "claude"
     tool: str  # "Claude Code"
     provider: str  # "Anthropic"
-    tested: tuple[str, str]  # the oldest and newest version harmonify was tested with
+    oldest: str  # the oldest version harmonify runs; a newer one than any it was tested with is fine
     efforts: tuple[str, ...]  # lowest to highest
+    aliases: tuple[str, ...] = ()  # model names that always mean the newest version
     # its commands reach no loopback port, so device commands, `hmfy build` and records go through the mailbox.
     # Routing only, never proof of confinement: box_ready() is that
     sandboxed: bool
@@ -284,6 +284,10 @@ class Backend(ABC):
     def env(self, m: Migration | None, kind: Kind = "migrate") -> dict[str, str]:
         """A session's whole environment: the allowed list plus the tool's own, the one login variable `m`'s kind
         uses, and the session's temp folder from `kind` when there is a migration."""
+
+    def effort_env(self, effort: str) -> dict[str, str]:
+        """What a session's environment holds beside its command for `effort`."""
+        return {}
 
     def login_env(self, m: Migration | None) -> dict[str, str]:
         """The one login variable the kind of `m` (the live kind without one) passes, from harmonify's environment."""
@@ -456,8 +460,65 @@ class Backend(ABC):
 
     @abstractmethod
     def models(self) -> tuple[list[Model], str]:
-        """The models `harmonify config` offers, the recommended first ([] when there is no list), and the line
-        saying where the list came from."""
+        """The models `harmonify config` offers, the default first ([]: the service has no list), and what to say when
+        the tool gave no fresh list, "" when it did."""
+
+    def model_note(self, name: str) -> str:
+        """The message key of what `harmonify config` says once model `name` is picked, "" for nothing."""
+        return ""
+
+    def _offered(self, listed: list[Model]) -> list[Model]:
+        """`listed` with harmonify's own default first, also when the tool doesn't name it."""
+        default = DEFAULTS[self.name][0]
+        own = next((m for m in listed if m.name == default), Model(default, self.efforts))
+        return [replace(own, default=True), *(m for m in listed if m.name != default)]
+
+    @property
+    def models_file(self) -> str:
+        """In the settings folder: the tool's last fresh model list."""
+        return f"{self.name}-models.json"
+
+    def _keep_models(self, models: list[Model]) -> None:
+        """The fresh list, for when the tool can't give one (best effort). With its date: an older harmonify reads it."""
+        import contextlib
+        import datetime
+
+        from harmonify import config
+
+        listed = [{"name": m.name, "efforts": list(m.efforts)} for m in models]
+
+        def keep() -> None:
+            config.update_file(self.models_file,
+                               lambda data: data.update(date=datetime.date.today().isoformat(), models=listed))
+
+        with contextlib.suppress(config.ConfigError, OSError):
+            try:
+                keep()
+            except config.ConfigError:  # a file that can't be read is only ever this list: written anew
+                (config.config_dir() / self.models_file).unlink()
+                keep()
+
+    def _kept_models(self) -> tuple[list[Model], str]:
+        """models() when the tool gives no list: the last fresh one, else harmonify's default and the `aliases`."""
+        from harmonify import config
+        from harmonify.messages import t
+
+        try:
+            kept = config._load(config.config_file().parent / self.models_file)
+        except config.ConfigError:
+            kept = {}
+        entries = kept.get("models")
+        found = [m for e in (entries if isinstance(entries, list) else []) if isinstance(e, dict)
+                 and (m := self._listed_model(e.get("name"), e.get("efforts")))]
+        return (self._offered(found or [Model(a, self.efforts) for a in self.aliases]),
+                t("config.models.not_fetched", tool=self.tool))
+
+    def _listed_model(self, name: object, efforts: object) -> Model | None:
+        """An entry of a tool's list, with the efforts harmonify passes; None for one it can't use."""
+        from harmonify import config
+
+        own = tuple(x for x in self.efforts if isinstance(efforts, (list, tuple)) and x in efforts)
+        return Model(name, own) if isinstance(name, str) and config.MODEL.fullmatch(name) and own else None
 
     def fit_effort(self, model: Model, effort: str) -> str:
         """`effort` when `model` takes it, else the highest it takes below `effort` (as Claude Code falls back

@@ -2436,12 +2436,12 @@ def _own(m: Migration, key: str) -> str:
 
 def ending_params(m: Migration, reason: str, text: str) -> dict[str, object]:
     """What an account ending's text names, from the migration's AI: its tool, provider and plan, the tool's own login
-    command, the model setting, the model it ran with and the continue command; a Codex ending its version, the one
-    harmonify was tested with, and the failed checks or the refused setting (`text`). status says the same."""
+    command, the model setting, the model it ran with and the continue command; a Codex ending its version and
+    the failed checks or the refused setting (`text`). status says the same."""
     from harmonify.cli.uninstall import ACCOUNTS  # here, as in consent: uninstall's modules load only when needed
 
     b = ai_backend.of(ai_backend.record(m))
-    codex = {"version": b.version() or "?", "tested": b.tested[1], "cases": text, "field": text} \
+    codex = {"version": b.version() or "?", "cases": text, "field": text} \
         if reason.startswith("codex-") else {}
     return codex | {"tool": b.tool, "provider": b.provider, "text": text, "model": agent_loop.run_settings(m)[0],
             "command": b.customer_login_text(), "name": _name(m), "key": f"{b.name}_model",

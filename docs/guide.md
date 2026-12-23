@@ -588,6 +588,7 @@ below does.
 | `custom_url` | no value: it asks its questions | The address your service gives for this format. |
 | `custom_format` | no value: it asks its questions | The kind of address: it decides whether Codex or Claude Code runs your service. |
 | `custom_model` | no value: it asks its questions | The model the AI tool uses for new migrations. |
+| `custom_effort` | no value: it asks its questions | How hard your service's model thinks, among the levels the service offers. Tested before it is saved. |
 | `custom_key` | no value: it asks its questions | The key your service gave you, kept in this computer's password store. |
 | `source_apps` | `android`, `ios`, `both` | Which apps you migrate on this Mac: harmonify sets up and checks only what they need. Mac only. |
 | `android_device` | `phone`, `emulator` | Where the original Android app runs during a migration. |
@@ -691,17 +692,21 @@ computer), choose **Your own AI service** in setup or `harmonify config`. harmon
 - **The kind of address.** OpenAI Responses (harmonify then runs it with Codex) or Anthropic Messages (with Claude
   Code). A service that only offers Chat Completions can't be used: ask it for one of these two addresses.
 - **The address**, the **model's name** and the **key**, if the service needs one. The key is kept in this
-  computer's password store and given only to the AI tool. The AI's own commands never see it.
+  computer's password store. Only harmonify and the AI tool use it, and only for this service. The AI's own commands
+  never see it.
 
-harmonify then asks for your consent to send your code to that address, and tests it through the AI tool with no
-project data: the key, a tool call and one test picture. A model that can't call tools, or a service that refuses
-pictures, can't be used. A model that doesn't read the picture can be used only if you accept that the app's screens
-won't be checked reliably against the original.
+harmonify then asks for your consent to send your code to that address, and asks how hard the model should think:
+the service's default, or one of the effort levels the service lists for the model. When it lists none, harmonify asks
+for each level with a tiny request and offers those the service reports back. When it reports none, no level is sent
+and the service's default applies, with Codex and Claude Code alike. harmonify then tests it through the AI tool at that level, with no project data: the key, a tool call and one
+test picture. If the service refuses the level, choose another one or the default. A model that can't call tools, or
+a service that refuses pictures, can't be used. A model that doesn't read the picture can be used only if you accept
+that the app's screens won't be checked reliably against the original.
 
 harmonify hasn't tested these models, so the result may be weaker than with Claude or GPT, and the report says so.
-Billing follows your agreement with that service. A migration keeps its service; to change the
-address, the model or the key, type `harmonify config custom_url`. `harmonify config reset custom_key` deletes the
-saved key.
+Billing follows your agreement with that service. A migration keeps its service and effort level; to change the
+address, the model or the key, type `harmonify config custom_url`, and to change only the effort level,
+`harmonify config custom_effort`. `harmonify config reset custom_key` deletes the saved key.
 
 ## Time and cost
 

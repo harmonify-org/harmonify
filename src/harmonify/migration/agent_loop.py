@@ -450,7 +450,9 @@ def _run(m: Migration, model: str, signer: signing.Signer | None, bundle: str, s
         phones = phones or Phones(hm_serial(), source)
         phones.m, phones.state = m, state
         phones.save_answers()  # step 0's replace answers, now under the run lock
-        LOG.info(f"model {model}, effort {effort}, HarmonyOS phone {phones.hm or 'none yet'}, source device "
+        said = backend.service.reported if backend.name == "custom" else ""  # type: ignore[attr-defined]
+        LOG.info(f"model {model}, effort {effort or 'none sent'}"
+                 f"{f' (the service reported {said} at setup)' if said else ''}, HarmonyOS phone {phones.hm or 'none yet'}, source device "
                  f"{phones.source or 'none yet'}")
         # a run stopped in steps 7 or 8 finishes without a round and without the Android side; with only step 8 left
         # it needs no phone and serves no agent
@@ -1499,7 +1501,7 @@ def _session_loop(run: Run, m: Migration, model: str, agent: tuple[int, str, str
         # before the env, whose launcher makes the round's box (a macOS box seeds its temp folder then)
         _drop_tmp(work)
         files.make_beneath(work, ".harmonify/tmp")
-        env = backend.env(m, "migrate")
+        env = backend.env(m, "migrate") | backend.effort_env(effort)
         if (pair := network.secrets()) is not None:  # a login given or found since the start is masked too
             masking.active().pair(*pair, "secret.what.proxy", "proxy")
         # another Android device, or a wait on one (the same phone back may have lost the app): the original app

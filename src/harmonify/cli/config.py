@@ -47,6 +47,11 @@ def _value(key: str, v: str) -> str:
         return t("custom.key.for", host=v) if v else t("custom.key.none")
     if key == "custom_format" and v:
         return t(f"config.value.{v}")
+    if key == "custom_effort":
+        from harmonify.ai import custom
+
+        s = custom.saved()
+        return custom.effort_words(v, s.reported) if s.ready else t("config.not_found")
     if key == "project_signing" and not v:  # no default: setup asks (step 17)
         return t("config.value.project_signing_unset")
     return v or t("config.not_found")
@@ -97,10 +102,12 @@ def _warned(key: str) -> list[str]:
 
 def _get(key: str) -> tuple[str, str]:
     """config.get, the source "" for a value not found: never "not found (found on this computer)"; the tools folder
-    in use, not a saved one that was passed over."""
+    in use, not a saved one that was passed over; "" too for an effort level whose text says "default" itself."""
     if over := _passed_over(key):
         return over[0], "found"
     v, source = config.get(key)
+    if key == "custom_effort" and not v and _value(key, v) != t("config.not_found"):
+        return v, ""
     return v, "" if not v and source == "found" else source
 
 
@@ -242,7 +249,7 @@ def _shown(key: str) -> tuple[str, str]:
 
 
 def _models(ai: str) -> tuple[list[backend.Model], str]:
-    """The AI's model list and the line saying where it came from, asked once per command (Codex may take a moment)."""
+    """The AI's model list and what to say when it isn't fresh, asked once per command (Codex may take a moment)."""
     if ai not in _lists:
         b = backend.get(ai)
         terminal.page([t("config.models.getting", tool=b.tool)], keep_notes=True)
@@ -264,14 +271,11 @@ def _pick_model(ai: str) -> None:
     current = config.get(key)[0]
     names = [m.name for m in models] + ([] if any(m.name == current for m in models) else [current])
     w = max(map(terminal._width, names))
-    rec = [t("config.models.recommended") if m.recommended else "" for m in models]
-    rw = max(map(terminal._width, rec), default=0)
-    options = [f"{terminal.pad(m.name, w)}  {terminal.pad(r, rw)}" + (f"  {t(m.note)}" if m.note else "")
-               for m, r in zip(models, rec)]
+    options = [f"{terminal.pad(m.name, w)}  {t('config.models.default')}" if m.default else m.name for m in models]
     if len(names) > len(models):
         options.append(f"{terminal.pad(current, w)}  {t('config.models.not_listed')}")
-    i = terminal.menu(terminal.paint(t("config.models.ask", tool=b.tool), "bold"), options, default=names.index(current),
-                      below=[said, t("config.models.effort_fit")])
+    i = terminal.menu(terminal.paint(t("config.models.ask"), "bold"), options, default=names.index(current),
+                      below=[said] if said else [])
     if i is None or i >= len(models) or models[i].name == current:
         return
     _set(key, models[i].name)
@@ -279,6 +283,8 @@ def _pick_model(ai: str) -> None:
     if (effort := config.get(effort_key)[0]) != (fit := b.fit_effort(models[i], effort)):
         config.set_value(effort_key, fit)
         terminal.note(t("config.effort_lowered", model=models[i].name, old=effort, new=fit))
+    if note := b.model_note(models[i].name):
+        terminal.note(t(note))
 
 
 def _state(b: backend.Backend) -> str:
@@ -439,7 +445,7 @@ def _keys(tab: str) -> list[str]:
         if (ai := config.get("ai")[0]) not in backend.AVAILABLE:
             return ["ai"]
         if ai == "custom":
-            return ["ai", *(f"custom_{k}" for k in ("url", "format", "model", "key"))]
+            return ["ai", *(f"custom_{k}" for k in ("url", "format", "model", "effort", "key"))]
         return ["ai", *(f"{ai}_{k}" for k in ("model", "effort", "login", "own_skills") + (("fast",) if ai == "gpt" else ()))]
     apps = config.source_apps()
     hidden = ANDROID_ONLY if apps == "ios" else IOS_ONLY if apps == "android" else ()
@@ -459,7 +465,8 @@ def _short(key: str) -> str:
 
 
 def _about(key: str) -> str:
-    return t(f"config.about.{_short(key)}")
+    own = f"config.about.{key}"  # a setting with its own text (custom_effort), not its group's
+    return t(own) if messages.has(own) else t(f"config.about.{_short(key)}")
 
 
 def _name(key: str) -> str:

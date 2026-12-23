@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from harmonify import config, terminal
-from harmonify.ai import backend, codex
+from harmonify.ai import backend, claude_code, codex
 from harmonify.ai.claude_code import ClaudeCode
 from harmonify.cli import config as config_cli
 from harmonify.messages import t
@@ -52,6 +52,29 @@ def fake_codex(monkeypatch, tmp_path, answers):
 
     monkeypatch.setattr(codex, "_run", run)
     return ran
+
+
+def fake_claude(monkeypatch, tmp_path, answer):
+    """Claude Code found, and its `initialize` reply `answer` (stdout text, or an exception to raise)."""
+    monkeypatch.setattr(ClaudeCode, "program", lambda self: tmp_path / "claude")
+    monkeypatch.setattr(ClaudeCode, "env", lambda self, m: {})
+
+    def run(argv, **kw):
+        asked = json.loads(kw["input"])
+        settings = json.loads(Path(argv[argv.index("--settings") + 1]).read_text())
+        assert settings["disableAllHooks"] and not settings["syncClaudeAiPlugins"]  # no plugin of the customer's runs
+        assert asked["type"] == "control_request" and asked["request"] == {"subtype": "initialize"}, asked  # no prompt
+        if isinstance(answer, BaseException):
+            raise answer
+        return subprocess.CompletedProcess(argv, 0, answer, "")
+
+    monkeypatch.setattr(claude_code.subprocess, "run", run)
+
+
+def initialized(*models):
+    """Claude Code's reply to `initialize`, naming `models`."""
+    return "\n".join(map(json.dumps, [{"type": "system", "subtype": "status"}, {
+        "type": "control_response", "response": {"subtype": "success", "response": {"models": list(models)}}}]))
 
 
 def test_without_a_terminal_config_lists_every_setting_as_before(capsys, monkeypatch):
@@ -95,29 +118,66 @@ def test_the_screen_is_redrawn_in_place_never_printed_below_itself(monkeypatch):
     assert frames[-1] == [""]
 
 
+def test_claudes_model_list_comes_from_claude_code(monkeypatch, tmp_path):
+    """Each model once, by its exact version, and a saved alias; harmonify's own default first though Claude Code has
+    a newer one. Then the last good list when Claude Code can't answer."""
+    b, default = ClaudeCode(), backend.DEFAULTS["claude"][0]
+    levels = ["low", "medium", "high"]
+    fake_claude(monkeypatch, tmp_path, OSError())
+    models, said = b.models()  # nothing kept yet
+    assert [m.name for m in models] == [default, *b.aliases] and models[0].default
+    assert said == t("config.models.not_fetched", tool=b.tool)
+    fake_claude(monkeypatch, tmp_path, initialized(
+        {"value": "default", "resolvedModel": "claude-opus-9-1", "supportedEffortLevels": levels},
+        {"value": "opus", "resolvedModel": "claude-opus-9-1", "supportedEffortLevels": levels},
+        {"value": "fable[1m]", "resolvedModel": "claude-fable-9[1m]"},
+        {"value": "claude-opus-4-6", "resolvedModel": "claude-opus-4-6", "overflow": True},
+        {"value": 3}, "?"))
+    assert [m.name for m in b.models()[0]] == [default, "claude-opus-9-1", "claude-fable-9"]
+    config.set_value("claude_model", "opus")
+    models, said = b.models()
+    assert [(m.name, m.default) for m in models] == [
+        (default, True), ("claude-opus-9-1", False), ("opus", False), ("claude-fable-9", False)] and not said
+    assert models[1].efforts == tuple(levels) and models[3].efforts == b.efforts  # none said: all of them
+    for bad in ("not json", initialized(), json.dumps({"type": "control_response", "response": 3}),
+                subprocess.TimeoutExpired("c", 1)):
+        fake_claude(monkeypatch, tmp_path, bad)
+        kept, said = b.models()
+        assert kept == models and said == t("config.models.not_fetched", tool=b.tool), bad
+
+
 def test_codex_model_list_and_its_fallbacks(monkeypatch, tmp_path):
     b = codex.Codex()
     # signed out, Codex quietly gives its bundled list as the fresh one: said as such, and never kept
     fake_codex(monkeypatch, tmp_path, {"live": json.dumps(LISTED), "bundled": json.dumps(LISTED)})
-    assert b.models()[1] == t("config.models.codex_bundled")
-    assert not (config.config_path() / codex.MODELS_FILE).exists()
-    (config.config_dir() / codex.MODELS_FILE).write_text("{broken")  # repaired by the next fresh list
+    assert b.models()[1] == t("config.models.not_fetched", tool=b.tool)
+    assert not (config.config_path() / b.models_file).exists()
+    (config.config_dir() / b.models_file).write_text("{broken")  # repaired by the next fresh list
     ran = fake_codex(monkeypatch, tmp_path, {"live": json.dumps(LISTED)})
     models, said = b.models()
-    assert [(m.name, m.recommended) for m in models] == [("gpt-a", True), ("gpt-b", False), ("gpt-old", False)]
-    assert models[0].efforts == b.efforts and models[2].efforts[-1] == "xhigh"  # ultra isn't harmonify's word
-    assert said == t("config.models.codex_live") and ran == ["live", "bundled"]
-    assert json.loads((config.config_dir() / codex.MODELS_FILE).read_text())["models"][0]["name"] == "gpt-a"
+    default = backend.DEFAULTS["gpt"][0]  # first though Codex puts another there, or doesn't list it
+    assert [(m.name, m.default) for m in models] == [
+        (default, True), ("gpt-a", False), ("gpt-b", False), ("gpt-old", False)]
+    assert models[1].efforts == b.efforts and models[3].efforts[-1] == "xhigh"  # ultra isn't harmonify's word
+    assert not said and ran == ["live", "bundled"]
+    assert json.loads((config.config_dir() / b.models_file).read_text())["models"][0]["name"] == "gpt-a"
     # offline: the list Codex shipped with; an unknown shape counts as no list, never a crash
     for live in ("not json", json.dumps([1, 2]), json.dumps({"models": {"a": 1}}), subprocess.TimeoutExpired("c", 1)):
         fake_codex(monkeypatch, tmp_path, {"live": live, "bundled": json.dumps(LISTED)})
-        assert b.models() == (models, t("config.models.codex_bundled")), live
-    # both fail: the last fresh list, with its date; the recommended one stays first
+        assert b.models() == (models, t("config.models.not_fetched", tool=b.tool)), live
+    # both fail: the last fresh list
     fake_codex(monkeypatch, tmp_path, {"live": OSError(), "bundled": "{}"})
     kept, said = b.models()
-    assert kept == models and "on 20" in said
-    (config.config_dir() / codex.MODELS_FILE).write_text('{"models": 3}')
-    assert b.models() == ([], t("config.models.codex_none"))
+    assert kept == models and said == t("config.models.not_fetched", tool=b.tool)
+    # one an older harmonify kept marks Codex's first as recommended
+    (config.config_dir() / b.models_file).write_text(json.dumps({"date": "2026-12-01", "models": [
+        {"name": "gpt-a", "efforts": ["low"], "recommended": True},
+        {"name": default, "efforts": ["low"], "recommended": False}]}))
+    assert [(m.name, m.default) for m in b.models()[0]] == [(default, True), ("gpt-a", False)]
+    assert b.models()[0][0].efforts == ("low",)  # the default's own levels, as listed
+    (config.config_dir() / b.models_file).write_text('{"models": 3}')
+    models, said = b.models()
+    assert [m.name for m in models] == [default] and said == t("config.models.not_fetched", tool=b.tool)
 
 
 def test_a_picked_model_lowers_an_effort_it_doesnt_take(monkeypatch, tmp_path):
@@ -125,25 +185,36 @@ def test_a_picked_model_lowers_an_effort_it_doesnt_take(monkeypatch, tmp_path):
     config.set_value("gpt_model", "gpt-a")
     config.set_value("gpt_effort", "max")
     config_cli._lists.clear()
-    frames = fake_keys(monkeypatch, ["down", "down", "enter"])
+    frames = fake_keys(monkeypatch, ["down", "down", "enter"])  # from gpt-a, the second row
     with terminal.framed("H", "Esc: back"):
         config_cli._pick_model("gpt")
         said = list(terminal._notes)
     assert config.get("gpt_model")[0] == "gpt-old" and config.get("gpt_effort") == ("xhigh", "set")
     assert any(t("config.effort_lowered", model="gpt-old", old="max", new="xhigh") == n[0] for n in said)
-    assert any("gpt-a" in line and "recommended" in line for line in frames[-1])
-    assert not any("max" in line for line in frames[-1] if "gpt-" in line)  # names only: the Effort screen has levels
+    shown = [line.split()[-2:] for line in frames[-1] if "gpt-" in line]  # names only, and which is the default
+    assert shown == [[backend.DEFAULTS["gpt"][0], "default"], ["2", "gpt-a"], ["3", "gpt-b"], ["4", "gpt-old"]], frames[-1]
+
+
+def test_picking_fable_says_it_may_cost_extra(monkeypatch, tmp_path):
+    fake_claude(monkeypatch, tmp_path, initialized({"value": "fable", "resolvedModel": "claude-fable-9"}))
+    config_cli._lists.clear()
+    fake_keys(monkeypatch, ["down", "enter"])
+    with terminal.framed("H", "Esc: back"):
+        config_cli._pick_model("claude")
+        said = [n[0] for n in terminal._notes]
+    assert config.get("claude_model")[0] == "claude-fable-9" and t("config.model_note.fable") in said
 
 
 def test_a_saved_model_the_list_lacks_stays(monkeypatch, tmp_path):
-    fake_codex(monkeypatch, tmp_path, {"live": json.dumps(LISTED)})
+    fake_codex(monkeypatch, tmp_path, {"bundled": json.dumps(LISTED)})
     config.set_value("gpt_model", "gpt-mine")
     config_cli._lists.clear()
     frames = fake_keys(monkeypatch, ["enter"])  # the saved one is selected: Enter keeps it
     with terminal.framed("H", "Esc: back"):
         config_cli._pick_model("gpt")
     assert config.get("gpt_model") == ("gpt-mine", "set")
-    assert any(line.startswith("> 4  gpt-mine") and t("config.models.not_listed") in line for line in frames[-1])
+    assert any(line.startswith("> 5  gpt-mine") and t("config.models.not_listed") in line for line in frames[-1])
+    assert t("config.models.not_fetched", tool="Codex") in frames[-1]
 
 
 def test_switching_to_a_tool_stopped_halfway_changes_nothing(monkeypatch):

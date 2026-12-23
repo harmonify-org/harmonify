@@ -773,6 +773,8 @@ def test_a_custom_migration_keeps_its_service(ended, now, model):
     assert rules.ai_change(run, dict(run)) is None  # the same service is no change to say
     keyed = run | {"custom": run["custom"] | {"key": True}}
     assert rules.ai_change(run, keyed) is None  # nor is a key added for it since
+    said = [run | {"custom": run["custom"] | {"reported": level}} for level in ("low", "max")]
+    assert rules.ai_change(*said) is None  # nor is another level the service reported at setup
     other = run | {"custom": run["custom"] | {"format": "anthropic"}}
     assert rules.ai_change(run, other) is not None  # another format on the same host and model is one
     moved = run | {"custom": run["custom"] | {"url": "https://b.example.com/v1"}}

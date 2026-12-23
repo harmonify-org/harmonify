@@ -301,7 +301,7 @@ def test_codex_minimum_is_0167_only_on_windows(tmp_path, monkeypatch, lang):
     monkeypatch.setattr(host, "intel_only", lambda p: False)
     monkeypatch.setattr(codex.Codex, "program", lambda self: tmp_path / "codex")
     monkeypatch.setattr(codex.Codex, "live", lambda self, fresh=False: backend.Login(True, "subscription"))
-    monkeypatch.setattr(doctor, "_codex", lambda b, v: [])
+    monkeypatch.setattr(doctor, "_codex", lambda b: [])
     monkeypatch.setattr(doctor, "CHECKS", [c for c in doctor.CHECKS if c.name == "AI tool"])
     monkeypatch.setattr(doctor, "_sandbox_route", lambda ai: [])
     for version in ("0.164.0", "0.165.0", "0.166.0", "0.167.0"):
@@ -314,7 +314,7 @@ def test_codex_minimum_is_0167_only_on_windows(tmp_path, monkeypatch, lang):
         else:
             lines = doctor._ai("gpt")
             assert lines[0].mark == "ok" and not any(line.mark == "fail" for line in lines)
-            assert any(line.mark == "warn" for line in lines) == (sys.platform != "win32" and version != "0.164.0")
+            assert not any(line.mark == "warn" for line in lines)  # newer than tested is fine
             assert doctor.start_checks("gpt") == []
 
 
@@ -341,7 +341,7 @@ def test_ai_tool_version_and_login(tmp_path, monkeypatch):
     assert old == [Line("fail", t("ai.old", tool="Claude Code", version="2.1.200", oldest="2.1.319"),
                         t("ai.old.fix", command="claude update"))]
     newer = standin("2.1.400", True)
-    assert [line.mark for line in newer] == ["ok", "ok", "warn"] and "your Max subscription" in newer[0].text
+    assert [line.mark for line in newer] == ["ok", "ok"] and "your Max subscription" in newer[0].text
     assert "use the subscription" in newer[1].text and "harmonify config claude_login api_key" in newer[1].text
     assert "never@shown" not in " ".join(line.text for line in newer)
     got = json.loads(seen.read_text())

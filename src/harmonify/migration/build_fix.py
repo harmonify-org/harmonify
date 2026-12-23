@@ -375,7 +375,7 @@ class Fixer:
             self.service.stop = None
             self.service.stopped.clear()
             network.forget()
-            env = backend.env(m, "build-fix")  # type: ignore[attr-defined]
+            env = backend.env(m, "build-fix") | backend.effort_env(self.effort)  # type: ignore[attr-defined]
             try:  # the AI's commands in its sandbox: a dead route ends the run, as a main round's
                 backend.check_commands(m, "build-fix", env)  # type: ignore[attr-defined]
             except config.ConfigError as e:

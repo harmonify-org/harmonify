@@ -6,7 +6,7 @@ import pytest
 
 from harmonify import agent, masking
 from harmonify.cli.migrate import end_screen
-from harmonify.migration import features, fix, layout, needs_you, records, relay, source_platform
+from harmonify.migration import features, fix, layout, needs_you, records, relay, source_platform, translation
 from harmonify.migration.activity import State, so_far
 from harmonify.report import facts, render
 
@@ -158,6 +158,99 @@ def test_blocked_rows_are_listed_by_what_they_wait_for(tmp_path):
     _rows(only, [("Weather", "blocked", "agc: Weather Service Kit: error 1011900001")])
     assert fix.anything(features.load(only.data))
     assert needs_you.waiting(mig(tmp_path / "Empty_20261024-120000")) == {}
+
+
+def test_agc_groups_link_huaweis_guide_from_their_reasons(tmp_path):
+    """Every AppGallery Connect group said "switch each one on", even for a restricted permission, and named no
+    page to do it on. Each group links Huawei's guide for what it asks (an error code, a permission or a kit named in
+    the group's name or a feature's own reason), each link once, in the page's language."""
+    m = mig(tmp_path / "Nextcloud_20261214-120000")
+    layout.write_record(m, {"format": 1, "id": "x", "app": "Nextcloud"})
+    media = ("agc: Media Library Kit: Approve READ_IMAGEVIDEO and regenerate signing profile; permission request and "
+             "media-only path are implemented, supplied profile refused the declaration with 9568289")  # Nextcloud's
+    _rows(m, [*((f"Map {i}", "blocked", "agc: Map Kit: the map stays blank; the phone reported 1002600004")
+                for i in range(3)),
+              ("Map 3", "blocked", "agc: Map Kit: enable Map Kit for this app"),
+              # the group's most common why names nothing: one feature's own why does
+              *((f"Contacts {i}", "blocked", "agc: Contacts Kit and Calendar Kit: the profile refused it")
+                for i in range(2)),
+              ("Calendar", "blocked", "agc: Contacts Kit and Calendar Kit: WRITE_WHOLE_CALENDAR is not in the profile"),
+              ("Photos", "blocked", "agc: Restricted permissions: ohos.permission.READ_IMAGEVIDEO is not in the profile"),
+              ("Media", "blocked", media),
+              ("Push", "blocked", "agc: Push Kit: switch on Push Kit"),
+              # Food Truck's (iOS): IAP Kit in two wordings; a review dialog that needs a release, no switch to turn on
+              ("Plans", "blocked", "agc: IAP Kit: no product loads (the original in the Simulator has none either); "
+                                   "enable IAP Kit for this app and create feature.annualhistory, socialfeedplus.monthly "
+                                   "and socialfeedplus.yearly in AppGallery Connect"),
+              ("Restore", "blocked", "agc: IAP Kit: Manage subscription opens IAP Kit's managed-subscriptions page and "
+                                     "Restore re-reads the entitlements; IAP Kit must be enabled for this app in "
+                                     "AppGallery Connect (the original's App Store sheet needs a signed-in Apple account)"),
+              ("Review", "blocked", "agc: AppGallery Kit (product review): showCommentDialog fails with 1021500006; the "
+                                    "app must be released on AppGallery for the review dialog"),
+              # Food Truck's lock screen widgets, named in the group and the reason
+              ("Lock", "blocked", "agc: Lock screen widget: built as 1x1/1x2 lock-screen forms OrdersLockScreen and "
+                                  "ParkingSpot; request the lock screen widget open capability for this app in AppGallery "
+                                  "Connect and sign with that profile"),
+              ("Live", "blocked", "agc: Live View Kit: apply for the formal permission"),  # the kit in the name only
+              ("Sign in", "blocked", "agc: Account Kit: 1001502014 when asking for the phone number"),
+              # each Cloud Foundation Kit service links its own page; Weather is for system apps only
+              ("Firestore", "blocked", "agc: Cloud Foundation Kit (Cloud DB): fails with schema parse fail; create object "
+                                       "type kit_test in zone kit_test and add its exported schema to the app"),
+              ("Storage", "blocked", "agc: Cloud Foundation Kit (Cloud Storage): fails with Product does not exist; "
+                                     "enable Cloud Storage for this app"),
+              ("Weather", "blocked", "agc: Weather Service Kit: getWeather fails with Capability is not configured; "
+                                     "enable Weather Service Kit for this app"),
+              ("Contacts zh", "blocked", "agc: 受限权限: 请申请READ_CONTACTS权限。"),  # Chinese: no space around the name
+              ("Badge", "blocked", "agc: Push Kit: the app icon's badge stays empty"),  # an icon, not a switch of it
+              ("Icons", "blocked", "agc: Alternate app icons: the original switches between three home screen icons"),
+              # wordings of DevEco's list of open capabilities (ide-signing-auto)
+              ("Shield", "blocked", "agc: Open capabilities: request the Digital Shield Service"),
+              ("Call", "blocked", "agc: Open capabilities: the In-App Call Message needs its permission"),
+              ("Launch", "blocked", "agc: Open capabilities: Second-Level Game Launch is not granted"),
+              ("Bucket", "blocked", "backend: Cloud Storage: the original's own bucket")])
+    permission = ["Check which use cases qualify", "Request the permission"]
+    agc, backend = facts.setup_rows(m)[:2]
+    assert {what: [label for label, _ in guides] for what, _, _, _, guides in agc.parts} == {
+        "Map Kit": ["Turn on Map Kit"], "Contacts Kit and Calendar Kit": permission,
+        "Restricted permissions": permission, "Media Library Kit": permission, "Push Kit": ["Turn on Push Kit"],
+        "IAP Kit": ["Turn on IAP Kit"], "AppGallery Kit (product review)": [],
+        "Lock screen widget": ["Apply for lock screen widgets"], "Live View Kit": ["Apply for Live View Kit"],
+        "Account Kit": ["Set up Account Kit", "Apply for Account Kit scopes"],
+        "Cloud Foundation Kit (Cloud DB)": ["Turn on Cloud DB"],
+        "Cloud Foundation Kit (Cloud Storage)": ["Turn on Cloud Storage"], "Weather Service Kit": [],
+        "受限权限": permission, "Alternate app icons": ["Apply for dynamic app icons"],
+        "Open capabilities": ["Apply for scenario-specific Push Kit messages", "Turn on Device Security Kit",
+                              "Apply for game launch acceleration"]}
+    assert agc.parts[0][4] == [("Turn on Map Kit",
+                                "https://developer.huawei.com/consumer/en/doc/harmonyos-guides/map-config-agc")]
+    assert [guides for *_, guides in backend.parts] == [[]]
+    assert "Switch each one on" not in agc.action
+
+    # the AI's own items link the steps they name too (Nextcloud's): the Push Kit group's link, and the item's own
+    push = "Push Kit: Enable Push Kit under AppGallery Connect Grow for this app"
+    (m.work / "JOURNAL.md").write_text(f"## Needs you\n- {push}\n- Listing: publish the app in AppGallery\n"
+                                       "- Branding: change the app icon to your own 1024 px PNG\n", encoding="utf-8")
+
+    # the Chinese copy, its reasons translated: the codes were read before, the labels and Huawei's pages are Chinese
+    why = features.blocked_why(media)
+    lang, ai = facts.LANG.set("zh"), facts.AI_ZH.set({translation.key(why): "媒体库权限被签名文件拒绝",
+                                                      translation.key(push): "推送服务：请为此应用开通推送服务"})
+    try:
+        rows = facts.setup_rows(m)
+    finally:
+        facts.LANG.reset(lang)
+        facts.AI_ZH.reset(ai)
+    zh_parts = {what: guides for what, _, _, _, guides in rows[0].parts}
+    assert [[url for _, url in guides] for guides in next(r for r in rows if r.ai).guides] == [
+        ["https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/push-config-setting"], [], []]
+    assert [url for _, url in zh_parts["Media Library Kit"]] == [
+        "https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/restricted-permissions",
+        "https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/declare-permissions-in-acl"]
+    assert not {label for label, _ in zh_parts["Media Library Kit"]} & set(permission)
+
+    setup = (page := render.render(m))[page.index('id="setup"'):page.index("How the run ended")]
+    assert setup.count('href="https://developer.huawei.com/consumer/en/doc/harmonyos-guides/map-config-agc"') == 1
+    assert setup.count('href="https://developer.huawei.com/consumer/en/doc/harmonyos-guides/push-config-setting"') == 2
 
 
 def test_login_rows_old_and_new_forms(tmp_path):

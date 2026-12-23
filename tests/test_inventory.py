@@ -43,6 +43,9 @@ def _inventory_env(tmp_path, monkeypatch, answers):
         def env(self, m, kind="migrate"):
             return self._base_env(m, "inventory")  # never env(): its login lookup would run the real claude
 
+        def effort_env(self, effort):
+            return {"EFFORT": effort}
+
         def inventory_command(self, m, model, effort, prompt, **_):
             assert not self.checking  # a list pass runs beside the rounds: nothing of theirs hidden
             starts.append(next(p for p, text in backend.INVENTORY_PROMPTS.items() if text == prompt))
@@ -101,7 +104,14 @@ def test_merge_once_and_a_resumed_pass_starts_again(tmp_path, monkeypatch):
     m, starts = _inventory_env(tmp_path, monkeypatch, answers=[ROWS])
     with features.edit(m.data) as d:
         d["list"]["maker"]["state"] = "running"  # left by a killed run
-    inv = _inventory(m)
+    envs = []
+
+    class Run(_Run):
+        def start(self, name, argv, **popen):
+            envs.append(popen["env"].get("EFFORT"))
+            return super().start(name, argv, **popen)
+
+    inv = _inventory(m, Run)
     inv.tick(False)
     assert starts == []  # never outside a round boundary
     inv.tick(True)
@@ -112,7 +122,7 @@ def test_merge_once_and_a_resumed_pass_starts_again(tmp_path, monkeypatch):
     assert features.load(m.data)["rows"] and not inv.running()
     assert features.load(m.data)["list"]["missing"]["state"] == "done"  # its `{"rows": []}`: nothing missing
     inv.wait(State(m))  # settled: at once, nothing started
-    assert starts == ["maker", "missing"]
+    assert starts == ["maker", "missing"] and envs == ["medium", "medium"]  # the command's effort
 
 
 def test_a_resumed_pass_keeps_the_stopped_pass_stream(tmp_path, monkeypatch):

@@ -220,9 +220,13 @@ def test_a_rounds_temp_folder_is_made_new_before_the_env_makes_its_box(tmp_path,
             (tmp / "xcrun_db").write_text("")  # what the box put there
             return {}
 
+        def effort_env(self, effort):
+            return {"EFFORT": effort}
+
     class Run(FakeRun):
         def start(self, name, argv, **popen):
             seen.append((name, sorted(os.listdir(tmp))))
+            assert popen["env"]["EFFORT"] == argv[argv.index("--effort") + 1]  # one effort for command and environment
             return super().start(name, argv, **popen)
 
     _loop_fakes(monkeypatch)

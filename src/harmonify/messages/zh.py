@@ -23,6 +23,8 @@ TEXT: dict[str, str] = {
     "help.config.example": "例如：harmonify config language zh",
     # harmonify help config: custom_url's text (config.about.url without the settings screen's Enter)
     "help.config.about.custom_url": "您的服务为这种格式提供的地址。",
+    # harmonify help config: custom_effort's text
+    "help.config.about.custom_effort": "您的服务的模型思考的深度，从服务提供的级别中选择。保存前会先测试。",
     # harmonify help config: migration_phones' text (config.about.migration_phones without the screen's choosing)
     "help.config.about.migration_phones": "您确认用于迁移的手机。",
     # harmonify help config: what each setting without fixed choices takes, after its key
@@ -32,6 +34,7 @@ TEXT: dict[str, str] = {
     "config.takes.custom_url": "不带值：会逐一询问",
     "config.takes.custom_format": "不带值：会逐一询问",
     "config.takes.custom_model": "不带值：会逐一询问",
+    "config.takes.custom_effort": "不带值：会逐一询问",
     "config.takes.custom_key": "不带值：会逐一询问",
     "config.takes.ios_device": "simulator；不带值：设置您的 iPhone",
     "config.takes.migrations_dir": "一个文件夹（Windows 上不可用）",
@@ -1569,7 +1572,7 @@ TEXT: dict[str, str] = {
     # end screen: after end.next.before; {key} is claude_model or gpt_model
     "end.before.model-unavailable": "请另选一个模型：harmonify config {key} <模型>",
     # end screen: after end.next.before
-    "end.before.codex-config": "请更新 harmonify，或安装 Codex {tested}。",
+    "end.before.codex-config": "请更新 harmonify 和 Codex。",
     # end screen: after end.next.before; {command} the known fix for the tool's error
     "end.before.crash-loop": "请运行 {command}",
     # end screen: the bold label over the ways on after the AI stopped making progress
@@ -1752,8 +1755,6 @@ TEXT: dict[str, str] = {
     "ai.old": "{tool} {version} 早于 harmonify 测试过的版本（需 {oldest} 或更新）",
     # harmonify doctor: the fix under ai.old; {command} like claude update
     "ai.old.fix": "请更新：{command}",
-    # harmonify doctor: a warning, the AI tool is newer than harmonify was tested with
-    "ai.new": "{tool} {version} 比 harmonify 测试过的版本更新（最高 {newest}）；应该仍可使用",
     # harmonify doctor: the AI tool isn't logged in
     "ai.logged_out": "{tool} 未登录",
     # harmonify doctor: the fix under ai.logged_out; {command} is harmonify's own login command
@@ -2188,12 +2189,12 @@ TEXT: dict[str, str] = {
     "doctor.setup.ok": "设置已完成",
     # harmonify status: why a GPT migration stopped (the same)
     "status.why.codex-check": "harmonify 在下一轮开始前停止了迁移：{cases}进度已保存。",
-    # the GPT check (refuses the run): Codex ignored settings harmonify passes, or its doctor reported a startup warning harmonify doesn't know; {names} names them, {tested} the Codex version harmonify was tested with
-    "ai.codex_unrecognized": "Codex 忽略了 harmonify 的部分运行设置，或报告了 harmonify 无法识别的内容（{names}）。请更新 Codex（已测试版本：{tested}）。",
+    # the GPT check (refuses the run): Codex ignored settings harmonify passes, or its doctor reported a startup warning harmonify doesn't know; {names} names them
+    "ai.codex_unrecognized": "Codex 忽略了 harmonify 的部分运行设置，或报告了 harmonify 无法识别的内容（{names}）。请更新 harmonify 和 Codex。",
     # the AI check: the AI tool {tool} (Codex, Claude Code) didn't answer one of harmonify's checks in time ({command} is the tool's command, {seconds} the time limit); a migration waits as for the network instead
     "ai.check_timeout": "{tool} 在 {seconds} 秒内没有响应 `{command}`，因此 harmonify 无法检查它。请检查网络连接后重试。",
-    # the end screen (GPT): Codex reported an error and none of the agent's tool calls in the round worked; {said} is Codex's own words, {tested} the Codex version harmonify was tested with
-    "ai.codex_tools_failed": "Codex 在上一轮中无法运行 AI 的任何命令。Codex 的信息：{said}。请更新 Codex（harmonify 已测试版本：{tested}）后重新开始迁移，或选择 Claude。",
+    # the end screen (GPT): Codex reported an error and none of the agent's tool calls in the round worked; {said} is Codex's own words
+    "ai.codex_tools_failed": "Codex 在上一轮中无法运行 AI 的任何命令。Codex 的信息：{said}。请更新 harmonify 和 Codex 后重新开始迁移，或选择 Claude。",
     # a migration stops before a round: harmonify's own agent tool ({tool}: hmfy or harmonify-build) isn't in its commands folder ({folder}); {line} is the install line that repairs harmonify
     "box.ok": "沙箱：{mechanism}。AI 运行的一切以及它所写代码的每次构建都限制在迁移文件夹内",
     "box.missing": "沙箱：{mechanism} 无法在这台电脑上启动（{why}）。没有沙箱，harmonify 不运行任何迁移",
@@ -2210,11 +2211,9 @@ TEXT: dict[str, str] = {
     "box.commands_failed": "harmonify 在这台电脑上对沙箱（{mechanism}）中 AI 命令的检查未通过：`{command}` 无法在沙箱中运行（{said}）。harmonify 没有启动 AI，因此没有让一整轮命令都失败。请更新 harmonify，然后继续迁移；如果仍然失败，请报告这条消息。",
     "agent.tool_missing": "harmonify 自带的命令 {tool} 不在 {folder} 中，AI 无法运行它。请修复 harmonify，然后继续迁移：{line}",
     # harmonify status: why a GPT migration stopped (the same)
-    "status.why.codex-config": "Codex {version} 不接受 harmonify 的设置（{field}）。请更新 harmonify，或安装 Codex {tested}。",
+    "status.why.codex-config": "Codex {version} 不接受 harmonify 的设置（{field}）。请更新 harmonify 和 Codex。",
     # doctor, a GPT migration's start and `config ai gpt` (a warning, the run goes on): the customer's Codex settings that loosen harmonify's limits; {what} names each file and setting
     "ai.codex_loosened": "您的 Codex 设置放宽了 harmonify 为 GPT 运行设定的限制（{what}）。登录 shell 会在 AI 运行的每条命令中执行您的 shell 启动文件。harmonify 通常会关闭的 Codex 功能（例如 hooks、插件、记忆，或控制浏览器或屏幕）可能会持续运行，或在 harmonify 的运行之外执行操作。harmonify 会在这些设置下继续运行，并且从不更改您的 Codex 设置；如需保留其限制，请删除这些设置，或联系管理您 Codex 的人员。",
-    # doctor's GPT check (a warning): features a newer Codex has that harmonify turns off
-    "ai.codex_new_features": "Codex {version} 有 harmonify 尚未审核的新功能（{names}）；harmonify 的迁移会保留 Codex 对这些功能的默认设置",
     # harmonify migrate, before anything is sent (and setup step 5): the title of the first text; {provider} is Anthropic or OpenAI
     "consent.title": "您的代码与 AI（{provider}）",
     # the consent text: what is sent
@@ -3756,24 +3755,15 @@ TEXT: dict[str, str] = {
     # harmonify config, Model: shown while the AI tool gives its model list
     "config.models.getting": "正在从 {tool} 获取模型列表…",
     # harmonify config, Model: the question above the list
-    "config.models.ask": "选择 {tool} 使用的模型：",
-    # harmonify config, Model: beside the AI tool's own default model
-    "config.models.recommended": "推荐",
+    "config.models.ask": "选择模型：",
+    # harmonify config, Model: beside harmonify's default model
+    "config.models.default": "默认",
     # harmonify config, Model: beside the saved model when the list doesn't have it; it stays saved
     "config.models.not_listed": "（不在当前列表中）",
-    # harmonify config, Model: under the list, where it came from
-    "config.models.codex_live": "这是 Codex 刚刚根据您的登录给出的列表。",
-    "config.models.codex_bundled": "Codex 无法获取最新列表，所以这是您的 Codex 自带的列表。",
-    "config.models.codex_saved": "Codex 无法给出列表，所以这是它在 {date} 给出的列表。",
-    "config.models.codex_none": "Codex 无法给出列表。要使用其他模型，请输入：harmonify config gpt_model <名称>",
-    "config.models.claude_shipped": "Claude Code 无法列出它的模型，所以这个列表由 harmonify 提供。要使用其他模型，请输入：harmonify config claude_model <名称>",
-    "config.models.effort_fit": "如果您设置的推理强度不适合某个模型，harmonify 会把它降到该模型支持的最高强度，并告诉您。",
-    # harmonify config, Model (Claude): a short note after a model, from Claude Code's model docs
-    "config.model_note.pinned": "Opus 5.5，固定在这个版本",
-    "config.model_note.opus": "最新的 Opus，适合复杂的工作",
-    "config.model_note.sonnet": "最新的 Sonnet，适合日常编程",
-    "config.model_note.haiku": "快速的 Haiku，适合简单的任务",
-    "config.model_note.fable": "适合最难、最长的任务；视您的套餐而定，它可能会使用额外用量额度，并且在 harmonify 的运行中 Claude Code 不会先询问",
+    # harmonify config, Model: under a list that isn't fresh
+    "config.models.not_fetched": "无法从 {tool} 获取最新的模型列表。",
+    # harmonify config, Model (Claude): said once Fable is picked
+    "config.model_note.fable": "视您的套餐而定，Fable 可能会使用付费的额外用量额度，Claude Code 不会先询问。",
     # harmonify config, after picking a model that doesn't take the saved effort
     "config.effort_lowered": "{model} 不支持推理强度 {old}，所以推理强度现在是 {new}。",
     # harmonify config, AI tool: the question above the tools
@@ -3830,6 +3820,8 @@ TEXT: dict[str, str] = {
     "config.label.custom_format": "AI 服务格式",
     # harmonify config: the label of the own AI service's model
     "config.label.custom_model": "AI 服务模型",
+    # harmonify config: the label of the own AI service's effort level
+    "config.label.custom_effort": "AI 服务推理强度",
     # harmonify config: the label of the own AI service's key
     "config.label.custom_key": "AI 服务密钥",
     # harmonify config, AI tab: the row of the own AI service's address
@@ -3838,6 +3830,10 @@ TEXT: dict[str, str] = {
     "config.row.format": "格式",
     # harmonify config, AI tab: the row of the own AI service's key
     "config.row.key": "密钥",
+    # harmonify config, AI tab: the row of the own AI service's effort level
+    "config.row.custom_effort": "推理强度",
+    # harmonify config, AI tab: under the own AI service's effort row
+    "config.about.custom_effort": "您的服务的模型思考的深度，从服务提供的级别中选择。按回车可测试其他级别。",
     # harmonify config, AI tab: under the address row
     "config.about.url": "您的服务为这种格式提供的地址。按回车可重新回答相关问题。",
     # harmonify config, AI tab: under the format row
@@ -3847,7 +3843,7 @@ TEXT: dict[str, str] = {
     # harmonify config, the AI list: an own AI service that has no address yet
     "config.ai.state.unset": "! 尚未设置",
     # harmonify status: a migration that runs on the customer's own AI service
-    "status.ai.custom": "{ai}：{how}",
+    "status.ai.custom": "{ai}：{how}，推理强度 {effort}",
     # the customer's own AI service in a sentence: its model and the host of its address
     "ai.how.custom": "{host} 上的 {model}",
     # harmonify doctor: the AI tool is ready for the customer's own AI service
@@ -3882,6 +3878,8 @@ TEXT: dict[str, str] = {
     "ai.custom.test.no_tools": "{model} 作出了回答，但没有使用 harmonify 提供的工具。迁移需要能调用工具的模型。",
     # the own AI service's test: the reason when it took too long
     "ai.custom.test.timeout": "{seconds} 秒内没有回应",
+    # the own AI service's test: the service refused the chosen effort level
+    "ai.custom.test.effort": "{host} 拒绝了 {model} 的推理强度 {effort}：{said}",
     # harmonify doctor: the own AI service has a key
     "ai.custom.key.saved": "{host} 的密钥：已保存在密码存储中",
     # harmonify doctor: the own AI service has no key
@@ -3919,7 +3917,7 @@ TEXT: dict[str, str] = {
     # the own AI service's questions: the key
     "custom.key.ask": "{host} 需要密钥吗？",
     # above the key question
-    "custom.key.why": "harmonify 把密钥保存在这台电脑的密码存储中，只交给 AI 工具。AI 自己运行的命令永远看不到它。",
+    "custom.key.why": "harmonify 把密钥保存在这台电脑的密码存储中。只有 harmonify 和 AI 工具会使用它，并且只用于这个服务。AI 自己运行的命令永远看不到它。",
     # the key question: keep the key saved before
     "custom.key.keep": "保留已保存的密钥",
     # the key question: type a key
@@ -3949,7 +3947,39 @@ TEXT: dict[str, str] = {
     # the own AI service's questions stopped or failed
     "custom.unchanged": "没有保存任何内容：您的 AI 设置保持不变。",
     # the own AI service's questions passed
-    "custom.saved": "您自己的 AI 服务已保存：{host} 上的 {model}。",
+    "custom.saved": "您自己的 AI 服务已保存：{host} 上的 {model}，推理强度 {effort}。",
+    # the own AI service's questions, after the consent: looking up the model's effort levels on the service
+    "custom.effort.looking": "正在查询 {host} 的推理强度级别……",
+    # the question of the effort level
+    "custom.effort.ask": "{model} 应以多大强度思考？",
+    # its first answer: send no level, the service's own default applies
+    "custom.effort.default": "默认值",
+    # the same, with the level the service says that is
+    "custom.effort.default.now": "默认值（目前为 {now}）",
+    # instead of the question: no level to choose was found
+    "custom.effort.not_found": "无法从 {host} 获取推理强度级别。将使用默认值。",
+    # the same, and a level was saved before
+    "custom.effort.kept": "无法从 {host} 获取推理强度级别。将保留 {effort}。",
+    # the question after the service refused the level in the test
+    "custom.effort.rejected": "服务拒绝了 {model} 的推理强度 {effort}",
+    # its first answer
+    "custom.effort.other": "选择其他级别",
+    # its second answer
+    "custom.effort.use_default": "使用默认值",
+    # its third answer
+    "custom.effort.cancel": "取消并保留原来的设置",
+    # an effort shown in status and settings: none asked for, the service's own
+    "custom.effort.is_default": "默认值",
+    # the same, with the level the service reported at setup
+    "custom.effort.is_default_now": "默认值（{now}）",
+    # an effort shown in status and settings: the service reported another level than the one asked for
+    "custom.effort.used": "{effort}（服务使用了 {used}）",
+    # after the test passed: one tiny request reads the level the service reports
+    "custom.effort.reading": "正在读取 {host} 报告的推理强度……",
+    # under the question of the effort level: some requests got no answer
+    "custom.effort.some_missing": "{host} 没有对每个级别都作出回答，因此这里可能缺少一些级别。",
+    # harmonify config custom_effort before any own AI service is set up
+    "custom.effort.no_service": "请先设置您自己的 AI 服务：harmonify config custom_url",
     # the consent's full text for the customer's own AI service: what is sent
     "consent.sent.custom": "为了完成迁移，{provider} 会收到您应用的代码和测试结果，包括手机上的截图和日志。harmonify 通过 {tool} 把它们发送到您输入的地址。AI 在测试时可能会打开手机上的其他应用和设置，因此最好使用测试手机。",
     # the same text: what stays hidden

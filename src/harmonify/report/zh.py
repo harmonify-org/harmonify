@@ -313,8 +313,40 @@ TEXT: dict[str, str] = {
         "哪些功能",
     "Set up in AppGallery Connect":
         "在 AppGallery Connect 中配置",
-    "Switch each one on for your app in AppGallery Connect. Some need an application that Huawei reviews first. Then run `harmonify chat {name}`, have it work on everything still open, and say yes when it asks whether they are set up.":
-        "请在 AppGallery Connect 中为您的应用逐项开通。其中有些需要先提交申请，由华为审核。然后运行 `harmonify chat {name}`，让它处理所有仍未完成的功能，并在它询问是否已配置时回答“是”。",
+    "Do what each one asks in AppGallery Connect, following Huawei's guide where one is linked under it. Some need an application that Huawei reviews first. Then run `harmonify chat {name}`, have it work on everything still open, and say yes when it asks whether they are set up.":
+        "请在 AppGallery Connect 中按每一项的要求完成设置，下方附有华为指南的，请按指南操作。其中有些需要先提交申请，由华为审核。然后运行 `harmonify chat {name}`，让它处理所有仍未完成的功能，并在它询问是否已配置时回答“是”。",
+    "Turn on Map Kit": "开通 Map Kit",
+    "Turn on IAP Kit": "开通 IAP Kit",
+    "Apply for the embedded checkout": "申请嵌入式收银台开放能力",
+    "Turn on Push Kit": "开通 Push Kit",
+    "Apply for scenario-specific Push Kit messages": "申请推送场景化消息权益",
+    "Set up Call Service Kit": "配置 Call Service Kit",
+    "Apply for Live View Kit": "申请实况窗权益",
+    "Set up Account Kit": "配置 Account Kit",
+    "Apply for Account Kit scopes": "申请账号权限",
+    "Set up Game Service Kit": "配置 Game Service Kit",
+    "Apply for Health Service Kit": "申请运动健康服务",
+    "Turn on Payment Kit": "开通支付服务",
+    "Apply for identity verification": "申请用户身份验证服务",
+    "Turn on Device Security Kit": "开通 Device Security 服务",
+    "Turn on App Linking": "开通 App Linking 服务",
+    "Turn on Cloud Functions": "开通云函数服务",
+    "Turn on Cloud DB": "开通云数据库服务",
+    "Turn on Cloud Storage": "开通云存储服务",
+    "Apply for Wear Engine Kit": "申请接入 Wear Engine 服务",
+    "Apply for AOD Navigation Kit": "申请 AOD 导航权益",
+    "Apply for Intents Kit": "申请接入 Intents Kit",
+    "Apply for lock screen widgets": "申请锁屏卡片开放能力",
+    "Apply for transparent widgets": "申请背板透明卡片开放能力",
+    "Apply for standby screen widgets": "申请待机屏保卡片开放能力",
+    "Apply for agent-powered reminders": "申请代理提醒",
+    "Apply for priority notifications": "申请优先通知权益",
+    "Apply for SmartFill": "申请接入智能填充",
+    "Apply for game launch acceleration": "申请游戏启动加速服务",
+    "Apply for asset download": "申请资源包下载",
+    "Apply for dynamic app icons": "申请开通图标管理服务",
+    "Check which use cases qualify": "查看哪些场景可以申请",
+    "Request the permission": "申请受限权限",
     "A login, key or ID from you":
         "需要您提供的登录、密钥或 ID",
     "Needs the original app's developer":
@@ -700,6 +732,12 @@ TEXT: dict[str, str] = {
         "有 {n} 轮使用您的 Claude 订阅运行，不计入其中。",
     "effort {v}":
         "推理强度 {v}",
+    "default":
+        "默认值",
+    "default ({now})":
+        "默认值（{now}）",
+    "{effort} (the service used {used})":
+        "{effort}（服务使用了 {used}）",
     "your own AI service at {host}. harmonify hasn't tested this model, so results may be weaker than with Claude or GPT. It is billed by that service, if it charges per use.":
         "您在 {host} 的 AI 服务。harmonify 没有测试过这个模型，结果可能不如 Claude 或 GPT。如果该服务按用量收费，则由它计费。",
     "This model didn't read harmonify's test picture, so the app's screens weren't compared reliably with the original.":

@@ -723,12 +723,17 @@ def _proxy_login() -> tuple[str, Source]:
 
 
 def _custom(key: str) -> list[Setting]:
-    """Your own AI service (harmonify.ai.custom): its address, format and model, saved together by its questions once
-    its test passed, and its key, of which only the host it is for is ever shown."""
+    """Your own AI service (harmonify.ai.custom): its address, format, model and effort level, saved together by its
+    questions once its test passed, and its key, of which only the host it is for is ever shown."""
     def flow() -> None:
         from harmonify.cli import custom_flow  # not at import: the flow imports this module
 
         custom_flow.run()
+
+    def effort_flow() -> None:
+        from harmonify.cli import custom_flow
+
+        custom_flow.run_effort()
 
     def key_host() -> tuple[str, Source]:
         from harmonify.ai import custom
@@ -743,6 +748,8 @@ def _custom(key: str) -> list[Setting]:
     # refused while a migration runs: its sessions read the one stored key, kept for the one host in the settings
     return [*(Setting(f"custom_{k}", "ai", _flow_only(f"custom_{k}"), lambda: ("", "default"), flow=flow)
               for k in ("url", "format", "model")),
+            # reset: no level sent, as before one was chosen (nothing to test)
+            Setting("custom_effort", "ai", _flow_only("custom_effort"), lambda: ("", "default"), flow=effort_flow),
             Setting(key, "ai", _flow_only(key), key_host, flow=flow, reset=forget)]
 
 

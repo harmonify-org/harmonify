@@ -1,15 +1,22 @@
 """Your own AI service: any address that speaks OpenAI's Responses format (Codex drives it) or Anthropic's (Claude
 Code drives it), with the customer's own key and model. The key lives only in the OS password store, kept for the one
-host it was entered for, and reaches only the AI tool's own process; each tool runs on a folder of harmonify's own, so
+host it was entered for, and goes to that service alone, from the AI tool's own process or harmonify's own small
+requests (`levels`, `_ask`); each tool runs on a folder of harmonify's own, so
 the customer's ChatGPT or Claude sign-in never goes to this service."""
 
 from __future__ import annotations
 
 import contextlib
+import http.client
 import ipaddress
+import json
 import re
 import shutil
 import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -30,6 +37,21 @@ FORMATS = ("responses", "anthropic")  # the two formats the AI tools speak; Code
 SECRET = "custom-ai-key"  # the key's name in the password store
 KEY_HOST = "custom_key_host"  # config.json: the host the stored key was entered for; never sent to another
 IMAGES = "custom_images"  # config.json: "no" once the customer accepted a model that didn't read the test picture
+EFFORT = "custom_effort"  # config.json: the effort level new migrations ask for; "": none sent (the default)
+REPORTED = "custom_effort_reported"  # config.json: "<level asked for>=<level the service reported for it>" at the test
+EFFORT_WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}")  # a level as it goes on the AI tool's command line
+# OpenRouter's own effort words, lowest to highest: a model listing null for its levels takes every one
+GATEWAY_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+CLAUDE_EFFORTS = claude_code.EFFORTS  # Claude Code sends only these; any other word becomes high
+LOOKUP = 10  # seconds for the service's model list
+# asked one by one when the list has no levels; of these, only what the AI tool can send
+PROBED = {"responses": GATEWAY_EFFORTS[1:], "anthropic": CLAUDE_EFFORTS}
+MADE_UP = "harmonify-check"  # no service's level: one that names it back only repeats the request
+ANSWERED = (200, 400, 422)  # the service judged the request: taken, or refused for what it asks
+BUSY = (429, 502, 503, 504, 529)  # 529: Anthropic's "overloaded"
+BUSY_PAUSES = (2, 5)  # seconds before asking a busy service again
+PROBE = 30  # seconds for one direct request (a local server may load the model first)
+LIST_MAX = 16 << 20  # the most of a model list read (a gateway lists hundreds of models)
 PROVIDER = "harmonify-custom"  # Codex's id for the service (its `model_provider`)
 NO_KEY = "no-key"  # Claude Code starts no session without a sign-in: a service without a key gets this placeholder
 CHECK = Path(__file__).with_name("custom-check.png")  # the test picture: these digits and nothing else
@@ -41,6 +63,9 @@ TIMEOUT = 180  # the whole test session
 STATUS = ((re.compile(r"unexpected status 40[13]\b"), "logged-out"), (re.compile(r"unexpected status 404\b"), "model-unavailable"),
           (re.compile(r"unexpected status 402\b"), "credit"),
           (re.compile(r"exceeded retry limit, last status: 429\b"), "usage-limit"))
+# in Claude Code's environment: no effort level sent. Without it Claude Code sends high when none was chosen; it
+# overrides --effort, so only then (measured with 2.1.354)
+NO_EFFORT = {"CLAUDE_CODE_EFFORT_LEVEL": "auto"}
 
 
 @dataclass(frozen=True)
@@ -50,6 +75,7 @@ class Service:
     model: str = ""
     key: bool = False  # it has a key (in the password store, never here)
     images: bool = True  # False: the customer accepted a model that didn't read the test picture
+    reported: str = ""  # the effort level the service itself reported at the test; "": it reports none
 
     @property
     def host(self) -> str:
@@ -61,15 +87,216 @@ class Service:
 
     def record(self) -> dict[str, object]:
         """What a migration's run record keeps beside its model: the service it started with, never the key."""
-        return {"url": self.url, "format": self.format, "key": self.key, "images": self.images}
+        return {"url": self.url, "format": self.format, "key": self.key, "images": self.images,
+                **({"reported": self.reported} if self.reported else {})}
 
 
 @dataclass(frozen=True)
 class Tried:
     """A test's outcome: `why` "" when a run can start; `images` False when the answer lacked the picture's digits
-    (read wrong, or never seen: harmonify can't tell which)."""
+    (read wrong, or never seen: harmonify can't tell which); `rejected` when the service refused the effort level."""
     why: str = ""
     images: bool = True
+    rejected: bool = False
+
+
+@dataclass(frozen=True)
+class Levels:
+    """The effort levels a service has for a model, in its order: `known` False when harmonify can't tell; known with
+    no `words`, the model takes no effort level. `default`: the service's own, when it says. `probed`: found by asking
+    for each one (`probe`), so the service has reported every one of them back. `failed`: a request got no usable
+    answer, so levels may be missing."""
+    known: bool = False
+    words: tuple[str, ...] = ()
+    default: str = ""
+    probed: bool = False
+    failed: bool = False
+
+
+def parse_levels(body: object, model: str) -> Levels:
+    """The levels a service's model list (`{"data": [{"id": ...}]}`) gives `model`, from the first of the shapes the
+    services publish: `reasoning.supported_efforts` (OpenRouter; null: every one of its GATEWAY_EFFORTS),
+    `effort.supported_levels` (DeepSeek) or `capabilities.effort` (Anthropic: each level marked supported). Anything
+    else: not known."""
+    data = body.get("data") if isinstance(body, dict) else None
+    entry = next((e for e in data if isinstance(e, dict) and e.get("id") == model), None) if isinstance(data, list) else None
+    if entry is None:
+        return Levels()
+
+    def word(v: object) -> str:
+        return v if isinstance(v, str) and EFFORT_WORD.fullmatch(v) else ""
+
+    def listed(levels: object, default: object) -> Levels | None:
+        if not isinstance(levels, list) or not all(word(v) for v in levels):
+            return None
+        return Levels(True, tuple(dict.fromkeys(map(str, levels))), word(default))
+
+    reasoning, effort = entry.get("reasoning"), entry.get("effort")
+    caps = entry.get("capabilities")
+    if isinstance(reasoning, dict) and reasoning.get("supported_efforts", "") is None:
+        return Levels(True, GATEWAY_EFFORTS, word(reasoning.get("default_effort")))
+    for found in (listed(reasoning.get("supported_efforts"), reasoning.get("default_effort"))
+                  if isinstance(reasoning, dict) else None,
+                  listed(effort.get("supported_levels"), effort.get("default_level")) if isinstance(effort, dict) else None):
+        if found is not None:
+            return found
+    marked = caps.get("effort") if isinstance(caps, dict) else None
+    if isinstance(marked, dict):
+        if marked.get("supported") is False:
+            return Levels(True)
+        words = tuple(k for k, v in marked.items() if isinstance(v, dict) and v.get("supported") is True and word(k))
+        # Anthropic gives them by the alphabet: lowest to highest instead
+        words = tuple(sorted(words, key=lambda w: GATEWAY_EFFORTS.index(w) if w in GATEWAY_EFFORTS else len(GATEWAY_EFFORTS)))
+        if words:
+            return Levels(True, words)
+    return Levels()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is refused: the key goes to the service's own address alone."""
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
+        return None
+
+
+def levels(service: Service, key: str) -> Levels:
+    """The model's levels from the service's own model list, on its address (where the AI tool sends its requests:
+    `/models` beside Codex's `/responses`, `/v1/models` beside Claude Code's `/v1/messages`), with the same key;
+    after the consent only. A refusal, a timeout or an answer harmonify can't read: not known; `failed` when the
+    service may answer another time (it can't be reached, or is busy)."""
+    from harmonify.system import bounded, network
+
+    anthropic = service.format == "anthropic"
+    # Anthropic's list comes in pages of 20 unless asked for its most, 1000
+    req = urllib.request.Request(service.url + ("/v1/models?limit=1000" if anthropic else "/models"),
+                                 headers={"Accept": "application/json",
+                                          **({"anthropic-version": "2023-06-01"} if anthropic else {})})
+    if key:
+        req.add_unredirected_header("Authorization", f"Bearer {key}")
+
+    def read() -> bytes:
+        with network.urlopen(req, LOOKUP, _NoRedirect()) as r:
+            return r.read(LIST_MAX + 1)
+
+    try:
+        got = bounded(read, LOOKUP)  # urlopen's own timeout leaves out the DNS lookup
+        if len(got) > LIST_MAX:
+            return Levels()
+        return parse_levels(json.loads(got), service.model)
+    except urllib.error.HTTPError as e:
+        e.close()
+        return Levels(failed=e.code in (500, *BUSY))
+    except (OSError, http.client.HTTPException):  # a TimeoutError is an OSError
+        return Levels(failed=True)
+    except (ValueError, RecursionError):
+        return Levels()
+
+
+def _ask(service: Service, key: str, effort: str) -> tuple[int, str]:
+    """One tiny direct request at `effort` ("": none sent): the HTTP status (0: no answer) and the effort level the
+    response itself names ("": none). It holds no project data; a redirect is refused, as in `levels`."""
+    from harmonify.system import bounded, network
+
+    body: dict[str, object]
+    if service.format == "anthropic":
+        path = "/v1/messages"
+        body = {"model": service.model, "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}],
+                **({"output_config": {"effort": effort}} if effort else {})}
+    else:
+        path = "/responses"
+        body = {"model": service.model, "max_output_tokens": 16, "input": "hi", "store": False,
+                **({"reasoning": {"effort": effort}} if effort else {})}
+    req = urllib.request.Request(service.url + path, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Accept": "application/json", "Content-Type": "application/json",
+                                          **({"anthropic-version": "2023-06-01"} if service.format == "anthropic" else {})})
+    if key:
+        req.add_unredirected_header("Authorization", f"Bearer {key}")
+
+    def read() -> tuple[int, bytes]:
+        with network.urlopen(req, PROBE, _NoRedirect()) as r:
+            return r.status, r.read(LIST_MAX)
+
+    try:
+        status, got = bounded(read, PROBE)
+    except urllib.error.HTTPError as e:
+        e.close()
+        return e.code, ""
+    except (OSError, ValueError, http.client.HTTPException, TimeoutError):
+        return 0, ""
+    try:
+        answer = json.loads(got)
+    except (ValueError, RecursionError):
+        return status, ""
+    for name in ("reasoning", "output_config"):  # the request's own field, given back by the service
+        part = answer.get(name) if isinstance(answer, dict) else None
+        if isinstance(part, dict) and isinstance(v := part.get("effort"), str) and EFFORT_WORD.fullmatch(v):
+            return status, v
+    return status, ""
+
+
+def reported(service: Service, key: str, effort: str) -> str:
+    """The effort level the service reports for a request as the AI tool sends it at `effort` ("": it reports none).
+    Read from a direct request for both tools: Codex keeps the service's own value to itself."""
+    return _ask(service, key, effort)[1]
+
+
+def probe(service: Service, key: str) -> Levels:
+    """The levels of a service whose model list has none, after the consent: one tiny request with no level,
+    one at a made-up level, then one per level. A level counts only when the response names that same level:
+    an HTTP 200 alone also comes from a service that maps it to another. A service that names the made-up one, or
+    names none when none was sent, only repeats the request, so its answers tell nothing: not known (DeepSeek refuses
+    the made-up one and gives back every word it maps). `failed`: some request got no usable answer."""
+    status, default = _patient(service, key, "")
+    if status not in ANSWERED:  # no answer, a refused key, an unknown model: the test says which
+        return Levels(failed=True)
+    if not default:
+        return Levels()
+    judged, said = _patient(service, key, MADE_UP)
+    if judged not in ANSWERED:  # whether it only repeats the request stays open: no answer of it can be trusted
+        return Levels(failed=True)
+    if said == MADE_UP:
+        return Levels()
+    words = PROBED[service.format]
+    got: dict[str, tuple[int, str]] = {}
+    todo = list(reversed(words))
+
+    def work() -> None:
+        while True:
+            try:
+                word = todo.pop()
+            except IndexError:
+                return
+            got[word] = _patient(service, key, word)
+
+    # daemon threads, not a pool: Ctrl+C never waits for the requests under way, and no further one is sent
+    threads = [threading.Thread(target=work, daemon=True) for _ in range(3)]
+    try:
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+    finally:
+        todo.clear()
+    found = tuple(w for w in words if got.get(w, (0, ""))[1] == w)
+    failed = any(got.get(w, (0, ""))[0] not in ANSWERED for w in words)
+    return Levels(bool(found or default), found, default, probed=True, failed=failed)
+
+
+def _patient(service: Service, key: str, effort: str) -> tuple[int, str]:
+    """`_ask`, again after a pause while the service is busy: a rate limit is no refusal of the level."""
+    for pause in BUSY_PAUSES:
+        status, said = _ask(service, key, effort)
+        if status not in BUSY:
+            return status, said
+        time.sleep(pause)
+    return _ask(service, key, effort)
+
+
+def effort_words(effort: str, reported: str = "") -> str:
+    """A requested effort level as the customer sees it, with the level the service reported when it used another;
+    none requested: the service's default, with its level when the service reported one."""
+    if not effort:
+        return t("custom.effort.is_default_now", now=reported) if reported else t("custom.effort.is_default")
+    return t("custom.effort.used", effort=effort, used=reported) if reported not in ("", effort) else effort
 
 
 _trying: tuple[Service, str] | None = None  # the service and key being set up, before anything is saved (`trying`)
@@ -98,7 +325,14 @@ def saved() -> Service:
     """The service in the settings; an unfinished one isn't `ready`."""
     url, fmt, model = (config.value(f"custom_{k}") for k in ("url", "format", "model"))
     s = Service(url, fmt, model)
-    return replace(s, key=bool(s.host) and config.value(KEY_HOST) == s.host, images=config.value(IMAGES) != "no")
+    asked, _, said = config.value(REPORTED).partition("=")
+    return replace(s, key=bool(s.host) and config.value(KEY_HOST) == s.host, images=config.value(IMAGES) != "no",
+                   reported=said if asked == saved_effort() else "")  # a level reset since: said of another one
+
+
+def saved_effort() -> str:
+    """The effort level saved with the service ("": none, the default)."""
+    return config.value(EFFORT)
 
 
 def current() -> Service:
@@ -119,7 +353,8 @@ def of_run(run: dict[str, object]) -> Service:
     entered for its host since (a run that started without one) is its key too."""
     c = run.get("custom") if isinstance(run.get("custom"), dict) else {}
     s = Service(str(c.get("url") or ""), str(c.get("format") or ""), str(run.get("model") or ""),  # type: ignore[union-attr]
-                c.get("key") is True, c.get("images") is not False)  # type: ignore[union-attr]
+                c.get("key") is True, c.get("images") is not False,  # type: ignore[union-attr]
+                str(c.get("reported") or ""))  # type: ignore[union-attr]
     return replace(s, key=s.key or bool(s.host) and config.value(KEY_HOST) == s.host)
 
 
@@ -134,10 +369,11 @@ def trying(service: Service, key: str) -> Iterator[None]:
         _trying = None
 
 
-def save(service: Service, key: str | None) -> None:
-    """Saves a tested service: the key first (None keeps the stored one, "" deletes it), stored with its host, then
-    the settings in one write. A kill or a refused store write in between leaves the old settings: with their own key
-    still, or with one whose stored host refuses the read (asked again), never a key sent to another host."""
+def save(service: Service, key: str | None, effort: str = "") -> None:
+    """Saves a tested service and the effort level it was tested with ("": none): the key first (None keeps the
+    stored one, "" deletes it), stored with its host, then the settings in one write. A kill or a refused store write
+    in between leaves the old settings: with their own key still, or with one whose stored host refuses the read
+    (asked again), never a key sent to another host."""
     from harmonify.system import secret_store
 
     if key:
@@ -148,6 +384,14 @@ def save(service: Service, key: str | None) -> None:
     def change(data: dict[str, object]) -> None:
         data.update(custom_url=service.url, custom_format=service.format, custom_model=service.model)
         data[IMAGES] = "yes" if service.images else "no"
+        if effort:
+            data[EFFORT] = effort
+        else:
+            data.pop(EFFORT, None)
+        if service.reported:
+            data[REPORTED] = f"{effort}={service.reported}"
+        else:
+            data.pop(REPORTED, None)
         if service.key:
             data[KEY_HOST] = service.host
         else:
@@ -238,16 +482,30 @@ class _Account:
     def api_url(self, login: str) -> str:
         return self.service.url
 
-    def try_out(self) -> Tried:
-        """One small session of the real tool against the service, with no project data (ConfigError: the tool or
-        its sandbox refused before anything was sent)."""
+    def newer_effort(self, effort: str) -> str | None:
+        return None  # the service's levels aren't the tool's: a higher one is the customer's choice
+
+    def _refuses(self, effort: str) -> bool:
+        """Whether the service refuses `effort` itself: a tiny request at it is refused, one without a level answered.
+        Never read from the error's words, which each service and tool writes its own way."""
+        key = key_of(self.service)
+        return (_patient(self.service, key, effort)[0] in (400, 422)
+                and _patient(self.service, key, "")[0] == 200)
+
+    def try_out(self, effort: str = "") -> Tried:
+        """One small session of the real tool against the service at `effort` ("": none sent), with no project data
+        (ConfigError: the tool or its sandbox refused before anything was sent)."""
         from harmonify import masking
 
-        events, viewed, said = self._test()  # type: ignore[attr-defined]
-        said = masking.active().text(" ".join(said.split()))[:300]
+        events, viewed, said = self._test(effort)  # type: ignore[attr-defined]
+        said = masking.active().text(" ".join(said.split()))
         account = next((e.kind for e in events if isinstance(e, AccountError)), "")
         end = next((e for e in reversed(events) if isinstance(e, Ended)), None)
         host, model = self.service.host, self.service.model
+        if effort and (end is None or not end.ok) and self._refuses(effort):
+            return Tried(t("ai.custom.test.effort", host=host, model=model, effort=effort, said=said[:300]),
+                         rejected=True)
+        said = said[:300]
         if account in ("logged-out", "key-refused"):
             return Tried(t("ai.custom.test.key", host=host))
         if account == "model-unavailable":
@@ -316,7 +574,7 @@ class CustomCodex(_Account, codex.Codex):
         return codex._c("model_provider", PROVIDER) + codex._c(f"model_providers.{PROVIDER}", table)
 
     def effort_args(self, effort: str) -> list[str]:
-        return []  # Codex's effort words are OpenAI's: another service may refuse them
+        return super().effort_args(effort) if effort else []  # none chosen: the service's own default
 
     def events(self, line: str) -> list[Event]:
         out = super().events(line)
@@ -327,13 +585,13 @@ class CustomCodex(_Account, codex.Codex):
                 return [*out[:i], AccountError(kind, e.text), *out[i:]]  # type: ignore[arg-type]
         return out
 
-    def _test(self) -> tuple[list[Event], bool, str]:
+    def _test(self, effort: str) -> tuple[list[Event], bool, str]:
         """A read-only session in harmonify's own check folder, in the sandbox a feature-list pass runs in, with no
         command tool: the model can only view the picture."""
         folder = codex.check_dir()
         shutil.copyfile(CHECK, folder / "check.png")
         self.prepare_round(None, "inventory")  # type: ignore[arg-type]
-        lim, head = self._exec(None, self.service.model, "", "inventory")  # type: ignore[arg-type]
+        lim, head = self._exec(None, self.service.model, effort, "inventory")  # type: ignore[arg-type]
         listed = codex.features_list(self.program(), self.tool_env(codex.empty_home()))  # type: ignore[arg-type]
         off = [a for n in ("shell_tool", "unified_exec") if n in listed and n not in lim.off for a in ("--disable", n)]
         argv = [*head, *off, *codex._c("web_search", "disabled"), *codex._c(f"mcp_servers.{codex.MCP}.enabled", False),
@@ -377,15 +635,18 @@ class CustomClaude(_Account, claude_code.ClaudeCode):
                 "CLAUDE_CODE_SUBAGENT_MODEL": model,
                 **{f"ANTHROPIC_DEFAULT_{tier}_MODEL": model for tier in ("HAIKU", "SONNET", "OPUS")}}
 
+    def effort_env(self, effort: str) -> dict[str, str]:
+        return {} if effort else NO_EFFORT  # none chosen: the service's own default
+
     def command(self, m: Migration, model: str, effort: str, kind: Kind = "migrate", note: str = "",
                 unit: str = "", prompt: str = "") -> list[str]:
-        return _no_effort(super().command(m, model, effort, kind, note, unit, prompt))
+        return _no_effort(super().command(m, model, effort, kind, note, unit, prompt), effort)
 
     def inventory_command(self, m: Migration, model: str, effort: str, prompt: str, goal: str = "INVENTORY-GOAL.md",
                           answers: str = "answer.json", unit: str = "") -> list[str]:
-        return _no_effort(super().inventory_command(m, model, effort, prompt, goal, answers, unit))
+        return _no_effort(super().inventory_command(m, model, effort, prompt, goal, answers, unit), effort)
 
-    def _test(self) -> tuple[list[Event], bool, str]:
+    def _test(self, effort: str) -> tuple[list[Event], bool, str]:
         """A session whose only tool is Read, allowed in the test's own folder alone: no command can run."""
         import json
 
@@ -395,10 +656,11 @@ class CustomClaude(_Account, claude_code.ClaudeCode):
                                                         "deny": []}}), encoding="utf-8")
         argv = [str(self.program() or "claude"), "-p", PROMPT, "--model", self.service.model, "--output-format",
                 "stream-json", "--verbose", "--disable-slash-commands", "--setting-sources", "", "--settings",
-                str(settings), "--strict-mcp-config", "--permission-mode", "dontAsk", "--tools", "Read"]
+                str(settings), "--strict-mcp-config", "--permission-mode", "dontAsk", "--tools", "Read",
+                *(["--effort", effort] if effort else [])]
         # one retry: Claude Code 2.1.319 retried a refused key (401) past the test's whole time, so a wrong key
         # read as "no answer"; capped, it ends at once with the service's refusal
-        out, err = _session(argv, self.env(None) | {"CLAUDE_CODE_MAX_RETRIES": "1"}, folder)
+        out, err = _session(argv, self.env(None) | {"CLAUDE_CODE_MAX_RETRIES": "1"} | self.effort_env(effort), folder)
         events = [e for line in out.splitlines() for e in self.events(line)]
         for e in events:  # what Claude Code kept for the session in harmonify's own folder for it
             if isinstance(e, Started) and claude_code.UUID.fullmatch(e.session_id):
@@ -410,8 +672,11 @@ class CustomClaude(_Account, claude_code.ClaudeCode):
         return events, viewed, next((e.text for e in reversed(events) if isinstance(e, Ended) and not e.ok), err)
 
 
-def _no_effort(argv: list[str]) -> list[str]:
-    """Without `--effort <word>`: Claude Code's effort words are Anthropic's, left to the tool's own default."""
+def _no_effort(argv: list[str], effort: str) -> list[str]:
+    """Without `--effort <word>` when no level was chosen for the service (`NO_EFFORT` then keeps Claude Code from
+    sending its own)."""
+    if effort:
+        return argv
     i = argv.index("--effort")
     return argv[:i] + argv[i + 2:]
 

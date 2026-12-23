@@ -416,7 +416,7 @@ def _signing() -> list[Line]:
 
 
 def _ai(ai: str | None = None, starting: bool = False) -> list[Line]:
-    """The AI tool of `ai` (the `ai` setting's by default): installed, not older than tested (newer is !), and the
+    """The AI tool of `ai` (the `ai` setting's by default): installed, not older than harmonify runs, and the
     login a round would use, worked out live: its kind, never a key's value."""
     b = ai_backend.get(ai or config.get("ai")[0])
     if (program := b.program()) is not None and host.intel_only(program):  # macOS: no Rosetta
@@ -426,54 +426,46 @@ def _ai(ai: str | None = None, starting: bool = False) -> list[Line]:
         fix = t("ai.missing.fix", tool=b.tool) if b.name == config.get("ai")[0] else \
             t("ai.missing.install", install=b.installer()[-1])
         return _fail(t("ai.missing", tool=b.tool), fix)
-    oldest, newest = b.tested
-    if ai_backend.numbers(version) < ai_backend.numbers(oldest):
-        return _fail(t("ai.old", tool=b.tool, version=version, oldest=oldest),
+    if ai_backend.numbers(version) < ai_backend.numbers(b.oldest):
+        return _fail(t("ai.old", tool=b.tool, version=version, oldest=b.oldest),
                      t("ai.old.fix", command=b.update_command()))
-    newer = [Line("warn", t("ai.new", tool=b.tool, version=version, newest=newest))] \
-        if ai_backend.numbers(version) > ai_backend.numbers(newest) else []
     try:
         state = b.live(fresh=True)
     except config.ConfigError as e:  # a provider variable, a login in its settings, or a status it can't tell
-        return _fail(_text(e), "") + newer
+        return _fail(_text(e), "")
     if not state.ok and b.name == "custom":  # no address, model or passed test yet
-        return _fail(t("ai.custom.unset"), t("ai.custom.unset.fix")) + newer
+        return _fail(t("ai.custom.unset"), t("ai.custom.unset.fix"))
     if not state.ok:
-        return _fail(t("ai.logged_out", tool=b.tool), t("ai.logged_out.fix", command=b.customer_login_text())) + newer
-    if b.driver == "codex":  # its company settings and doctor read next: a login is no use without them
-        newer += _codex(b, version)
-        if any(line.mark == "fail" for line in newer):
-            return newer
+        return _fail(t("ai.logged_out", tool=b.tool), t("ai.logged_out.fix", command=b.customer_login_text()))
+    # its company settings and doctor read next: a login is no use without them
+    checked = _codex(b) if b.driver == "codex" else []
+    if any(line.mark == "fail" for line in checked):
+        return checked
     if b.name == "custom":  # the customer's own AI service: what it is, its key by presence, and what wasn't tested
         s = b.service  # type: ignore[attr-defined]
         return [*_ok(t("ai.ok.custom", tool=b.tool, version=version, how=b.how_words(state.how))),
                 *_ok(t("ai.custom.key.saved" if s.key else "ai.custom.key.none", host=s.host)),
-                Line("warn", t("ai.custom.no_images" if not s.images else "ai.custom.untested", model=s.model)), *newer]
+                Line("warn", t("ai.custom.no_images" if not s.images else "ai.custom.untested", model=s.model)), *checked]
     lines = _ok(t("ai.ok", tool=b.tool, version=version, how=b.how_words(state.how, state.source, state.plan)))
     if state.both:  # which of the two the runs use, and how to change it
         choice, other = ("api_key", "subscription") if state.how in ai_backend.KEY_KINDS else ("subscription", "api_key")
         lines += _ok(t("ai.login_both", tool=b.tool, name=b.login_var("api_key_env"),
                        choice=t(f"config.value.{choice}"), key=f"{b.name}_login", other=other))
-    lines += newer
+    lines += checked
     if state.plan in ("team", "enterprise") and state.org:  # its server-managed settings can't be seen
         lines.append(Line("warn", t("ai.org", org=state.org)))
     return lines
 
 
-def _codex(b: ai_backend.Backend, version: str) -> list[Line]:
+def _codex(b: ai_backend.Backend) -> list[Line]:
     """GPT's own checks: the company layers' refusals (✗; a setting that loosens harmonify's limits is !, shown at a
-    migration's start too), then the new features harmonify hasn't reviewed, which its rounds leave on (!)."""
-    from harmonify.ai import codex
-
+    migration's start too)."""
     try:
         lim = b.checks(None)  # type: ignore[attr-defined]
-        program = b.program()
-        new = codex.new_features(codex.features_list(program, b.tool_env(codex.empty_home()))) if program else []  # type: ignore[attr-defined]
     except config.ConfigError as e:
         return _fail(_text(e), "")
     lines = [Line("warn", t("ai.codex_loosened", what="; ".join(lim.loosened)), start=True)] if lim.loosened else []
-    return [Line("ok", t("ai.codex_sandbox_ready")), *lines,
-            *([Line("warn", t("ai.codex_new_features", version=version, names=", ".join(new)))] if new else [])]
+    return [Line("ok", t("ai.codex_sandbox_ready")), *lines]
 
 
 def _ai_managed() -> list[Line]:

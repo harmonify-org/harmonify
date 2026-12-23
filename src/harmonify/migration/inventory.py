@@ -694,7 +694,7 @@ class Inventory:
             url = ""
         unit = f"inventory{next(self._units)}"
         cmd = self.backend.inventory_command(m, self.model, self.effort, prompt, goal=goal, answers=answers, unit=unit)
-        env = self.backend.env(m, "inventory")
+        env = self.backend.env(m, "inventory") | self.backend.effort_env(self.effort)
         files.remove_tree(m.inventory, ".harmonify/tmp")
         files.make_beneath(m.inventory, ".harmonify/tmp")
         self.backend.check_commands(m, "inventory", env)

@@ -224,8 +224,10 @@ class Row:
     lines: list[str]
     action: str | None = None  # several actions: one per line
     ai: int = 0  # the first `ai` lines are the AI's own words: shown as plain text, its marks taken away
-    # a to-do list, no lines: (what, how many, why, the features that wait for it: each one's name and own why)
-    parts: list[tuple[str, str, str, list[tuple[str, str]]]] = field(default_factory=list)
+    # a to-do list, no lines: (what, how many, why, the features that wait for it: each one's name and own why,
+    # Huawei's guides for it: each one's label and URL)
+    parts: list[tuple[str, str, str, list[tuple[str, str]], list[tuple[str, str]]]] = field(default_factory=list)
+    guides: list[list[tuple[str, str]]] = field(default_factory=list)  # one per AI line: Huawei's guides it asks for
     count: str = ""  # beside the label of such a list: its total
     folded: bool = False  # Needs your setup shows it closed: a long list with nothing to decide
 
@@ -1985,6 +1987,19 @@ def _serial_clause(s: object) -> str:
     return tr(", serial ending {end}").format(end=_serial_end(s)) if isinstance(s, str) and s else ""
 
 
+def _effort_said(start: dict[str, object]) -> str:
+    """A run's effort level; on the customer's own AI service also the level the service reported at setup, when it
+    used another or none was asked for."""
+    effort = str(start.get("effort") or "")
+    if start.get("ai") != "custom":
+        return effort
+    service = start.get("custom") if isinstance(start.get("custom"), dict) else {}
+    said = str(service.get("reported") or "")  # type: ignore[union-attr]
+    if not effort:
+        return tr("default ({now})").format(now=said) if said else tr("default")
+    return tr("{effort} (the service used {used})").format(effort=effort, used=said) if said not in ("", effort) else effort
+
+
 def run_info(m: Migration) -> RunInfo:
     effort, versions, phones, max_rounds = [], [], [], None
     on_ios, on_iphone = ios(m), iphone(m)
@@ -1996,7 +2011,7 @@ def run_info(m: Migration) -> RunInfo:
             _add(phones, tr("Your iPhone, ID ending {end}").format(end=_serial_end(r.get("device"))))
             continue
         if r.get("type") == "run-start":
-            _add(effort, r.get("effort"))
+            _add(effort, _effort_said(r))
             _add(versions, r.get("harmonify"))
         elif not (r.get("type") == "resume" and "hm_serial" in r):  # a resume naming them: a pause switched a device
             continue
@@ -2174,11 +2189,70 @@ def _secrets_row(m: Migration) -> Row | None:
 WAITING_COUNT = ("{} features", "1 feature")
 WAITING = {  # the blocked features that wait for someone (needs_you.WAITING): the row's label and what to do
     "agc": ("Set up in AppGallery Connect",
-            "Switch each one on for your app in AppGallery Connect. Some need an application that Huawei reviews "
-            "first. Then run `harmonify chat {name}`, have it work on everything still open, and say yes when it asks "
-            "whether they are set up."),
+            "Do what each one asks in AppGallery Connect, following Huawei's guide where one is linked under it. "
+            "Some need an application that Huawei reviews first. Then run `harmonify chat {name}`, have it work on "
+            "everything still open, and say yes when it asks whether they are set up."),
     "account": ("A login, key or ID from you", None),
     "backend": ("Needs the original app's developer", "Each one needs a server only they have or can change.")}
+GUIDE = "https://developer.huawei.com/consumer/{lang}/doc/harmonyos-guides/{page}"
+# Huawei's guide for each kit or capability that a third-party app must turn on or apply for in AppGallery Connect,
+# found by its name or its "not enabled" error code (each kit's error-code page). 9568289: an install refused a
+# permission its profile lacks (bm-tool). Weather Service Kit is left out: it is open to system apps only. ASCII: a
+# reason in Chinese puts no space around a code, and \b counts Chinese characters as word characters.
+GUIDES = tuple((re.compile(marker, re.ASCII), guides) for marker, guides in (
+    (r"\b1002600004\b|(?i:\bMap Kit\b)", (("Turn on Map Kit", "map-config-agc"),)),
+    (r"(?i:\bIAP Kit\b)", (("Turn on IAP Kit", "iap-enable-in-app-purchases"),)),
+    (r"(?i:\bembedded checkout\b)", (("Apply for the embedded checkout", "iap-apply-for-open-capabilities"),)),
+    (r"\b1000900012\b|(?i:\bPush Kit\b)", (("Turn on Push Kit", "push-config-setting"),)),
+    (r"(?i:\bscenario-(?:specific|based) messages?\b|\bin-app call messages?\b)",
+     (("Apply for scenario-specific Push Kit messages", "push-apply-right"),)),
+    (r"(?i:\bCall Service Kit\b|\bVoIP\b)", (("Set up Call Service Kit", "call-preparations"),)),
+    (r"\b1003500005\b|(?i:\bLive View\b)", (("Apply for Live View Kit", "liveview-rights"),)),
+    (r"\b(?:1001600003|1008100004|1002500003|1010060003)\b|(?i:\bAccount Kit\b)",
+     (("Set up Account Kit", "account-client-id"),)),
+    (r"\b(?:1001502014|1008100005)\b|(?i:\bAccount Kit\b)",
+     (("Apply for Account Kit scopes", "account-config-permissions"),)),
+    (r"\b1002000017\b|(?i:\bGame Service Kit\b)", (("Set up Game Service Kit", "gameservice-gameplayer-huawei"),)),
+    (r"(?i:\bHealth Service Kit\b)", (("Apply for Health Service Kit", "health-apply"),)),
+    (r"(?i:\bPayment Kit\b)", (("Turn on Payment Kit", "payment-config-agc"),)),
+    (r"\b1020100000\b", (("Apply for identity verification", "payment-real-name-preparations"),)),
+    (r"\b(?:1010800004|1012500004|1019100001)\b|(?i:\bDevice Security Kit\b|\bDeviceVerify\b|\bSafety ?Detect\b|\bDigital Shield\b)",
+     (("Turn on Device Security Kit", "devicesecurity-deviceverify-activateservice"),)),
+    (r"(?i:\bApp Linking\b)", (("Turn on App Linking", "applinking-enable-applinking"),)),
+    # Cloud Foundation Kit by the service it names: the kit's name alone would link all three
+    (r"(?i:\bCloud Functions?\b)", (("Turn on Cloud Functions", "cloudfoundation-enable-function"),)),
+    (r"(?i:\bCloud ?DB\b)", (("Turn on Cloud DB", "cloudfoundation-enable-database"),)),
+    (r"(?i:\bCloud Storage\b)", (("Turn on Cloud Storage", "cloudfoundation-enable-storage"),)),
+    (r"\b1008500004\b|(?i:\bWear Engine\b)", (("Apply for Wear Engine Kit", "wearengine_apply"),)),
+    (r"\b1028300004\b|(?i:\bAOD Navigation\b)", (("Apply for AOD Navigation Kit", "aodnavigation-preparations"),)),
+    (r"\b1000101101\b|(?i:\bIntents Kit\b)", (("Apply for Intents Kit", "intents-access-flow"),)),
+    (r"(?i:\block[- ]screen (?:widget|form|card)s?\b)",
+     (("Apply for lock screen widgets", "arkts-ui-lockscreen-form-development"),)),
+    (r"(?i:\btransparent (?:widget|form|card)s?\b)",
+     (("Apply for transparent widgets", "arkts-ui-transparent-backplate-form-development"),)),
+    (r"(?i:\bstandby(?: screen)? (?:widget|form|card)s?\b)",
+     (("Apply for standby screen widgets", "arkui-ui-standby-form-development"),)),
+    (r"(?i:\bagent-powered reminders?\b|\breminderAgentManager\b)",
+     (("Apply for agent-powered reminders", "agent-powered-reminder"),)),
+    (r"(?i:\bpriority notifications?\b)",
+     (("Apply for priority notifications", "priority-notification-permission-guidelines"),)),
+    (r"(?i:\bSmart ?Fill\b)", (("Apply for SmartFill", "scenario-fusion-introduction-to-smart-fill"),)),
+    (r"(?i:\bgame launch acceleration\b|\bsecond-level game launch\b)",
+     (("Apply for game launch acceleration", "graphics-accelerate-launch-prepare"),)),
+    (r"\b1016600001\b|(?i:\basset download\b)", (("Apply for asset download", "graphics-accelerate-assetdownload-release"),)),
+    # requested by email, for a released app only
+    (r"\b1006800010\b|(?i:\b(?:alternat(?:e|ive)|dynamic)[- ](?:launcher |app )?icons?\b|\bicon[- ]management\b)",
+     (("Apply for dynamic app icons", "appgallery-appinfo-manage"),)),
+    (r"\b9568289\b|\b(?:READ|WRITE)_[A-Z_]+\b|ohos\.permission\.",
+     (("Check which use cases qualify", "restricted-permissions"),
+      ("Request the permission", "declare-permissions-in-acl")))))
+
+
+def _guides(texts: list[str]) -> list[tuple[str, str]]:
+    """The guides `texts` ask for, each once, in GUIDES' order: (label, URL), both in the page's language."""
+    lang = "cn" if LANG.get() == "zh" else "en"
+    return [(tr(label), GUIDE.format(lang=lang, page=page))
+            for marker, guides in GUIDES if any(marker.search(text) for text in texts) for label, page in guides]
 
 
 def _waiting_rows(m: Migration) -> list[Row]:
@@ -2190,7 +2264,9 @@ def _waiting_rows(m: Migration) -> list[Row]:
         # masked before its case changes: the page's mask matches a secret exactly
         items = [(ai_text(name or why), str(n),
                   (lambda w: w[:1].upper() + w[1:])(masking.active().text(ai_text(why))) if name else "",
-                  [(ai_text(feature), ai_text(own) if name and own != why else "") for feature, own in waits])
+                  [(ai_text(feature), ai_text(own) if name and own != why else "") for feature, own in waits],
+                  # read before ai_text: a translation can drop the code or the kit's name
+                  _guides([name, *(own for _, own in waits)]) if category == "agc" else [])
                  for name, n, why, waits in parts]
         rows.append(Row(tr(label), [], tr(action).format(name=m.name) if action else None, parts=items,
                         count=_form(WAITING_COUNT, sum(n for _, n, *_ in parts))))
@@ -2208,7 +2284,7 @@ def _needs_you_rows(m: Migration) -> list[Row]:
                         [*(customer_paths(ai_text(i), project) for i in items),
                          *([tr("and {n} more (see `harmonify-data/work/JOURNAL.md`)").format(n=more)] if more else [])],
                         tr('Search the project for "harmonify: needs you" to find each place in the code.'),
-                        ai=len(items), count=str(len(items) + more)))
+                        ai=len(items), guides=[_guides([i]) for i in items], count=str(len(items) + more)))
     answers = _record(m).get("answers")
     given = isinstance(answers, dict) and answers.get("test_account") == "given"
     if not given and (n := needs_you.login_gated(m)):

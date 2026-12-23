@@ -461,6 +461,7 @@ harmonify config reset <key>        # 恢复默认值
 | `custom_url` | 不带值，会逐一询问 | 服务为所选格式提供的地址。 |
 | `custom_format` | 不带值，会逐一询问 | 接口类型，决定由 Codex 还是 Claude Code 驱动服务。 |
 | `custom_model` | 不带值，会逐一询问 | 新迁移使用的模型。 |
+| `custom_effort` | 不带值，会逐一询问 | 服务的模型思考的深度，从服务提供的级别中选择。保存前会先测试。 |
 | `custom_key` | 不带值，会逐一询问 | 服务密钥，保存在本机密码存储服务中。 |
 | `source_apps` | `android`、`ios`、`both` | 在此 Mac 上迁移哪些应用，只设置和检查所需工具。仅 Mac。 |
 | `android_device` | `phone`、`emulator` | 迁移时原 Android 应用在哪里运行。 |
@@ -553,13 +554,15 @@ harmonify 无法发现直接写在代码里的秘密信息，它们会随代码�
 harmonify 会询问：
 
 - **接口类型。** OpenAI Responses（由 Codex 驱动）或 Anthropic Messages（由 Claude Code 驱动）。仅提供 Chat Completions 的服务无法使用，请向服务商索取这两种接口之一。
-- **地址**、**模型名称** 和服务需要的**密钥**。密钥保存在本机密码存储服务中，仅交给 AI 工具，AI 自己执行的命令无法看到。
+- **地址**、**模型名称** 和服务需要的**密钥**。密钥保存在本机密码存储服务中，只有 harmonify 和 AI 工具会使用，并且只用于该服务，AI 自己执行的命令无法看到。
 
-随后会征求您向该地址发送代码的同意，并通过 AI 工具测试，不发送项目数据，只使用密钥、一次工具调用和一张测试图片。
+随后会征求您向该地址发送代码的同意，并询问模型应以多大强度思考：服务的默认值，或服务为该模型列出的某个推理强度。
+服务没有列出时，harmonify 会用很小的请求逐一询问，只提供服务报告回来的级别；服务不报告时不发送推理强度，由服务使用其默认值，Codex 和 Claude Code 都是如此。
+接着以该级别通过 AI 工具测试，不发送项目数据，只使用密钥、一次工具调用和一张测试图片。服务拒绝该级别时，可改选其他级别或默认值。
 不能调用工具的模型或拒绝图片的服务无法使用。模型没有读出图片时，只有您接受无法可靠对照原应用检查界面的限制，才可继续使用。
 
 harmonify 尚未测试这些模型，结果可能不如 Claude 或 GPT，报告会说明。费用按您与该服务的约定计算。
-迁移会保留使用的服务；更改地址、模型或密钥请运行 `harmonify config custom_url`。
+迁移会保留使用的服务和推理强度；更改地址、模型或密钥请运行 `harmonify config custom_url`，只更改推理强度请运行 `harmonify config custom_effort`。
 `harmonify config reset custom_key` 会删除保存的密钥。
 
 ## 时间和费用

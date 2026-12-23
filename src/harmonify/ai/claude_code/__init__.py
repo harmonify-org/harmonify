@@ -1,6 +1,6 @@
 """Claude Code as a migration's AI tool (`claude -p`, stream-json), with its native files beside it: settings.json and
 mcp.json (only these: nothing from the user's or the work folder's), errors.py (its own error words) and tested.py
-(the versions harmonify was tested with). The user's own Claude Code login and config folder are used; only the
+(the oldest version harmonify runs). The user's own Claude Code login and config folder are used; only the
 environment becomes the allowed list."""
 
 from __future__ import annotations
@@ -664,19 +664,13 @@ def _run(argv: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[st
 
 
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
-# Claude Code has no command that lists its models: harmonify's default, then the aliases of its model docs
-# (code.claude.com/docs/en/model-config), each taking every effort there. Not opus[1m] or sonnet[1m]:
-# on the Anthropic API both already run with the 1M window, so the suffix changes nothing; not default, best or
-# opusplan (an account default, Fable or Opus, a plan-mode switch)
-MODELS = (Model(backend.DEFAULTS["claude"][0], EFFORTS, recommended=True, note="config.model_note.pinned"),
-          Model("opus", EFFORTS, note="config.model_note.opus"), Model("sonnet", EFFORTS, note="config.model_note.sonnet"),
-          Model("haiku", EFFORTS, note="config.model_note.haiku"), Model("fable", EFFORTS, note="config.model_note.fable"))
 
 
 class ClaudeCode(backend.Backend):
     name, driver, tool, provider = "claude", "claude", "Claude Code", "Anthropic"
-    tested = (tested.OLDEST, tested.NEWEST)
+    oldest = tested.OLDEST
     efforts = EFFORTS
+    aliases = ("opus", "sonnet", "haiku", "fable")
     login_text = "claude auth login"
     log_name = "claude"
     extra_deny: tuple[str, ...] = ()  # tools a migrate round's rules deny beside session_rules' (a custom service's)
@@ -1152,4 +1146,44 @@ class ClaudeCode(backend.Backend):
         return ["bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"]
 
     def models(self) -> tuple[list[Model], str]:
-        return list(MODELS), t("config.models.claude_shipped")
+        """Claude Code's own list, from its reply to `initialize`, which sends no prompt; else the last one kept."""
+        if self.program() is not None and (listed := self._parse_models(self._initialize())):
+            self._keep_models(listed)
+            return self._offered(listed), ""
+        return self._kept_models()
+
+    def model_note(self, name: str) -> str:
+        return "config.model_note.fable" if name.startswith(("fable", "claude-fable-")) else ""
+
+    def _initialize(self) -> str:
+        """What Claude Code answers to the SDK's `initialize` request, "" when it can't. It holds the account's email:
+        never logged. With the inventory's settings: this starts a session, which runs plugins' hooks otherwise."""
+        argv = [str(self.program()), "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+                "--setting-sources", "", "--settings", str(HERE / "inventory-settings.json"), "--strict-mcp-config",
+                "--no-session-persistence"]
+        asked = {"type": "control_request", "request_id": "models", "request": {"subtype": "initialize"}}
+        try:
+            return subprocess.run(argv, env=self.env(None), input=json.dumps(asked) + "\n",
+                                  cwd=config.private_dir(config.config_dir() / "claude-check", own=True),
+                                  capture_output=True, encoding="utf-8", errors="replace", timeout=TIMEOUT).stdout
+        except (config.ConfigError, OSError, subprocess.TimeoutExpired):
+            return ""
+
+    def _parse_models(self, text: str) -> list[Model]:
+        """The current models of an `initialize` reply ({"models": [{value, resolvedModel, supportedEffortLevels}]}), each
+        by its exact version; the saved alias too, so it stays picked. Left out: the account's default, older versions
+        ("overflow") and the [1m] forms (the plain names already run with the 1M window)."""
+        found: dict[str, Model] = {}
+        saved = config.get("claude_model")[0]
+        for line in text.splitlines():
+            reply = _json_or_none(line)
+            for key in ("response", "response", "models"):
+                reply = reply.get(key) if isinstance(reply, dict) else None
+            for e in reply if isinstance(reply, list) else []:
+                if not isinstance(e, dict) or e.get("overflow") is True:
+                    continue
+                exact, value = str(e.get("resolvedModel") or "").partition("[")[0], e.get("value")
+                for name in (exact, value if value == saved else None):
+                    if model := self._listed_model(name, e.get("supportedEffortLevels") or self.efforts):
+                        found.setdefault(model.name, model)
+        return list(found.values())

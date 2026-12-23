@@ -737,11 +737,11 @@ def env_opener(*handlers: urllib.request.BaseHandler) -> urllib.request.OpenerDi
     return opener(os.environ.get("HTTPS_PROXY") or None, _split(os.environ.get("NO_PROXY", "")), *handlers)
 
 
-def urlopen(url: str | urllib.request.Request, timeout: float = 30) -> Any:
+def urlopen(url: str | urllib.request.Request, timeout: float = 30, *handlers: urllib.request.BaseHandler) -> Any:
     """harmonify's own HTTPS (and HTTP): direct or through the proxy by the bypass list, verified by the OS plus the
     company file."""
     p = proxy()
-    o = opener(p.url(login=True), p.bypass) if isinstance(p, Proxy) else opener(None, ())
+    o = opener(p.url(login=True), p.bypass, *handlers) if isinstance(p, Proxy) else opener(None, (), *handlers)
     return o.open(url, timeout=timeout)
 
 

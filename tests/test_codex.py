@@ -191,7 +191,7 @@ def test_a_round_whose_every_tool_call_failed_with_a_codex_error_ends_the_run(mo
 
     failed = {"type": "item.completed", "item": {**cmd, "status": "failed", "exit_code": None}}
     said = failure(transport, {"type": "item.started", "item": cmd}, failed, host_off)
-    assert "code-mode host is disabled" in said and codex.tested.NEWEST in said and "WebSockets" not in said
+    assert "code-mode host is disabled" in said and "WebSockets" not in said
     worked = {"type": "item.completed", "item": {**cmd, "id": "i3", "status": "completed", "exit_code": 0}}
     assert failure(transport, failed, worked) == "" and failure(transport) == ""
     build_failed = {"type": "item.completed", "item": {**cmd, "status": "failed", "exit_code": 1}}
@@ -273,7 +273,7 @@ def test_the_round_argv(tmp_path, standin, monkeypatch, caplog):
         assert "--ephemeral" not in argv  # Codex writes its rollout file: the session's token counts
         assert "service_tier" not in text  # Codex's fast tier only when gpt_fast is on (off by default)
     listed = {"shiny_new": ("beta", True), "hooks": ("stable", True), "shell_tool": ("stable", True)}
-    assert codex.new_features(listed) == ["shiny_new"]  # doctor names it for review; it stays on
+    assert codex.new_features(listed) == ["shiny_new"]  # not classified yet; it stays on
     table = tomllib.loads("v = " + next(a for a in fix if a.startswith("shell_environment_policy.set=")).partition(
         "=")[2])["v"]
     temp = ("TEMP", "TMP") if os.name == "nt" else ("TMPDIR",)  # Windows' temp variables
@@ -529,7 +529,7 @@ def test_a_loosening_codex_setting_is_warned_at_doctor_and_the_start(tmp_path, s
     managed.parent.mkdir(parents=True, exist_ok=True)
     managed.write_text("[features]\nhooks = true\n", encoding="utf-8")
     doctor(standin, features="shell_tool, hooks")
-    lines = checks._codex(codex.Codex(), "0.164.0")
+    lines = checks._codex(codex.Codex())
     what = f"{managed}: features.hooks = true"
     warning = checks.Line("warn", t("ai.codex_loosened", what=what), start=True)
     assert warning in lines and not [line for line in lines if line.mark == "fail"]

@@ -1,5 +1,5 @@
 """Codex as a migration's AI tool (`codex exec --json`, GPT through the customer's own Codex and sign-in), with
-its native files beside it: errors.py (its own error words), tested.py (the versions harmonify was tested with) and
+its native files beside it: errors.py (its own error words), tested.py (the versions harmonify runs) and
 server.py (a round that stays open to the customer's messages).
 harmonify never writes Codex's settings files: each round carries harmonify's add-ons as arguments (`Limits`) and
 nothing of the customer's or the project's. Each round uses Codex's standard native workspace sandbox,
@@ -7,7 +7,6 @@ round-local writes and command networking disabled. A failed containment check s
 
 from __future__ import annotations
 
-import contextlib
 import functools
 import json
 import os
@@ -16,7 +15,7 @@ import subprocess
 import sys
 import tomllib
 from collections.abc import Iterable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -61,7 +60,7 @@ DENY = frozenset({
     "image_generation", "enable_mcp_apps", "bedrock_setup_wizard", "daemon_auto_start", "cli_daybreak",
     "in_app_browser", "in_app_chat", "in_app_dictation", "in_app_local_automation", "in_app_updates", "in_app_voice",
 })
-# the on-by-default features of the tested version left as Codex sets them; doctor names on ones in neither list.
+# the on-by-default features left as Codex sets them; new_features names on ones in neither list.
 # secret_auth_storage is on by default on Windows only: how Codex keeps the customer's own login, never changed
 ALLOWED = frozenset({  # 0.164.0
     "api_key_cyber_access_programs", "api_key_model_discovery", "code_mode_host", "code_mode_interrupt",
@@ -397,7 +396,7 @@ def features_list(program: Path, env: dict[str, str]) -> dict[str, tuple[str, bo
 
 
 def new_features(listed: dict[str, tuple[str, bool]]) -> list[str]:
-    """Features this Codex turns on that harmonify hasn't classified yet (left on; doctor names them for review)."""
+    """Features this Codex turns on that harmonify hasn't classified yet (left on)."""
     return sorted(n for n, (stage, on) in listed.items() if on and n not in DENY | ALLOWED and stage != "removed")
 
 
@@ -682,56 +681,7 @@ def _slow(command: str, seconds: int = TIMEOUT) -> config.ConfigError:
 
 def _cant(what: str) -> config.ConfigError:
     """Codex reports something harmonify doesn't recognise: "can't check", never a pass."""
-    return config.ConfigError.keyed("ai.codex_unrecognized", names=what, tested=tested.NEWEST)
-
-
-MODELS_FILE = "gpt-models.json"  # in the settings folder: Codex's last fresh model list and its date
-
-
-def parse_models(text: str, efforts: tuple[str, ...], saved: bool = False) -> list[Model]:
-    """`codex debug models`' JSON ({"models": [{slug, visibility, priority, supported_reasoning_levels: [{effort}]}]})
-    as the models it lists (visibility "list"), by Codex's priority: the first is its default. Only the efforts harmonify
-    passes count; an entry it can't read is left out, and a shape it doesn't know gives []. `saved`: MODELS_FILE's
-    form ({"models": [{name, efforts, recommended}]})."""
-    try:
-        data = json.loads(text)
-    except (ValueError, RecursionError):
-        return []
-    entries = data.get("models") if isinstance(data, dict) else None
-    found: list[tuple[int, Model]] = []
-    for e in entries if isinstance(entries, list) else []:
-        if not isinstance(e, dict):
-            continue
-        if saved:
-            name, said, rank = e.get("name"), e.get("efforts"), 0 if e.get("recommended") is True else 1
-        else:
-            levels = e.get("supported_reasoning_levels")
-            name, rank = e.get("slug"), e.get("priority") if type(e.get("priority")) is int else 1 << 30
-            said = [x.get("effort") for x in levels if isinstance(x, dict)] if isinstance(levels, list) else []
-            if e.get("visibility") != "list":
-                continue
-        own = tuple(x for x in efforts if isinstance(said, list) and x in said)
-        if isinstance(name, str) and config.MODEL.fullmatch(name) and own:
-            found.append((rank, Model(name, own)))  # type: ignore[arg-type]
-    found.sort(key=lambda f: f[0])  # stable: Codex's own order among equal priorities
-    return [replace(m, recommended=i == 0) for i, (_, m) in enumerate(found)]
-
-
-def _keep_models(models: list[Model]) -> None:
-    """MODELS_FILE: the fresh list with today's date, for when Codex can't give one (best effort)."""
-    import datetime
-
-    listed = [{"name": m.name, "efforts": list(m.efforts), "recommended": m.recommended} for m in models]
-
-    def keep() -> None:
-        config.update_file(MODELS_FILE, lambda data: data.update(date=datetime.date.today().isoformat(), models=listed))
-
-    with contextlib.suppress(config.ConfigError, OSError):
-        try:
-            keep()
-        except config.ConfigError:  # a file that can't be read is only ever this list: written anew
-            (config.config_dir() / MODELS_FILE).unlink()
-            keep()
+    return config.ConfigError.keyed("ai.codex_unrecognized", names=what)
 
 
 def _detail(checks: dict, name: str) -> str | None:
@@ -749,7 +699,7 @@ class Codex(backend.Backend):
     name, driver, tool, provider = "gpt", "codex", "Codex", "OpenAI"
     model_provider = "openai"  # Codex's own id of the service the sessions go to (its `model_provider`)
     web_search = "live"  # a migrate round's web search: the service's own tool
-    tested = (tested.OLDEST, tested.NEWEST)
+    oldest = tested.OLDEST
     efforts = ("low", "medium", "high", "xhigh", "max")
     sandboxed, login_text = True, "codex login"  # Mailbox routing; confinement is verified before each round.
 
@@ -1058,7 +1008,7 @@ class Codex(backend.Backend):
         if not r.errors or not r.ran or any(r.ran):
             return ""
         said = next((e for e in reversed(r.errors) if not TRANSPORT.search(e)), r.errors[-1])
-        return t("ai.codex_tools_failed", said=masking.active().text(said)[:200], tested=tested.NEWEST)
+        return t("ai.codex_tools_failed", said=masking.active().text(said)[:200])
 
     def events(self, line: str) -> list[Event]:
         return self.reader.parse(line)
@@ -1110,25 +1060,36 @@ class Codex(backend.Backend):
 
     def models(self) -> tuple[list[Model], str]:
         """Codex's own list: `codex debug models` (fresh from OpenAI for the signed-in plan), else `--bundled` (the
-        one Codex shipped with, offline), else the last fresh one harmonify kept (MODELS_FILE). Signed out, the first
+        one Codex shipped with, offline), else the last fresh one harmonify kept (models_file). Signed out, the first
         quietly gives the bundled list: only a list that differs from it counts as fresh. No session starts."""
         if (program := self.program()) is not None:
-            live, bundled = ([] if r is None or r.returncode else parse_models(r.stdout, self.efforts)
+            live, bundled = ([] if r is None or r.returncode else self._parse_models(r.stdout)
                              for r in (self._debug_models(program, extra) for extra in ((), ("--bundled",))))
             if live and {(m.name, m.efforts) for m in live} != {(m.name, m.efforts) for m in bundled}:
-                _keep_models(live)
-                return live, t("config.models.codex_live")
+                self._keep_models(live)
+                return self._offered(live), ""
             if bundled:
-                return bundled, t("config.models.codex_bundled")
+                return self._offered(bundled), t("config.models.not_fetched", tool=self.tool)
+        return self._kept_models()
+
+    def _parse_models(self, text: str) -> list[Model]:
+        """`codex debug models`' JSON ({"models": [{slug, visibility, priority, supported_reasoning_levels: [{effort}]}]})
+        as the models it lists (visibility "list"), by Codex's priority. An entry it can't read is left out, and a
+        shape it doesn't know gives []."""
         try:
-            kept = config._load(config.config_file().parent / MODELS_FILE)
-        except config.ConfigError:
-            kept = {}
-        found = parse_models(json.dumps(kept), self.efforts, saved=True)
-        day = kept.get("date")
-        if found and isinstance(day, str):
-            return found, t("config.models.codex_saved", date=day)
-        return [], t("config.models.codex_none")
+            data = json.loads(text)
+        except (ValueError, RecursionError):
+            return []
+        entries = data.get("models") if isinstance(data, dict) else None
+        found: list[tuple[int, Model]] = []
+        for e in entries if isinstance(entries, list) else []:
+            if not isinstance(e, dict) or e.get("visibility") != "list":
+                continue
+            levels, rank = e.get("supported_reasoning_levels"), e.get("priority")
+            said = [x.get("effort") for x in levels if isinstance(x, dict)] if isinstance(levels, list) else []
+            if model := self._listed_model(e.get("slug"), said):
+                found.append((rank if type(rank) is int else 1 << 30, model))
+        return [m for _, m in sorted(found, key=lambda f: f[0])]  # stable: Codex's own order among equals
 
     def _debug_models(self, program: Path, extra: tuple[str, ...]) -> subprocess.CompletedProcess[str] | None:
         try:

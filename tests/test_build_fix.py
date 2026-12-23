@@ -147,11 +147,15 @@ class Backend(ClaudeCode):
 
     def command(self, m, model, effort, kind="migrate", unit=""):
         assert kind == "build-fix" and unit.startswith("buildfix")
+        self.effort = effort
         return [sys.executable, str(self.tmp / "agent"), str(self.tmp / "plan"), str(self.tmp / "replied"), str(self.tmp / "scratch")]
 
     def prepare_round(self, m, kind="migrate"):
         self.prepared += 1
         self.kinds.append(kind)
+
+    def effort_env(self, effort):
+        return {"EFFORT": effort}
 
     def env(self, m, kind="migrate"):
         assert kind == "build-fix"
@@ -965,7 +969,8 @@ def test_the_ai_tools_refusals_end_the_run_before_or_during_a_round(step, tmp_pa
     assert _step3(m, r, backend) == ("codex-check", t("box.commands_failed", **said))
     assert not [x for x in records.read(m) if x["type"] == "build-fix-round"]
     _gone(m, r)
-    monkeypatch.setattr(backend, "check_commands", lambda m, kind, env: None)
+    envs = []
+    monkeypatch.setattr(backend, "check_commands", lambda m, kind, env: envs.append(env["EFFORT"]))
 
     monkeypatch.setattr(backend, "round_refusal", lambda: "Codex fell back: disallowed by requirements")
     plan("sleep")
@@ -973,6 +978,7 @@ def test_the_ai_tools_refusals_end_the_run_before_or_during_a_round(step, tmp_pa
     assert _step3(m, r, backend) == ("codex-check", "Codex fell back: disallowed by requirements")
     rounds = [x for x in records.read(m) if x["type"] == "build-fix-round"]
     assert time.monotonic() - t0 < 30 and len(rounds) == 1
+    assert envs == [backend.effort]  # the command's effort
     assert rounds[0]["span_s"] >= rounds[0]["tools_s"] >= 0 and rounds[0]["stream"].startswith("build-")  # output/s
     _gone(m, r)
 
