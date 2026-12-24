@@ -48,6 +48,17 @@ def test_classification(tmp_path):
     assert classify(["error: unknown option '--effort'"], 1, reachable=False)[0] == "network"
     assert classify(["error: unknown option '--effort'"], 1) == (
         "crash", {"text": "error: unknown option '--effort'", "fix": "claude update"})
+    warned = "Claude Code ignored the certificate with SHA-256 fingerprint E7:68 in the NODE_EXTRA_CA_CERTS file"
+    init = json.dumps({"type": "system", "subtype": "init", "session_id": "s", "cwd": "c"})
+    assert classify([warned, init], 1) == ("crash", {"text": "", "fix": ""})  # said before it ran: not why it stopped
+    # Claude Code 2.1.357 gives up on a refused connection: its last retry, its error message, its failed end
+    retried = json.dumps({"type": "system", "subtype": "api_retry", "attempt": 10, "max_retries": 10,
+                          "error_status": None, "error": "unknown"})
+    said = json.dumps({"type": "assistant", "error": "unknown", "message": {"content": [
+        {"type": "text", "text": "API Error: Connection refused"}]}})
+    gave_up = {"type": "result", "is_error": True, "result": "API Error: Connection refused"}
+    assert classify([retried, said, json.dumps(gave_up)], 1, gave_up) == (  # the tool's own retries ran out
+        "crash", {"text": "API Error: Connection refused", "fix": "", "attempts": 10})
     assert classify([OK], "timeout")[0] == "hang"
     assert classify([said, OK], 0, json.loads(OK)) == ("normal", {}) and not called
     assert classify([allowed, OK], 0, json.loads(OK)) == ("normal", {})
@@ -149,7 +160,7 @@ def test_counting(tmp_path, monkeypatch):
     stderr = "echo \"error: unknown option '--effort'\"; exit 1"
     (o, n, slept, recs) = loop("c", ["hang", *[CRASH] * 6, stderr])  # a hang takes none of the crashes' waits
     assert (o, n) == (("crash-loop", "error: unknown option '--effort'"), 8) and sum(slept) == 20 * 60
-    assert [r.get("cause") for r in recs if r["type"] == "pause"] == ["retry"] * 6
+    assert [(r.get("cause"), r.get("params")) for r in recs if r["type"] == "pause"] == [("retry", {"text": ""})] * 6
     (o, n, slept, _) = loop("changed-crash", ["echo 1 > migrated/f.ets; exit 1", QUIET, QUIET])
     assert (o[0], n, slept) == ("no-progress", 3, [])  # a crash that changed something starts the next round at once
     (o, n, slept, _) = loop("hangs", ["hang"] * 3)
@@ -260,12 +271,12 @@ def test_states(tmp_path):
     try:
         v = index.view(entry)
         assert (v.state, v.detail) == ("waiting", "usage-limit")
-        assert "usage limit reached; resets" in "\n".join(migrations.detail(v))
+        assert "Usage limit reached · Resets" in "\n".join(migrations.detail(v))  # a pause saved without the AI's name
         records.append(m, "resume", sync=True, id="p1")
         assert index.view(entry).state == "running"
         records.append(m, "pause", sync=True, id="p2", cause="ai-busy", params={})
         v = index.view(entry)
-        said = "waiting for the AI service (busy or down)"
+        said = "Server is busy, reconnecting"
         assert v.state == "waiting" and said in "\n".join(migrations.detail(v))
         state = State(m, "Cool")
         state.pause = Paused("ai-busy", {}, time.time(), time.time() + 30)

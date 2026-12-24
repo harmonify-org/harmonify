@@ -34,6 +34,7 @@ from harmonify import config, consent, doctor, masking, messages, setup, signing
 from harmonify.android import apk as apk_file
 from harmonify.android import project as android
 from harmonify.android import build, needs, repos, withhold
+from harmonify.android import given as android_given
 from harmonify.ios import build as ios_build
 from harmonify.ios import given as ios_given
 from harmonify.ios import project as ios_project
@@ -41,7 +42,7 @@ from harmonify.android.project import Project, Variant
 from harmonify.cli import clear_offer, issues_screen
 from harmonify.cli import doctor as doctor_cli
 from harmonify.cli import drop_dead_streams
-from harmonify.cli.live import _footer, frame
+from harmonify.cli.live import _footer, frame, turns
 from harmonify.cli import migrations
 from harmonify.cli import signing_flow
 from harmonify.cli import setup as setup_cli
@@ -58,7 +59,7 @@ from harmonify.migration.index import Entry
 from harmonify.migration.layout import Migration
 from harmonify.migration.secrets import Account
 from harmonify.system import disk, files, host, network, notify, power, secret_store
-from harmonify.toolchain import android_sdk, huawei, java, temurin, xcode
+from harmonify.toolchain import android_sdk, bundletool, huawei, java, temurin, xcode
 from harmonify.terminal import blocks, screen
 
 
@@ -411,11 +412,12 @@ def _continue(entry: Entry, fixing: bool | str = False, ai: str | None = None, p
         # fits what the row needs. Work left open by a stop goes straight on
         # under the mask of every secret known without the signing files: what is typed there is checked against it
         record = layout.open(m.folder)[1]
-        if record["format"] < layout.FORMAT:  # type: ignore[operator]
+        if record["format"] < layout.CHAT_FORMAT:  # type: ignore[operator]
             # what is typed on the list an older harmonify can't read (a step it doesn't know): it must refuse the
             # migration instead (layout.newer), so the record says this version's before anything is typed
             with agent_loop.migration_lock(m):
-                record = layout.open(m.folder)[1] | {"format": layout.FORMAT, "harmonify": agent_loop._version()}
+                record = layout.open(m.folder)[1] | {"format": layout.CHAT_FORMAT,
+                                                     "harmonify": agent_loop._version()}
                 layout.write_record(m, record)
         try:
             stored = secrets.get_accounts(str(record.get("id", "")))
@@ -649,6 +651,8 @@ def _opened(entry: Entry, settings: dict[str, object], project: Path | None = No
     refused = _checks(b.name, m.folder.parent, "ios" if ios else phones.android_kind(record), m,
                       _build_parts(gradle, record), gradle,
                       majors=build.recorded_majors(record), keep=build.carried(record) is not None)
+    if record.get("source_apk") is not True:  # an app given once the original ran is ignored (_prepare)
+        _bundletool(apk)
     sign = _signing(record.get("run"), record, ai_backend.of(record).provider)
     key_ok = _danger(b, record.get("key_ok"))  # with the signing load
     _acknowledged(b)
@@ -966,6 +970,7 @@ def _apk(raw: str | None) -> Apk | None:
     _readable_here(path)  # here, where the path is made: --apk=~/... reaches harmonify unexpanded
     if not (path.is_file() or path.is_dir()):  # a regular file or a .app: a FIFO would hang the read
         raise config.ConfigError.keyed("migrate.apk_missing", path=path)
+    path = ios_given.archived(path)
     kind = ios_given.kind(path)
     if kind == "ios":
         try:
@@ -979,11 +984,13 @@ def _apk(raw: str | None) -> Apk | None:
             return Apk(path.resolve(), apk_file.package(path))
         except ValueError:
             raise config.ConfigError.keyed("migrate.apk_bad", path=path) from None
+    with contextlib.suppress(ValueError):  # a split APK set or an App Bundle
+        return Apk(path.resolve(), android_given.app_id(path))
     return Apk(path.resolve(), "", "")  # neither: refused by the project's kind (_fits)
 
 
 def _fits(apk: Apk | None, kind: str) -> None:
-    """The app given is of the project's kind: an APK for an Android app, a .ipa or .app for an iOS app."""
+    """The app given is of the project's kind: an Android app for an Android project, an iOS app for an iOS one."""
     if apk is None or apk.kind == kind:
         return
     if kind == "ios":
@@ -1401,6 +1408,7 @@ def _make(root: Path, origin: Path | None, apk: Apk | None, staged: Path | None,
     ios = marker is not None
     refused = _checks(str(settings["ai"]), config.migrations_dir(), "ios" if ios else config.get("android_device")[0],
                       also=() if apk or ios else _build_parts(root), build_root=None if apk or ios else root)
+    _bundletool(apk)
     settings |= rules.current(str(settings["ai"]))  # a Java the checks just installed included
     asks = {"app": project.label or shown.name, "app_id": into[1] if into else variant.app_id or ""}
     theirs = _own_signing(*into[:2]) if into else None  # the project's own signing files, when they work
@@ -1753,6 +1761,22 @@ def _blocked(failures: list[doctor.Line], low: list[list[str]] | None = None, ai
     raise SystemExit(1)
 
 
+def _bundletool(apk: Apk | None) -> None:
+    """An App Bundle given: bundletool, which makes it into one APK at the save, downloaded first (asked, as the
+    checks' downloads are, after them: the disk and Java checked)."""
+    if apk is None or not android_given.bundle(apk.path):
+        return
+
+    def ask(question: str) -> bool:
+        return bool(terminal.confirm(question, default=True, details=t("download.why_bundletool"), esc_cancels=False,
+                                     timeout=config.question_timeout()))
+
+    try:
+        toolchain.install(bundletool.tool(), ask=ask)
+    except toolchain.Declined:
+        raise config.ConfigError.keyed("migrate.aab_declined", path=apk.path) from None
+
+
 def _java_offer() -> None:
     """When no Java on this computer fits the HarmonyOS tools, Temurin 21 is offered instead of doctor's ✗; it
     fits every HarmonyOS tools version. The question is timed and defaults to Yes: it is needed to go on, and deletes
@@ -2007,11 +2031,12 @@ def _live(m: Migration, record: dict[str, object], sign: signing.Ready, prepare:
                             t("issues.ctrl_c"), view.key,
                             lambda width, rows: issues_screen.frame(view, width, rows, None, asking=True),
                             lambda width: [(100, issues_screen._keys(view, width, True))], leave=view.stop,
-                            more_keys=True)
+                            more_keys=True, fast=lambda: turns(state))
     else:
         shown = screen.Live(lambda width, height, notice: frame(state, width, height, notice), t("screen.ctrl_c"),
                             state.key, lambda width, rows: frame(state, width, rows, None, asking=True),
-                            lambda width: _footer(state, width, asking=True), more_keys=True)  # Tab: say it later
+                            lambda width: _footer(state, width, asking=True), more_keys=True,  # Tab: say it later
+                            fast=lambda: turns(state))
     began, fix_before = time.time(), fix.active(m) is not None
     # active around the screen, the run and the end screen, which can quote the AI's last result
     with masking.activate(mask):

@@ -29,7 +29,7 @@ from harmonify.android.withhold import Withheld
 from harmonify.ios import pdf_image, sf_symbol
 from harmonify.messages import t
 from harmonify.migration import git_history, layout, log
-from harmonify.migration.agent_loop import ORIGINAL_APK, PKG, _version, migration_lock, write_agent_files
+from harmonify.migration.agent_loop import ORIGINAL_APK, ORIGINAL_PARTS, PKG, _version, migration_lock, write_agent_files
 from harmonify.migration.layout import Migration
 from harmonify.migration.rules import SOURCE_FILES
 from harmonify.system import files, host
@@ -510,12 +510,10 @@ def _build(tmp: Migration, project: Project, apk: Path | None, bundle: str, reco
 
         given.keep(apk, tmp.data)
     elif apk:  # installed by the run, before its first round (agent_loop._install_original)
-        try:
-            src = open(apk, "rb")
-        except OSError:  # the APK's side, not harmonify's
-            raise config.ConfigError.keyed("migrate.copy_unreadable", path=apk) from None
-        with src, open(tmp.records / ORIGINAL_APK, "xb", opener=lambda p, fl: os.open(p, fl, 0o600)) as dst:
-            shutil.copyfileobj(src, dst)
+        from harmonify.android import given
+
+        if given.save(apk, tmp.data, f"records/{ORIGINAL_APK}", f"records/{ORIGINAL_PARTS}"):
+            record["format"] = max(int(str(record["format"])), layout.PARTS_FORMAT)  # an older version: its base alone
     # what the start rules name as changed later; ASCII escapes: a file name that isn't UTF-8 round-trips
     files.atomic_write(tmp.records / SOURCE_FILES, json.dumps(source_files, sort_keys=True).encode(), mode=0o600,
                        prefix="source-files-tmp-", suffix=".json")

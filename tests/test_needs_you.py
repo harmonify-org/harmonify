@@ -110,8 +110,8 @@ def test_blocked_rows_are_listed_by_what_they_wait_for(tmp_path):
     m = mig(tmp_path / "Cool_20261024-120000")
     layout.write_record(m, {"format": 1, "id": "x", "app": "Cool"})
     _rows(m, [(str(i), "blocked", why) for i, why in enumerate((
-        "agc: In-App Purchases: no products", "agc: Weather Service Kit: error 1011900001",
-        "agc: weather service kit: error 1011900001", "agc: Weather Service Kit: no forecast without it",
+        "agc: In-App Purchases: no products", "agc: Map Kit: error 1011900001",
+        "agc: map kit: error 1011900001", "agc: Map Kit: no forecast without it",
         "account: Huawei Ads slot IDs are not provided", "account: Huawei Ads slot IDs are not provided",
         "account: login (no test account)", "backend: purchase server: no endpoint to check a purchase",
         "tool: src-launch: no iOS Simulator", "failure: full disk", "release",
@@ -119,7 +119,7 @@ def test_blocked_rows_are_listed_by_what_they_wait_for(tmp_path):
     with features.edit(m.data) as d:  # the AI's own row: --fix asks about it too, so it is named here
         features.verdict(d, [features.add(d, "Mine", "ai", 1)], "blocked", "agc: Push Kit: off", {}, 1)
     assert {c: [(name, n, why) for name, n, why, _ in things] for c, things in needs_you.waiting(m).items()} == {
-        "agc": [("Weather Service Kit", 3, "error 1011900001"), ("In-App Purchases", 1, "no products"),
+        "agc": [("Map Kit", 3, "error 1011900001"), ("In-App Purchases", 1, "no products"),
                 ("Push Kit", 1, "off")],
         "account": [("", 2, "Huawei Ads slot IDs are not provided"), ("Ads slot ID", 2, "none given")],
         "backend": [("purchase server", 1, "no endpoint to check a purchase")]}
@@ -129,12 +129,12 @@ def test_blocked_rows_are_listed_by_what_they_wait_for(tmp_path):
 
     rows = facts.setup_rows(m)[:3]  # first in Needs your setup: what the customer can act on
     assert [[(what, n) for what, n, *_ in r.parts] for r in rows] == [
-        [("Weather Service Kit", "3"), ("In-App Purchases", "1"), ("Push Kit", "1")],
+        [("Map Kit", "3"), ("In-App Purchases", "1"), ("Push Kit", "1")],
         [("Huawei Ads slot IDs are not provided", "2"), ("Ads slot ID", "2")],
         [("purchase server", "1")]]
     assert f"harmonify chat {m.name}" in rows[0].action  # the way to have them checked again
     line = [x for x in end_screen(State(m), ("stopped", "")) if "AppGallery Connect" in x]
-    assert len(line) == 1 and "5 features" in line[0] and "Weather Service Kit, In-App Purchases, Push Kit" in line[0]
+    assert len(line) == 1 and "5 features" in line[0] and "Map Kit, In-App Purchases, Push Kit" in line[0]
     # the page: each row opens like a feature group, what waits first; an AI item is a title and a to-do
     more = "".join(f"- item {i}\n" for i in range(needs_you.SHOWN - 1))  # 13 items: 12 shown, 1 more
     (m.work / "JOURNAL.md").write_text(f"## Needs you\n- Maps <b>: add your key\n- no colon here\n{more}", encoding="utf-8")
@@ -149,13 +149,13 @@ def test_blocked_rows_are_listed_by_what_they_wait_for(tmp_path):
     assert "s3cr3t" not in page and "470key" not in page and "ss470word" not in page.casefold()  # a reason is capitalised
     setup = page[page.index('id="setup"'):page.index("How the run ended")]
     assert "<b>" not in setup  # the AI's tag is text
-    assert setup.index("Weather Service Kit") < setup.index("Maps &lt;b&gt;") < setup.index("Signing")
+    assert setup.index("Map Kit") < setup.index("Maps &lt;b&gt;") < setup.index("Signing")
     assert ">Add your key<" in setup and ">no colon here<" in setup  # the to-do apart from its title
     assert '<span class="cnt">13</span>' in setup  # every item counted, not only those shown
     assert ">no forecast without it<" in setup  # a feature's own why, under the service it waits for
-    assert "it needs Weather Service Kit set up in AppGallery Connect" in page  # the feature row's own note
+    assert "it needs Map Kit set up in AppGallery Connect" in page  # the feature row's own note
     only = mig(tmp_path / "Only_20261024-120000")  # nothing left but AppGallery Connect: still something to fix
-    _rows(only, [("Weather", "blocked", "agc: Weather Service Kit: error 1011900001")])
+    _rows(only, [("Weather", "blocked", "agc: Map Kit: error 1011900001")])
     assert fix.anything(features.load(only.data))
     assert needs_you.waiting(mig(tmp_path / "Empty_20261024-120000")) == {}
 
@@ -193,7 +193,7 @@ def test_agc_groups_link_huaweis_guide_from_their_reasons(tmp_path):
                                   "Connect and sign with that profile"),
               ("Live", "blocked", "agc: Live View Kit: apply for the formal permission"),  # the kit in the name only
               ("Sign in", "blocked", "agc: Account Kit: 1001502014 when asking for the phone number"),
-              # each Cloud Foundation Kit service links its own page; Weather is for system apps only
+              # each Cloud Foundation Kit service links its own page; Weather is for system apps only: no setup group
               ("Firestore", "blocked", "agc: Cloud Foundation Kit (Cloud DB): fails with schema parse fail; create object "
                                        "type kit_test in zone kit_test and add its exported schema to the app"),
               ("Storage", "blocked", "agc: Cloud Foundation Kit (Cloud Storage): fails with Product does not exist; "
@@ -217,7 +217,7 @@ def test_agc_groups_link_huaweis_guide_from_their_reasons(tmp_path):
         "Lock screen widget": ["Apply for lock screen widgets"], "Live View Kit": ["Apply for Live View Kit"],
         "Account Kit": ["Set up Account Kit", "Apply for Account Kit scopes"],
         "Cloud Foundation Kit (Cloud DB)": ["Turn on Cloud DB"],
-        "Cloud Foundation Kit (Cloud Storage)": ["Turn on Cloud Storage"], "Weather Service Kit": [],
+        "Cloud Foundation Kit (Cloud Storage)": ["Turn on Cloud Storage"],
         "受限权限": permission, "Alternate app icons": ["Apply for dynamic app icons"],
         "Open capabilities": ["Apply for scenario-specific Push Kit messages", "Turn on Device Security Kit",
                               "Apply for game launch acceleration"]}
@@ -276,3 +276,36 @@ def test_goal_markers_are_the_ones_harmonify_reads(tmp_path, platform):
                                                     "- Maps: add your Map Kit key"]), encoding="utf-8")
     assert needs_you.login_gated(m) == 3
     assert needs_you.from_journal(tmp_path) == (["Maps: add your Map Kit key"], 0)
+
+
+def test_a_kit_only_system_apps_get_is_never_set_up_in_appgallery_connect(tmp_path):
+    """Weather Service Kit is open only to Huawei's system apps. A new `agc` block naming it is refused (hmfy verdict
+    checks with new=True): the original app's service, else `differs: platform`, never another company's service the
+    AI picks. One saved before is no AppGallery Connect setup: not on the to-do list or the fix's set-up question (a fix
+    reopens it as any `other` row, and the refusal then leads to `differs: platform`), and the report says it needs another service, without its words asking for the setup."""
+    with pytest.raises(ValueError) as refused:
+        features.blocked_category("agc: Weather Service Kit: no forecast; enable it", new=True)
+    said = str(refused.value)
+    assert "the service the original app uses" in said and "don't pick another company's service" in said
+    assert said.endswith("differs: platform: Weather Service Kit is only for Huawei's system apps, so this needs "
+                         "another service")
+    assert features.parse_result(said[said.index("differs: platform:"):])[0] == "platform"  # hmfy takes it as given
+    for name in ("Weather Service", "WeatherServiceKit", "天气服务"):  # as Codex wrote it in a replay, and in Chinese
+        with pytest.raises(ValueError, match="open only to Huawei's system apps"):
+            features.blocked_category(f"agc: {name}: getWeather fails with 1011900001", new=True)
+    assert features.blocked_category("agc: Push Kit: no alerts", new=True) == ("agc", "")  # any other kit as before
+    # a kit any app can set up, named for what a weather app does with it
+    for kit in ("Push Kit (weather service alerts)", "Cloud Foundation Kit (Cloud Functions, weather service)"):
+        assert features.blocked_category(f"agc: {kit}: token fails 6003", new=True) == ("agc", "")
+    m = mig(tmp_path)
+    _rows(m, [("Forecast", "blocked", "agc: Weather Service Kit: no forecast; enable Weather Service Kit"),
+              ("Alerts", "blocked", "agc: Push Kit: no alert arrives")])
+    rows = features.load(m.data)["rows"]
+    assert [features._category(r) for r in rows] == ["other", "agc"]
+    assert features.blocked_name(rows[0]["reason"]) == "Weather Service Kit"
+    assert [name for name, *_ in needs_you.waiting(m)["agc"]] == ["Push Kit"]
+    assert [r["name"] for r in fix.setup_rows(features.load(m.data))] == ["Alerts"]
+    notes = {c.id: c.note for _, group in facts.features_view(m).groups for c in group}
+    system = facts.ROW_BLOCKED_WHY["system-only"].format(name="Weather Service Kit")
+    assert notes[rows[0]["id"]] == facts.ROW_BLOCKED.format(blocked=system)
+    assert facts._again_note(rows[0], {}).startswith(facts.ROW_AGAIN.format(blocked=system))  # after a difference too

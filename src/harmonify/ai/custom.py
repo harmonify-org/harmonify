@@ -454,6 +454,10 @@ class _Account:
         return self.service.host or t("config.value.custom")
 
     @property
+    def shown(self) -> str:
+        return self.service.model or self.provider
+
+    @property
     def consent_id(self) -> str:
         return f"custom:{self.service.host}"
 

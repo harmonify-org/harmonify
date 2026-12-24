@@ -553,6 +553,19 @@ def test_sweep_spares_a_live_install(tmp_path):
     assert not os.path.lexists(root / ".downloads") and (tmp_path / "home/keep").exists()
 
 
+def test_a_jar_is_installed_as_it_is(no_proxy):
+    """bundletool's jar runs as it is: installed as its one file, where bundletool.jar() looks."""
+    from harmonify.toolchain import bundletool
+
+    body = os.urandom(5000)
+    with server({"/bundletool.jar": (body, False)}) as (base, hits):
+        jar = toolchain.Tool(**{**bundletool.tool().__dict__, "url": base + "/bundletool.jar", "size": len(body),
+                                "checksum": ("sha256", hashlib.sha256(body).hexdigest())})
+        folder = toolchain.install(jar, ask=lambda q: True)
+    assert toolchain.complete(folder) and bundletool.jar().read_bytes() == body
+    assert sorted(p.name for p in folder.iterdir()) == [".complete", "bundletool.jar"]
+
+
 def test_shared_tool_folder_installs(tmp_path, monkeypatch, capsys, no_proxy):
     """Another harmonify's download of the same version is waited for with a line; a killed one's .part never fails it."""
     from harmonify.agent.hmfy import locks

@@ -16,11 +16,12 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 
-from harmonify import config, masking
+from harmonify import config, masking, terminal
 from harmonify.android import withhold
 from harmonify.android.project import _read  # non-blocking, regular files only: a FIFO can't hang the screen
 from harmonify.migration import estimate, features, records, tokens
 from harmonify.migration.layout import Migration
+from harmonify.migration.stream import Steady, StreamLog
 from harmonify.agent.hmfy.settings import DEVICE
 from harmonify.system import host
 from harmonify.ai import codex
@@ -33,6 +34,11 @@ HMFY = {"build": "building", "install": "installing", "fresh": "installing", "la
         "features": "notes", "feature": "notes", "verdict": "notes",
         "cp": "writing", "mv": "writing", "rm": "writing", "files": "reading", "grep": "reading",
         "strings": "reading", "resources": "reading", "resource": "notes"}
+# now.* key -> the status line's word for the AI's tool use that runs (screen.ai.*); any other key: "working"
+WORDS = {"reading": "exploring", "reading_ios": "exploring", "looking_up": "exploring", "original": "exploring",
+         "build_fix_read": "exploring", "writing": "coding", "build_fix_edit": "coding", "building": "building",
+         "build_fix_build": "building", "installing": "testing", "comparing": "testing", "checking": "testing",
+         "log": "testing", "notes": "planning"}
 # every HarmonyOS phone command but those above and the file ones, so a new command can't be missed
 SCREEN = {c for c in DEVICE if not c.startswith("src-")} - HMFY.keys() - {"put-file", "get-file", "rm-folder"}
 COMPARING = 120  # seconds after a src-* command in which a phone screen command counts as comparing
@@ -77,13 +83,11 @@ class Activity:
         self._source = -math.inf  # when the agent last used a src-* command (monotonic)
         self.fix = False  # the build-fix agent's session: its own three words
         self.history: deque[Entry] = deque(maxlen=HISTORY)
-        self._open: set[str] = set()  # the tool uses without a result yet
+        self._open: dict[str, str] = {}  # the tool uses without a result yet: their now.* keys, the newest last
         self._newest = ""  # the newest action's tool use
         self.withheld: frozenset[str] = frozenset()  # the project's files harmonify kept from the AI, by their paths
         self.all_withheld = True  # False: the record holds only some of them, so no source file's name is shown
-        self._session = False  # between the AI tool's start and its end
         self._own = False  # the newest action is harmonify's own step: in progress until the next one
-        self._heard = time.monotonic()  # when the session's stream last said anything
         # the run's devices as harmonify knows them now: (where the original runs, the HarmonyOS phone's serial)
         self.devices: Callable[[], tuple[str, str]] = lambda: ("", "")
 
@@ -93,13 +97,13 @@ class Activity:
         return "build_fix_edit" if use.name in ("Edit", "Write", "MultiEdit", "file_change") else "build_fix_read"
 
     def set(self, key: str) -> None:
-        """harmonify's own step: no session of the AI's runs (one harmonify ended itself said no end)."""
-        self.now, self._session, self._open, self._own = key, False, set(), True
+        """harmonify's own step: no command of the AI's runs (a session harmonify ended itself said no end)."""
+        self.now, self._open, self._own = key, {}, True
         self._note(key, "")
 
     def over(self) -> None:
-        """The session ended, whatever its stream said last."""
-        self._session, self._open = False, set()
+        """The session ended, whatever its stream said last: none of its commands runs."""
+        self._open = {}
 
     def idle(self) -> None:
         """harmonify's own step is over and none follows: nothing is in progress (it waits for the customer)."""
@@ -110,23 +114,22 @@ class Activity:
         step."""
         return self._own or self._newest in self._open
 
+    def word(self) -> str:
+        """The status line's word for the newest tool use still running ("working" for none or another)."""
+        keys = list(self._open.values())  # a copy: the stream's thread changes it
+        return WORDS.get(keys[-1], "working") if keys else "working"
+
     def feed(self, line: str) -> None:
-        self._heard = time.monotonic()
         for ev in self.backend.events(line):
             if isinstance(ev, ToolUse):
                 self.now = self._fix_key(ev) if self.fix else self._key(ev)
                 self._note(self.now, "" if self.fix else self._place(ev))
-                self._open.add(ev.id)
+                self._open[ev.id] = self.now
                 self._own, self._newest = False, ev.id
             elif isinstance(ev, ToolResult):
-                self._open.discard(ev.id)
+                self._open.pop(ev.id, None)
             elif isinstance(ev, Started | Ended):
-                self._session, self._open = isinstance(ev, Started), set()
-
-    def quiet(self) -> float:
-        """Seconds the AI itself has been quiet: its session runs, none of its commands does, and its stream said
-        nothing. 0 otherwise: a long build is no wait for the AI."""
-        return time.monotonic() - self._heard if self._session and not self._open else 0.0
+                self._open = {}
 
     def _note(self, key: str, place: str) -> None:
         last = self.history[-1] if self.history else None
@@ -270,6 +273,9 @@ class State:
         # earlier rounds' time, for Migrating's (one harmonify was closed during: up to its last activity seen)
         self.before = records.round_seconds(records.with_unended(m, records.read(m)))
         self.activity = Activity(m.work, _sdk())
+        self.ai: StreamLog | None = None  # the AI session that runs now, its stream: what the status line says
+        self.shown = Steady()  # what the status line shows of it
+        self.detail = False  # `?`: the line under it says the newest error the AI's tool retried
         self.notices: list[str] = []  # said before or during the run (the live screen's `!` lines)
         self._notices_lock = threading.Lock()  # say() from another thread vs change_notices()
         self.live: object = None  # the live screen showing this state (a terminal.screen.Live): its key hook
@@ -403,9 +409,11 @@ class State:
 
     def _look(self, name: str) -> None:
         """The keys that only change what is looked at: ←→ the page, ↑↓ the feature list's cursor (the other pages:
-        their lines), Esc back."""
+        their lines), Esc back, `?` the error the AI's tool last retried."""
         at = PAGES.index(self.page)
-        if name in ("left", "right"):
+        if name in terminal.MORE:
+            self.detail = not self.detail
+        elif name in ("left", "right"):
             self.page, self.scroll = PAGES[max(0, min(len(PAGES) - 1, at + (1 if name == "right" else -1)))], 0
         elif name == "esc":
             self.page, self.scroll, self.cursor = "run", 0, None if self.page == "run" else self.cursor
@@ -422,6 +430,16 @@ class State:
         without one."""
         times = [r.get("at") or 0.0 for r in self.rows]
         return max(range(len(times)), key=lambda i: (times[i], i)) if any(times) else 0
+
+    def attach(self, log: StreamLog) -> None:
+        """A session of the AI's runs: the status line says what it does."""
+        self.ai = log
+        self.shown.clear()
+
+    def detach(self) -> None:
+        """The session ended: the status line goes."""
+        self.ai = None
+        self.shown.clear()
 
     def begin(self, step: str) -> None:
         self.steps[step] = Step("now", time.monotonic(), began=time.time())

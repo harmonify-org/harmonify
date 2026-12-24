@@ -14,8 +14,8 @@ import pytest
 
 from harmonify import config, masking
 from harmonify.ai import backend, codex
-from harmonify.ai.backend import Ended, Retry, ToolUse
-from harmonify.ai.codex import errors
+from harmonify.ai.backend import Block, Ended, Retry, ToolUse
+from harmonify.ai.codex import errors, server
 from harmonify.messages import t
 from harmonify.migration import agent_loop, endings, layout
 from harmonify.system import host, macprefs, network, secret_store
@@ -125,7 +125,7 @@ def test_codex_stream_events_and_account_endings(tmp_path):
                                                                          "because your refresh token was revoked."}})
     assert endings.classify(gone, 1, None, lambda: True, codex.Codex())[0] == "logged-out"
     retry = {"type": "error", "message": "Reconnecting... 1/5 (unexpected status 401 Unauthorized)"}
-    assert codex.Codex().events(json.dumps(retry)) == [Retry(retry["message"], False)]  # Codex retries it itself: never an account ending
+    assert codex.Codex().events(json.dumps(retry)) == [Retry(retry["message"], False, 1, 5, "401 Unauthorized", 401)]  # Codex retries it itself: never an account ending
     busy = stream(tmp_path, {"type": "turn.failed", "error": {"message": "We’re currently experiencing high demand, "
                                                                          "which may cause temporary errors."}})
     assert endings.classify(busy, 1, None, lambda: True, codex.Codex())[0] == "ai-busy"  # waited out, not a crash
@@ -158,21 +158,28 @@ def test_retry_notices_are_not_progress_but_any_other_json_line_is():
 
     net = "Reconnecting... waiting for network (Connection failed: error sending request)"
     log, evs = fed(codex.Codex(), {"type": "error", "message": net})
-    assert evs == [Retry(net, True)] and log.notice_last is not None and log.notice == net and log.quiet_since == 0.0
+    assert evs == [Retry(net, True, None, None, "Connection failed: error sending request")]         and log.notice_last is not None and log.notice == net and log.quiet_since == 0.0
     other = "Reconnecting... 2/5 (stream disconnected)"
     log, evs = fed(codex.Codex(), {"type": "error", "message": other})
-    assert evs == [Retry(other, False)] and log.notice == other and log.quiet_since == 0.0
+    assert evs == [Retry(other, False, 2, 5, "stream disconnected")] and log.notice == other and log.quiet_since == 0.0
+    limited = "Reconnecting... 3/5 (exceeded retry limit, last status: 429 Too Many Requests)"
+    assert fed(codex.Codex(), {"type": "error", "message": limited})[1] == [Retry(limited, False, 3, 5,
+                                                                                  "429 Too Many Requests", 429)]
+    assert fed(codex.Codex(), {"type": "error", "message": "Reconnecting... 1/5"})[1] == [  # no error said
+        Retry("Reconnecting... 1/5", False, 1, 5, "")]
     log, evs = fed(codex.Codex(), {"type": "turn.started"})
-    assert evs == [] and log.quiet_since > 0.0 and log.notice_last is None
+    assert evs == [Block(None)] and log.quiet_since > 0.0 and log.notice_last is None
     assert fed(codex.Codex(), "oops")[0].quiet_since == 0.0
 
     base = {"type": "system", "subtype": "api_retry", "attempt": 1, "max_retries": 10, "retry_delay_ms": 500}
     cc = claude_code.ClaudeCode()
-    for extra, want in (({"error_status": None, "error": "unknown"}, True),
-                        ({"error_status": 529, "error": "overloaded"}, False),
-                        ({"error_status": 503, "error": "x", "no_response": {"waited_ms": 1, "retry_wait_ms": 1}}, True)):
+    for extra, want, cause in (({"error_status": None, "error": "unknown"}, True, ""),
+                               ({"error_status": 529, "error": "overloaded"}, False, "529 overloaded"),
+                               ({"error_status": 429, "error": "rate_limit"}, False, "429 Too Many Requests"),
+                               ({"error_status": 503, "error": "x", "no_response": {"waited_ms": 1, "retry_wait_ms": 1}},
+                                True, "503 Service Unavailable")):
         (ev,) = fed(cc, {**base, **extra})[1]
-        assert isinstance(ev, Retry) and ev.network is want, extra
+        assert isinstance(ev, Retry) and (ev.network, ev.attempt, ev.limit, ev.cause) == (want, 1, 10, cause), extra
 
 
 def test_a_round_whose_every_tool_call_failed_with_a_codex_error_ends_the_run(monkeypatch):
@@ -1066,3 +1073,37 @@ def test_a_tool_result_carries_what_the_call_returned_not_only_a_commands_output
     change = {"id": "i2", "type": "file_change", "changes": [{"path": "migrated/a.ets", "kind": "add"}],
               "status": "completed"}
     assert result(change).measured is False and result(mcp).measured is True
+
+
+def test_codex_items_say_thinking_answer_and_compaction():
+    """The app-server's reasoning and compaction items reach the stream as exec-shaped lines the reader turns into
+    the same events as Claude Code's; other items stay out."""
+    usage: dict = {}
+    def said(method, **params):
+        return codex.Codex().events(json.dumps(server.as_exec({"method": method, "params": params}, usage)))
+    assert said("item/started", item={"id": "r", "type": "reasoning"}) == [Block("thinking")]
+    assert said("item/completed", item={"id": "r", "type": "reasoning"}) == [Block(None)]
+    assert said("item/started", item={"id": "c", "type": "contextCompaction"}) == [Block("compaction")]
+    assert said("item/started", item={"id": "a", "type": "agentMessage", "text": ""}) == [Block("answer")]
+    assert said("thread/tokenUsage/updated", tokenUsage={
+        "total": {"inputTokens": 900_000, "cachedInputTokens": 0, "outputTokens": 1, "reasoningOutputTokens": 0,
+                  "totalTokens": 900_001},
+        "last": {"inputTokens": 120_000, "cachedInputTokens": 100_000, "outputTokens": 2_000,
+                 "reasoningOutputTokens": 0, "totalTokens": 122_000},
+        "modelContextWindow": 272_000}) == []
+    assert usage["input_tokens"] == 900_000  # the turn's counts are still kept
+    assert server.as_exec({"method": "item/started", "params": {"item": {"type": "imageView"}}}, usage) == {}
+
+
+def test_an_app_server_retry_keeps_the_status_it_retries():
+    """The app server says a retry's HTTP status apart from its notice (codex app-server 0.179.0): the line it makes
+    reads as `codex exec` prints it, so a 429 is a rate limit and a 503 names itself."""
+    def retried(details):
+        error = {"message": "Reconnecting... 2/5", "codexErrorInfo": {"responseStreamDisconnected": {}},
+                 "additionalDetails": details}
+        return codex.Codex().events(json.dumps(server.as_exec(
+            {"method": "error", "params": {"willRetry": True, "error": error}}, {})))
+    assert retried("exceeded retry limit, last status: 429 Too Many Requests") == [Retry(
+        "Reconnecting... 2/5 (exceeded retry limit, last status: 429 Too Many Requests)", False, 2, 5,
+        "429 Too Many Requests", 429)]
+    assert retried(None) == [Retry("Reconnecting... 2/5", False, 2, 5, "")]

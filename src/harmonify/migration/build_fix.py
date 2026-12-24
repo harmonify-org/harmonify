@@ -406,8 +406,10 @@ class Fixer:
             streamlog = StreamLog(backend)  # type: ignore[arg-type]
             streamlog.began = time.monotonic()
             reader = threading.Thread(target=agent_loop._copy_stream, args=(p.stdout, out, streamlog.feed, activity),
-                                      daemon=True, name=f"{unit}-stream")
+                                      kwargs={"keep": backend.saved}, daemon=True, name=f"{unit}-stream")
             reader.start()
+            if state is not None:
+                state.attach(streamlog)  # type: ignore[attr-defined]
             try:
                 url = self._url()
                 code = self._wait(p, StallCheck(streamlog, lambda: network.reachable(url)))
@@ -428,6 +430,7 @@ class Fixer:
         finally:
             if state is not None:
                 state.activity, state.fixing = saved, 0  # type: ignore[attr-defined]
+                state.detach()  # type: ignore[attr-defined]
                 state.activity.set(self.word)  # type: ignore[attr-defined]
         self.service.join()
         if replaced is not None:  # the build step falls back with its reason

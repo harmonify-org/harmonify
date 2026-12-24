@@ -1273,6 +1273,7 @@ ROW_BLOCKED_WHY = {"account": "it needs a login, a key or an ID",  # written bef
                    "login": "it needs a login", "key": "it's waiting for {name}, a key or an ID only you have",
                    "real": "checking it would reach real people or cost money",
                    "agc": "it needs {name} set up in AppGallery Connect",
+                   "system-only": "{name} is open only to Huawei's own system apps, so it needs another service",
                    "backend": "it needs a server only the original app's developer has ({name})",
                    "phone": "the test phones lack it", "tool": "harmonify's phone commands can't do it",
                    "release": "it runs only in a release build",
@@ -1630,14 +1631,24 @@ def _blocked_words(row: dict) -> str:
     """ROW_BLOCKED_WHY for a blocked row, a NAMED category's or a key's with what the AI says it waits for; an
     account row's by its kind."""
     category = features.account_kind(row) or features._category(row)
+    if category == "other" and features.system_only(str(row.get("reason", ""))):
+        category = features.SYSTEM_ONLY  # an agc block saved before it was refused: what it needs instead
     # a key's name the mask took whole with the ": " it ends at: hidden, never guessed from the rest
-    name = features.blocked_name(_reason(row)) or ("******" if category == "key" else "")
+    name = features.blocked_name(_reason(row)) or ("******" if category in ("key", features.SYSTEM_ONLY) else "")
     return tr(ROW_BLOCKED_WHY[category]).format(name=ai_text(name))
+
+
+def _own_why(row: dict) -> str:
+    """A blocked row's own words, without its full stop. None for a kit only Huawei's system apps get: its words
+    say to set the kit up in AppGallery Connect, which no customer can."""
+    if features.system_only(str(row.get("reason", ""))):
+        return ""
+    return ai_text(features.blocked_why(_reason(row))).rstrip(".。")
 
 
 def _blocked_note(row: dict, answers: dict) -> tuple[str, str]:
     """A blocked row's chip from its code answer, and its note: that answer, then why it wasn't run on the phone."""
-    why = ai_text(features.blocked_why(_reason(row))).rstrip(".。")
+    why = _own_why(row)
     note = tr(ROW_BLOCKED_REASON if why else ROW_BLOCKED).format(blocked=_blocked_words(row), why=why)
     chip, code = _code_note(row, answers)
     return chip, code + tr(" ") + note if code else note
@@ -1662,7 +1673,7 @@ def _how(answer: dict) -> str:
 def _again_note(row: dict, answers: dict) -> str:
     """A row blocked after a difference: why it wasn't checked on the phone again, then the code check's answer."""
     answer = _dict(answers.get(row["id"]))
-    why = ai_text(features.blocked_why(_reason(row))).rstrip(".。")
+    why = _own_why(row)
     note = tr(ROW_AGAIN_REASON if why else ROW_AGAIN).format(blocked=_blocked_words(row), why=why)
     code = {"matches": ROW_AGAIN_CODE_MATCHES, "differs": ROW_AGAIN_CODE_DIFFERS, "missing": ROW_AGAIN_CODE_MISSING,
             "replaced": ROW_AGAIN_CODE_REPLACED, "nothing to migrate": ROW_AGAIN_CODE_NOTHING, "can't tell": ROW_CODE_CANT}.get(str(answer.get("result")), "")
@@ -2636,6 +2647,8 @@ def _kept(m: Migration, project: Path | None) -> list[str]:
     from harmonify.android.build import ORIGINAL_APP
 
     kept_app = KEPT[3]
+    if apk_size is not None and (parts := du(m.records / agent_loop.ORIGINAL_PARTS)):  # a split set's
+        apk_size += parts[1]
     if apk_size is None and (app := du(m.records / ORIGINAL_APP)):  # an iOS original: a folder
         apk_size, kept_app = app[1], KEPT_IOS_APP
     parts: list[tuple[str, int]] = []

@@ -6,6 +6,7 @@ environment becomes the allowed list."""
 from __future__ import annotations
 
 import contextlib
+import http
 import json
 import os
 import re
@@ -15,13 +16,13 @@ import subprocess
 import sys
 from concurrent.futures import Future
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from harmonify import config, signing
 from harmonify.ai import backend, session_log
 from harmonify.ai.backend import (
-    AccountError, Ended, Event, Kind, Login, Model, RateLimit, Retry, ServiceError, Started, Stderr, Talk, Tokens,
-    ToolResult, ToolUse,
+    AccountError, Background, Block, Ended, Event, Kind, Login, Model, RateLimit, Retry, ServiceError, Started, Stderr,
+    Talk, Tokens, ToolResult, ToolUse,
 )
 from harmonify.ai.claude_code import errors, tested
 from harmonify.messages import t
@@ -40,6 +41,9 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 TODO = re.compile(rf"({UUID.pattern})(?:-agent-.+)?\.json")  # todos/<session id>-agent-<agent id>.json
 PID = re.compile(r"([0-9]+)\.json")  # sessions/<pid>.json (its sessionId inside), with sessions/<pid>.<hash>.key
 TOKENS = ("inputTokens", "cacheCreationInputTokens", "cacheReadInputTokens", "outputTokens")
+# a tool call's input is the model's answer too: a long Write streams for minutes
+BLOCKS: dict[object, Literal["thinking", "answer"]] = {"thinking": "thinking", "redacted_thinking": "thinking",
+                                                    "text": "answer", "tool_use": "answer"}
 PATH_KEYS = {"Read": "file_path", "Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path",
              "NotebookEdit": "notebook_path", "Grep": "path", "Glob": "path"}
 # Claude Code's words when it refuses a tool use (its permission check, before the tool runs)
@@ -332,6 +336,7 @@ def build_fix_command(program: str, model: str, effort: str, settings: Path,
     with its own `prompt` and settings file."""
     return [program, "-p", prompt, "--model", model, "--effort", effort,
             "--output-format", "stream-json", "--verbose",  # the transcript stays on: session_command's note
+            "--include-partial-messages",  # the screen says when a block starts and ends (ClaudeCode.saved)
             "--disable-slash-commands",  # none of the customer's skills or commands
             "--setting-sources", "", "--settings", str(settings),
             "--strict-mcp-config",  # and no --mcp-config: no MCP server at all
@@ -342,6 +347,7 @@ def session_command(program: str, model: str, effort: str, settings: Path, promp
     return [
         program, "-p", prompt, "--model", model, "--effort", effort,
         "--output-format", "stream-json", "--verbose",
+        "--include-partial-messages",  # the screen says when a block starts and ends (ClaudeCode.saved)
         # no --no-session-persistence: the transcript is the session's token counts (session_log); after_round moves
         # it out of the customer's folder
         "--disable-slash-commands",  # none of the customer's skills or commands
@@ -416,6 +422,14 @@ def _num(v: object) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) else 0
 
 
+def _phrase(status: object) -> str:
+    """An HTTP status's phrase ("Too Many Requests"); "" for one HTTP doesn't name (Anthropic's 529)."""
+    try:
+        return http.HTTPStatus(status).phrase  # type: ignore[arg-type]
+    except ValueError:
+        return ""
+
+
 def _time(v: object) -> float | None:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
@@ -474,6 +488,17 @@ def _blocks(content: object) -> list[Event]:
     return out
 
 
+def _streamed(ev: object) -> list[Event]:
+    """A partial message's event (--include-partial-messages): which block the model streams. A block's end names no
+    kind: blocks stream one at a time."""
+    ev = ev if isinstance(ev, dict) else {}
+    if ev.get("type") == "content_block_start":
+        block = ev.get("content_block") if isinstance(ev.get("content_block"), dict) else {}
+        kind = BLOCKS.get(block.get("type"))
+        return [Block(kind)] if kind else []
+    return [Block(None)] if ev.get("type") == "content_block_stop" else []
+
+
 def parse(line: str) -> list[Event]:
     """One line of a Claude Code stream as neutral events."""
     line = line.rstrip("\r\n")
@@ -491,14 +516,24 @@ def parse(line: str) -> list[Event]:
         return [Started(sid if isinstance(sid, str) else "", cwd if isinstance(cwd, str) else "",
                         f"Claude Code {ev.get('claude_code_version', '?')}, model {ev.get('model', '?')}")]
     if kind == "system" and ev.get("subtype") == "api_retry":
-        return [Retry(f"{ev.get('error')} (attempt {ev.get('attempt')}/{ev.get('max_retries')})",
-                      ev.get("error_status") is None or "no_response" in ev)]
+        status, error = ev.get("error_status"), ev.get("error")
+        word = error if isinstance(error, str) and error != "unknown" else ""
+        cause = f"{status} {_phrase(status) or word}".strip() if _num(status) else word
+        return [Retry(f"{error} (attempt {ev.get('attempt')}/{ev.get('max_retries')})",
+                      status is None or "no_response" in ev, _num(ev.get("attempt")) or None,
+                      _num(ev.get("max_retries")) or None, cause, _num(status) or None)]
     if kind == "rate_limit_event":
         info = ev.get("rate_limit_info") if isinstance(ev.get("rate_limit_info"), dict) else {}
         # extra usage carried the round on: the user's own Claude setting, not a limit to wait out
         overage = info.get("isUsingOverage") is True or info.get("overageStatus") in ("allowed", "allowed_warning")
         return [RateLimit(info.get("status") == "rejected" and not overage, _time(info.get("resetsAt")),
                           f"{info.get('status', '?')} ({info.get('rateLimitType', '?')})")]
+    if kind == "stream_event":
+        return _streamed(ev.get("event"))
+    if kind == "system" and ev.get("subtype") == "status":
+        return [Block("compaction" if ev.get("status") == "compacting" else None)]
+    if kind == "system" and ev.get("subtype") == "background_tasks_changed":
+        return [Background(len(ev["tasks"]) if isinstance(ev.get("tasks"), list) else 0)]
     if kind == "result":
         return _result(ev)
     msg = ev.get("message") if isinstance(ev.get("message"), dict) else {}
@@ -1068,6 +1103,11 @@ class ClaudeCode(backend.Backend):
         return t("ai.own_skills.claude", folder=own_home() / "skills")
 
     _box_failed = ""  # Claude Code's own words when its sandbox couldn't start in this session (SANDBOX_FAILED)
+
+    def saved(self, line: bytes) -> bool:
+        # a piece of a block (most of a partial stream's lines): its start and end say all the screen needs. Quotes
+        # inside a JSON string are escaped, so these only match the line's own keys
+        return not (b'"stream_event"' in line and b'"content_block_delta"' in line)
 
     def events(self, line: str) -> list[Event]:
         found = parse(line)

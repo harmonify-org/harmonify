@@ -1,6 +1,7 @@
-"""An iOS app the user gives with --apk: an .ipa, a .app or a zipped .app. What it is, read without unpacking, and
-saving it as the migration's original (records/original-app.app), where step 3 puts the app it builds; step 3 then
-doesn't build. A device build's entitlements are kept as step 3 keeps a build's, for its signing on the iPhone."""
+"""An iOS app the user gives with --app: an .ipa, a .app or an Xcode archive's app, the last two zipped or not. What
+it is, read without unpacking, and saving it as the migration's original (records/original-app.app), where step 3 puts the app it
+builds; step 3 then doesn't build. A device build's entitlements are kept as step 3 keeps a build's, for its signing
+on the iPhone."""
 
 from __future__ import annotations
 
@@ -38,8 +39,20 @@ class App:
     encrypted: bool  # an App Store or TestFlight download: its executable's cryptid is set
 
 
+def archived(path: Path) -> Path:
+    """The app in an Xcode archive (Product > Archive's .xcarchive, Products/Applications/<App>.app), else `path`.
+    Refuses an archive without exactly one app (a framework's)."""
+    if not (path.suffix.lower() == ".xcarchive" and path.is_dir()):
+        return path
+    apps = [p for p in (path / "Products/Applications").glob("*.app") if p.is_dir()]
+    if len(apps) != 1:
+        raise config.ConfigError.keyed("migrate.ios_archive_no_app", path=path)
+    return apps[0]
+
+
 def kind(path: Path) -> str:
-    """What --apk names: "android" (an APK), "ios" (a .app, or a zip holding one: an .ipa or a zipped .app), or ""."""
+    """What --apk names: "android" (an APK), "ios" (a .app, or a zip holding one: an .ipa, a zipped .app or a zipped
+    Xcode archive), or ""."""
     if path.is_dir():
         return "ios" if (path / "Info.plist").is_file() else ""
     try:
@@ -53,10 +66,15 @@ def kind(path: Path) -> str:
 
 
 def _root(names: list[str]) -> str | None:
-    """The app's folder in a zip: Payload/<App>.app (an .ipa) or <App>.app (a zipped .app); None for none or
-    several."""
-    found = {n.removesuffix("/Info.plist") for n in names if n.endswith(".app/Info.plist")
-             and (n.count("/") == 1 or n.count("/") == 2 and n.startswith("Payload/"))}
+    """The app's folder in a zip: Payload/<App>.app (an .ipa), <App>.app (a zipped .app) or
+    <X>.xcarchive/Products/Applications/<App>.app (a zipped Xcode archive); None for none or several."""
+    found = set()
+    for n in names:
+        parts = n.split("/")
+        if n.endswith(".app/Info.plist") and (len(parts) == 2 or len(parts) == 3 and parts[0] == "Payload"
+                                              or len(parts) == 5 and parts[0].lower().endswith(".xcarchive")
+                                              and parts[1:3] == ["Products", "Applications"]):
+            found.add(n.removesuffix("/Info.plist"))
     return found.pop() if len(found) == 1 else None
 
 

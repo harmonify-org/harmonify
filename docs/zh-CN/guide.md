@@ -24,7 +24,7 @@
 ## 迁移如何进行
 
 1. harmonify 将项目复制到新的迁移文件夹。您的原文件夹始终不变。
-2. 构建原应用，或使用您通过 `--app` 提供的应用（APK，或 iOS 应用的 `.ipa` 或 `.app`），在 Android 手机、harmonify 的 Android 模拟器，或（iOS 应用）专用 iOS 模拟器或测试 iPhone 上运行。如果原应用无法构建，harmonify 会让 AI 在副本中修复构建；仍无法构建时，会询问您是停下来补齐构建所需的内容，还是只对照源代码继续。
+2. 构建原应用，或使用您通过 `--app` 提供的应用（APK、App Bundle 或一组 APK，或 iOS 应用的 `.ipa`、`.app` 或 Xcode 归档），在 Android 手机、harmonify 的 Android 模拟器，或（iOS 应用）专用 iOS 模拟器或测试 iPhone 上运行。如果原应用无法构建，harmonify 会让 AI 在副本中修复构建；仍无法构建时，会询问您是停下来补齐构建所需的内容，还是只对照源代码继续。
 3. 根据源代码列出应用功能。功能清单由同一 AI 服务商的独立只读会话生成，执行迁移的 AI 不会给自己的工作评分。
 4. AI 分轮工作：编写 HarmonyOS 应用，构建后安装到 HarmonyOS 手机上，在两端逐项对照原应用检查功能。直到清单中每项功能都有结论，或不再取得进展。
 5. harmonify 自行完成最终构建、签名、安装到 HarmonyOS 手机、代码检查，并生成报告。
@@ -149,14 +149,14 @@ harmonify migrate <your project folder>
 ```
 
 提供 Android 项目文件夹（包含 `settings.gradle` 或 `settings.gradle.kts`），或 iOS 应用文件夹（包含 Xcode 项目、工作区，或 Swift Playgrounds 应用的 `.swiftpm` 文件夹）。
-也可以提供项目 ZIP：harmonify 会先询问，再将其解压到迁移文件夹，原 ZIP 不变。如果文件夹包含多个应用，会询问要迁移哪一个。还可以用 `--app FILE` 提供已构建好的应用：Android 应用的 APK，或 iOS 应用的 `.ipa`、`.app` 或压缩的 `.app`。harmonify 会运行该应用，而不再构建您的项目。模拟器版本在 iOS 模拟器中运行；开发版或 Ad Hoc 的 `.ipa` 在已设置的 iPhone（`harmonify config ios_device`）上运行，并像 harmonify 自己的构建一样用您的 Apple 团队签名。App Store 或 TestFlight 下载的应用已加密，无法使用。
+也可以提供项目 ZIP：harmonify 会先询问，再将其解压到迁移文件夹，原 ZIP 不变。如果文件夹包含多个应用，会询问要迁移哪一个。还可以用 `--app FILE` 提供已构建好的应用：Android 应用的 APK、App Bundle（`.aab`，harmonify 首次使用时下载 Google 的 bundletool，将其转为一个 APK）或一组 APK（`.apks`、`.xapk` 或 `.apkm`，一起安装；含扩展文件（OBB）的无法使用），或 iOS 应用的 `.ipa`、`.app` 或 Xcode 归档（`.xcarchive`），后两者可压缩为 ZIP。harmonify 会运行该应用，而不再构建您的项目。模拟器版本在 iOS 模拟器中运行；开发版或 Ad Hoc 的 `.ipa` 在已设置的 iPhone（`harmonify config ios_device`）上运行，并像 harmonify 自己的构建一样用您的 Apple 团队签名。App Store 或 TestFlight 下载的应用已加密，无法使用。
 
 选项：
 
 | 选项 | 作用 |
 |---|---|
 | `--ai claude`、`--ai gpt` 或 `--ai custom` | 新迁移使用的 AI（默认取设置项 `ai`）；继续迁移时则指定从现在起使用的 AI |
-| `--app FILE` | 提供已构建好的原应用：APK，或 iOS 应用的 `.ipa`、`.app` 或压缩的 `.app`，代替构建项目，例如项目无法在本机构建时。旧名称 `--apk FILE` 仍可使用 |
+| `--app FILE` | 提供已构建好的原应用：APK、App Bundle（`.aab`）或一组 APK（`.apks`、`.xapk`、`.apkm`），或 iOS 应用的 `.ipa`、`.app` 或 Xcode 归档（`.xcarchive`，后两者可压缩为 ZIP），代替构建项目，例如项目无法在本机构建时。旧名称 `--apk FILE` 仍可使用 |
 | `--continue` | 继续此应用未完成的迁移，而不是新建 |
 | `--skip-existing` | 配合 `--into`，跳过代码检查认为 HarmonyOS 应用中已具备的功能，不在手机上试验这些功能 |
 | `--into FOLDER` | 从该文件夹中您自己的 HarmonyOS 项目开始，而非空应用，见[从已有的 HarmonyOS 应用开始](#从已有的-harmonyos-应用开始) |
@@ -204,7 +204,7 @@ harmonify 将 HarmonyOS 项目复制到迁移文件夹，在副本上工作，�
 
 屏幕显示已完成的步骤、已运行时间，以及 AI 统计的已可用、进行中和待处理功能。
 下方的**功能** 列出每项功能及结果；**活动** 按时间顺序列出 AI 的实际操作，如构建、安装、对照两部手机的界面、编写代码。
-AI 服务较慢时，屏幕会说明正在等待 AI 回复。
+某个步骤与 AI 交互时，下方有一行说明 AI 当前在做什么：正在等待 AI 回复、正在思考、正在探索、编码、构建或测试、附上服务的回应正在重试（例如 `正在重试 4/5 · 503 Service Unavailable`），或正在重新连接。按 **?** 可查看 AI 工具最近一次重试的错误。
 
 - **↑↓** 选择功能并查看结果说明，**Esc** 返回。
 - **←→** 切换到**时间** 页（时间用在哪里、进度、什么拖慢了迁移）和 **Token** 页（按类型、轮次列出用量）。窗口较小时，用 **↑↓** 滚动这些页面。
@@ -518,7 +518,7 @@ harmonify config reset <key>        # 恢复默认值
 | 选项 | 示例 | 作用 |
 |---|---|---|
 | `--ai <name>` | `harmonify migrate ~/Projects/MyApp --ai gpt` | 此次迁移使用的 AI：`claude`、`gpt` 或 `custom` |
-| `--app <file>` | `harmonify migrate ~/Projects/MyApp --app path/to/app.apk` | 运行此应用（APK、`.ipa` 或 `.app`），代替构建 |
+| `--app <file>` | `harmonify migrate ~/Projects/MyApp --app path/to/app.apk` | 运行此应用（APK、`.aab`、`.apks`、`.xapk`、`.apkm`、`.ipa`、`.app` 或 `.xcarchive`），代替构建 |
 | `--continue` | `harmonify migrate ~/Projects/MyApp --continue` | 继续未完成的迁移，而非新建 |
 | `--into <folder>` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp` | 从自己的 HarmonyOS 项目开始，而非空应用，见[详情](#从已有的-harmonyos-应用开始) |
 | `--skip-existing` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp --skip-existing` | 配合 `--into`，不在手机上试验代码检查认为已具备的功能 |

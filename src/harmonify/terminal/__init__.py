@@ -31,9 +31,9 @@ from harmonify.terminal import keys
 if TYPE_CHECKING:
     from harmonify.config import ConfigError
 
-Colour = Literal["green", "yellow", "grey", "blue", "red", "cyan", "bold"]
+Colour = Literal["green", "yellow", "grey", "blue", "red", "cyan", "magenta", "bold"]
 CODES: dict[Colour, str] = {"green": "32", "yellow": "33", "grey": "90", "blue": "34", "red": "31", "cyan": "36",
-                            "bold": "1"}
+                            "magenta": "35", "bold": "1"}
 STATE_COLOUR: dict[str, Colour] = {
     "running": "green", "waiting": "yellow", "answer": "yellow", "stopped": "grey", "done": "blue", "missing": "red",
     "unavailable": "red", "✓": "green", "✗": "red", "!": "yellow",  # doctor's marks
@@ -960,6 +960,17 @@ class _Watched:
 
 
 SPIN, SPIN_PLAIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏", "|/-\\"  # a step under way's turning mark; the plain one where braille can't show
+# harmonify's working mark: six pieces cross from the original to the HarmonyOS side, 16 frames of
+# 3 cells; U+2800 is a blank cell, never a space, so its width never changes
+WORKING = "⠿⠀⠀⠷⠁⠀⠷⠀⠁⠧⠂⠁⠧⠀⠃⠇⠄⠃⠇⠀⠇⠆⠁⠇⠆⠈⠇⠄⠊⠇⠄⠘⠇⠀⠜⠇⠀⠸⠇⠀⠸⠇⠀⠸⠇⠿⠀⠀"
+
+
+def turning(n: int) -> str:
+    """Frame `n` of the working mark; |/-\\ where braille can't show."""
+    if not keys.tty.braille():
+        return SPIN_PLAIN[n % len(SPIN_PLAIN)]
+    k = n % (len(WORKING) // 3)
+    return WORKING[3 * k:3 * k + 3]
 
 
 @contextlib.contextmanager

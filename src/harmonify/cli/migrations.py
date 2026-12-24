@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,7 +13,7 @@ from pathlib import Path
 from harmonify import config, terminal
 from harmonify.messages import t
 from harmonify.ai import backend as ai
-from harmonify.migration import activity, estimate, finish, index, layout, pause, records, rules
+from harmonify.migration import activity, estimate, finish, index, layout, pause, records, rules, stream
 from harmonify.migration.layout import Migration
 from harmonify.migration.index import Entry, View
 from harmonify.system import host
@@ -109,6 +110,52 @@ def ago(d: datetime, now: datetime | None = None) -> str:
 def duration(seconds: float) -> str:
     n = int(seconds // 60)
     return t("time.min", n=n) if n < 60 else t("time.hours", h=n // 60, m=n % 60)
+
+
+def took(seconds: float | None) -> str:
+    """A time as the whole screen says it ("18 s", "2 min", "1 h 12 min"); "" when not known."""
+    return "" if seconds is None else t("working.seconds", n=int(seconds)) if seconds < 60 else duration(seconds)
+
+
+def _cause(r: ai.Retry | None) -> str:
+    """The error a retry names, as the line says it: up to its first ":", ";", "(" or address, at most 40 characters
+    (its whole text is behind `?`)."""
+    text = re.split(r"[:;(]|https?://", r.cause)[0].strip() if r is not None else ""
+    return text if len(text) <= 40 else text[:39].rstrip() + "…"
+
+
+def ai_now(s: stream.Status, word: str) -> list[str]:
+    """The status line's words for what an AI session does: its head, then its details (`word`: the open tool
+    use's, screen.ai.*). A time not known is left out; none after the session's result."""
+    r = s.retry
+    match s.kind:
+        case "waiting":
+            parts = [t("screen.ai.waiting"), took(s.since)]
+        case "thinking":
+            parts = [t("screen.ai.thinking"), took(s.since)]
+        case "answering":
+            parts = [t("screen.ai.working")]
+        case "tool":
+            parts = [t(f"screen.ai.{word}"), took(s.since)]
+        case "background":
+            parts = [t("screen.ai.working"), t("screen.ai.background", n=s.background), took(s.since)]
+        case "compacting":
+            parts = [t("screen.ai.compacting"), t("screen.ai.compacting_why")]
+        case "compacted":
+            parts = [t("screen.ai.compacted"), took(s.took)]
+        case "rate_limit" if r is not None and r.attempt and r.limit:
+            parts = [t("screen.ai.rate_limit", n=r.attempt, limit=r.limit)]
+        case "rate_limit":
+            parts = [t("screen.ai.rate_limit_plain")]
+        case "retrying" if r is not None and r.attempt and r.limit:
+            parts = [t("screen.ai.retrying", n=r.attempt, limit=r.limit), _cause(r)]
+        case "retrying":
+            parts = [t("screen.ai.retrying_plain"), _cause(r)]
+        case "done":
+            parts = []
+        case _:  # starting, network: the sentence alone
+            parts = [t(f"screen.ai.{s.kind}")]
+    return [p for p in parts if p]
 
 
 def left_text(left: estimate.Left | None) -> str:
@@ -436,6 +483,11 @@ def detail(v: View, width: int | None = None) -> list[str]:
     if v.state == "waiting":  # a device wait: what to do and what ends it
         p = pause.opened(m, v.runs) or {}
         told[:0] = pause.then_lines(v.detail, pause.with_declined(v.runs, p))
+    if usable and v.state == "running" and (session := records.open_session(m, v.runs)) is not None:
+        doing = activity.Activity(m.work, None, backend := ai.of(record))  # names the open tool's word
+        doing.fix = session.get("type") == "build-fix-round"  # its words come from the tools' names alone
+        if (s := stream.status_of(m.sessions / session["stream"], backend, doing.feed)) and (said := ai_now(s, doing.word())):
+            told.append(terminal.printable(" · ".join(said)))  # the live screen's line, no mark
     if usable and v.state == "stopped" and v.detail == "crash-loop" and \
             (command := ai.of(index._record(v.entry.folder) or {}).fix(_end(v).get("text") or "")):
         told.insert(0, t("end.fix", command=command))

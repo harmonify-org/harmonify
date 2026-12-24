@@ -987,12 +987,12 @@ def start(m: Migration, record: dict[str, object], has_app: bool, sign: signing.
 
 
 def app_needs(m: Migration) -> apk.Needs | None:
-    """What the saved APK needs of an Android device (the timed pick's order); None without a readable one (a first
-    run's, before its build)."""
-    from harmonify.migration.agent_loop import ORIGINAL_APK  # agent_loop imports this module
+    """What the saved APK, with a split set's parts, needs of an Android device (the timed pick's order); None without
+    a readable one (a first run's, before its build)."""
+    from harmonify.migration.agent_loop import ORIGINAL_APK, original_parts  # agent_loop imports this module
 
     try:
-        return apk.needs(m.records / ORIGINAL_APK)
+        return apk.needs(m.records / ORIGINAL_APK, original_parts(m))
     except ValueError:
         return None
 

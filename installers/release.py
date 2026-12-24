@@ -15,7 +15,7 @@ uv's archives from uv's releases): a file already there is used as it is, so the
 The wheel is built from a copy of the repository with --main as update.MAIN_HOST (harmonify update's manifest host),
 and --version as its version; a --wheel built before must name the same main host.
 
---tag is the release tag, vX.Y.Z, vX.Y.Z-canary.N, vX.Y.Z-nightly.YYYYMMDD or vX.Y.Z-beta.N: it must name the wheel's
+--tag is the release tag, vX.Y.Z, vX.Y.Z-dev.N, vX.Y.Z-nightly.YYYYMMDD or vX.Y.Z-beta.N: it must name the wheel's
 version (X.Y.Z, X.Y.Z.devN, X.Y.ZaYYYYMMDD, X.Y.ZbN), checked before anything is downloaded. --zip, with exactly one
 --platform and no --cn, writes DIR/harmonify-<version>-<platform>.zip with the contents of OUT/main and this
 checkout's README.md and docs/ beside the installer."""
@@ -132,13 +132,13 @@ def write(out: Path, version: str, python: str, inputs: dict[str, list[tuple[str
 
 
 def tag_version(tag: str) -> str:
-    """The version a release tag names, in the wheel's form (PEP 440): vX.Y.Z is X.Y.Z, vX.Y.Z-canary.N X.Y.Z.devN,
+    """The version a release tag names, in the wheel's form (PEP 440): vX.Y.Z is X.Y.Z, vX.Y.Z-dev.N X.Y.Z.devN,
     vX.Y.Z-nightly.YYYYMMDD X.Y.ZaYYYYMMDD and vX.Y.Z-beta.N X.Y.ZbN."""
-    m = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(canary|beta)\.([1-9]\d*)|-(nightly)\.(\d{8}))?", tag)
+    m = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(dev|beta)\.([1-9]\d*)|-(nightly)\.(\d{8}))?", tag)
     if not m:
-        raise SystemExit(f"release.py: the tag {tag!r} isn't vX.Y.Z, vX.Y.Z-canary.N, vX.Y.Z-nightly.YYYYMMDD or"
+        raise SystemExit(f"release.py: the tag {tag!r} isn't vX.Y.Z, vX.Y.Z-dev.N, vX.Y.Z-nightly.YYYYMMDD or"
                          " vX.Y.Z-beta.N")
-    suffix = {"canary": f".dev{m[3]}", "beta": f"b{m[3]}", "nightly": f"a{m[5]}", None: ""}
+    suffix = {"dev": f".dev{m[3]}", "beta": f"b{m[3]}", "nightly": f"a{m[5]}", None: ""}
     return m[1] + suffix[m[2] or m[4]]
 
 
@@ -355,7 +355,7 @@ def main() -> None:
     g = a.add_mutually_exclusive_group()
     g.add_argument("--wheel", type=Path, help="a harmonify wheel built before (default: built now)")
     g.add_argument("--version", help="the version the wheel built now gets (default: pyproject's)")
-    a.add_argument("--tag", help="the release tag, vX.Y.Z or with -canary.N, -nightly.YYYYMMDD or -beta.N: must"
+    a.add_argument("--tag", help="the release tag, vX.Y.Z or with -dev.N, -nightly.YYYYMMDD or -beta.N: must"
                    " name the wheel's version")
     a.add_argument("--zip", type=Path, help="also write the one platform's folder as a zip into this folder")
     args = a.parse_args()

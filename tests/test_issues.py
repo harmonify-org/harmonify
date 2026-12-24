@@ -1168,6 +1168,23 @@ def test_an_account_given_on_the_card_takes_the_first_ones_place_and_keeps_the_o
         secrets.Account("boss", "boss-pass", "", "admin")]
 
 
+def test_the_fix_mode_says_what_the_ai_session_does(tmp_path):
+    """The fix mode's screen has the status line of the AI session that runs, as the live screen does."""
+    from harmonify.cli import issues_screen
+    from harmonify.migration.activity import State
+    from harmonify.migration.stream import Steady, StreamLog
+    from test_records import mig
+
+    m = mig(tmp_path / "Cool_20261024-120000")
+    state, now = State(m, "Cool"), [0.0]
+    view = issues_screen.View(m, state, interactive.Steps(m))
+    state.attach(StreamLog(state.activity.backend, clock=lambda: now[0]))
+    state.shown = Steady(clock=lambda: now[0])
+    state.ai.feed(json.dumps({"type": "system", "subtype": "init", "session_id": "s", "cwd": "w"}))
+    now[0] = 30
+    assert any("Waiting for the AI's reply · 30 s" in line for line in issues_screen.frame(view, 120, 40, None))
+
+
 def test_only_rows_behind_a_login_offer_the_test_account_card(m):
     """Only rows behind a login, or written before kinds, offer the test account card; a key's row doesn't."""
     from harmonify.cli import issues_screen

@@ -19,11 +19,17 @@ from harmonify.messages import printable, t
 from harmonify.migration import features, pause, records, talk, translation
 from harmonify.migration import tokens as token_counts
 from harmonify.migration.activity import ORIGINAL, PHONE, Entry, Paused, State
-from harmonify.terminal import blocks, keys
+from harmonify.terminal import blocks, keys, screen
 
 WIDE = 100  # columns from which the feature list and the Activity list show side by side
 LIST = 46  # the feature list's columns beside the Activity list
-WAITING = 60  # seconds of the AI's quiet before the screen says it waits for its reply
+# the status line's colour for what the AI session waits on (harmonify.migration.stream.Status)
+# yellow: a slowdown that fixes itself; red only for what the user must act on, never here
+AI_COLOURS: dict[str, terminal.Colour] = {
+    "starting": "grey", "waiting": "magenta", "thinking": "magenta", "answering": "green", "tool": "green",
+    "background": "green", "compacting": "cyan", "compacted": "cyan", "retrying": "yellow", "rate_limit": "yellow",
+    "network": "yellow"}
+SELF_FIXING = ("usage-limit", "network", "ai-busy", "retry")  # the AI's waits that end by themselves: yellow
 GRAPH = 6  # a graph's rows
 SPAN = 20 * 60  # seconds the token rate looks back
 # a pause's lines that say what ends it: grey, on the key line under its offers
@@ -322,6 +328,8 @@ def _keys(state: State, width: int, asking: bool = False) -> list[str]:
     parts = [key("←→", t("screen.key.pages")), key("↑↓", t("screen.key.features" if run else "screen.key.scroll"))]
     if not run or state.cursor is not None:
         parts.append(key("Esc", t("screen.key.back")))
+    if run and not state.telling and (log := state.ai) is not None and log.healed and log.status().kind != "done":
+        parts.append(key("?", t("screen.key.details")))
     if run and state.box_shown and not state.telling:  # the last to go before the stop key: nothing else says it
         parts.append(key("S", t("screen.key.say")))
     if run and state.box_shown and state.telling:  # the line typed on: its own keys
@@ -356,12 +364,30 @@ def _footer(state: State, width: int, asking: bool = False) -> list[tuple[int, l
     return [*out, (100, _keys(state, width, asking))]
 
 
-def _status(state: State) -> str:
-    """Under the page: only what the Activity list can't say, the AI waited for."""
-    if state.pause is None and state.steps["migrating"].status == "now" and (quiet := state.activity.quiet()) >= WAITING:
-        return terminal.paint("○ " + t("screen.waiting_ai", time=migrations.duration(quiet)), "yellow") \
-            + "  " + terminal.paint(t("screen.waiting_ai.note"), "grey")
-    return ""
+def _status(state: State, width: int) -> list[str]:
+    """Under the page: what the AI session that runs does, in any step, behind the working mark (a frame a screen
+    tick), and after `?` the error its AI tool last retried under it, wrapped. Nothing during a pause: its card
+    says why."""
+    if state.pause is not None or (log := state.ai) is None or (doing := log.status()).kind == "done":
+        state.shown.clear()
+        return []
+    if (shown := state.shown.show(doing, state.activity.word())) is None:
+        return []
+    s, word = shown
+    head, *details = map(_safe, migrations.ai_now(s, word))
+    mark = terminal.turning(int(time.monotonic() / screen.frame_time()))  # a frame each frame its screen draws
+    line = terminal.paint(f"{mark} {head}", AI_COLOURS[s.kind]) + "".join(terminal.paint(" · " + d, "grey")
+                                                                           for d in details)
+    if not (state.detail and (healed := log.healed)):
+        return [line]
+    error = f"{_safe(healed[0])} · {migrations.took(log.clock() - healed[1])}"
+    return [line, *(terminal.paint(x, "grey") for x in terminal.wrap(error, width, " " * (terminal._width(mark) + 1)))]
+
+
+def turns(state: State) -> bool:
+    """The live screen draws ten times a second for the AI line's working mark: not on the classic Windows console,
+    which draws a frame slowly (the same test as its plain mark)."""
+    return state.ai is not None and state.pause is None and keys.tty.braille()
 
 
 def _tell(state: State, width: int) -> list[str]:
@@ -449,10 +475,9 @@ def _place(entry: Entry) -> str:
 def _activity(state: State, width: int, rows: int) -> list[str]:
     """What was done, the newest at the foot: each action with its place under it and its age at the end, a
     repeated one counted on one line, and each feature's result where it came. The action in progress is the last
-    line, marked."""
-    live = state.pause is None and any(s.status == "now" for s in state.steps.values())
-    waits = bool(_status(state))
-    title = terminal.paint(t("screen.activity"), "bold") + ("  " + terminal.paint("●", "cyan") if live and not waits else "")
+    line, marked while it runs."""
+    live = state.pause is None and any(s.status == "now" for s in state.steps.values()) and state.activity.busy()
+    title = terminal.paint(t("screen.activity"), "bold") + ("  " + terminal.paint("●", "cyan") if live else "")
     now, ios = time.time(), state.platform == "ios"
     zh = translation.shown(state.m)
     items: list[tuple[float, list[str]]] = []
@@ -460,12 +485,12 @@ def _activity(state: State, width: int, rows: int) -> list[str]:
     for k, e in enumerate(history):
         if not e.key:
             continue
-        current = live and k == len(history) - 1 and state.activity.busy()
+        current = live and k == len(history) - 1
         key = e.key + ("_ios" if ios and e.key in ("build_fix_build", "reading") else "")
         text = _safe(t(f"now.{key}", device=state.simulator, xcode=state.xcode))
         times = "  " + terminal.paint(t("screen.times", n=e.times), "grey") if e.times > 1 else ""
         mark = terminal.paint("●", "cyan") if current else terminal.paint("·", "grey")
-        when = t("screen.age.now") if current and not waits else _age(now - e.at)
+        when = t("screen.age.now") if current else _age(now - e.at)
         place = _safe(_place(e))
         # the count and the age always show: a long action is cut for them
         room = width - terminal._width(when) - terminal._width(times) - 2
@@ -666,16 +691,17 @@ def _pause_lines(state: State, p: Paused, inner: int, offers: bool, tight: bool 
         wrapped[0] = mark + wrapped[0][len(mark):]
         return _paint_rows(wrapped, colour)
 
-    cause = pause.cause_text(p.cause, p.params)
     now = time.time()  # the wall clock: a computer that slept shows the time that really passed
+    then = t("time.min", n=max(1, math.ceil((p.next - now) / 60)))
+    cause = pause.cause_text(p.cause, p.params)
     # `least`: a window too short for the rest: what happened, the data-loss line and the offers
     out = [*([] if least else [terminal.paint("‖ " + t("screen.paused", time=migrations.duration(
         max(now - p.since, 0))), "yellow"), ""]),
-           *rows(cause if cause.startswith("harmonify") else cause[:1].upper() + cause[1:], "bold")]
+           *rows(cause if cause.startswith("harmonify") else cause[:1].upper() + cause[1:],
+                 "yellow" if p.cause in SELF_FIXING else "bold")]
     ends = [t("pause.usage_limit.then")] if p.cause == "usage-limit" and "retry" not in p.params else \
         [t({"install_blocked": "pause.install_blocked.then", "storage": "pause.storage.then",
-            "retry": "pause.retry.then"}.get(p.cause, "pause.network.then"),
-           time=t("time.min", n=max(1, math.ceil((p.next - now) / 60))))] \
+            "retry": "pause.retry.then"}.get(p.cause, "pause.network.then"), time=then)] \
         if p.cause in ("network", "ai-busy", "install_blocked", "storage", "retry") else []
     losses, continues = {t(k) for k in LOSSES}, {t(k) for k in CONTINUES}
     lines = pause.then_lines(p.cause, p.params)
@@ -765,7 +791,7 @@ def frame(state: State, width: int, height: int, notice: str | None, asking: boo
     said += [(20, blocks.marked("!", _safe(text), width)) for text in state.notices]
     # the Ctrl+C prompt, the Ctrl+Z hint, "Stopping…": what the user acts on now, never dropped
     urgent = blocks.marked("!", notice, width) if notice else []
-    status = _status(state)
+    status = _status(state, width)
     tight = height < 28
     head = _head(state, width, tight)
     offered = bool(p and p.offers)  # the arrows pick an offer: the key line says only how to stop
@@ -774,7 +800,7 @@ def frame(state: State, width: int, height: int, notice: str | None, asking: boo
     state.box_shown = state.page == "run" and state.typing and not offered and height >= 20 and not state.heard
     foot = _footer(state, width, offered)
     extra = [*said, *foot]  # in the order they show
-    fixed = len(head) + len(urgent) + (2 if status else 0) + 1
+    fixed = len(head) + len(urgent) + (len(status) + 1 if status else 0) + 1
     kept: list[int] = []
     for i in sorted(range(len(extra)), key=lambda i: -extra[i][0]):
         # the page keeps 12 lines before anything but the key line is added: the notices go first, then the footer's
@@ -782,7 +808,7 @@ def frame(state: State, width: int, height: int, notice: str | None, asking: boo
             kept.append(i)
     marks = [row for i in sorted(kept) if i < len(said) for row in extra[i][1]]
     tell = _tell(state, width) if state.box_shown else []
-    bottom = [*tell, *([""] if tell and not tight else []), *marks, *urgent, *([status, ""] if status else []),
+    bottom = [*tell, *([""] if tell and not tight else []), *marks, *urgent, *([*status, ""] if status else []),
               *(row for i in sorted(kept) if i >= len(said) for row in extra[i][1])]
     rows = max(height - len(head) - len(bottom) - (0 if tight else 1), 1)
     page = _run_page(state, width, rows) if state.page == "run" else \

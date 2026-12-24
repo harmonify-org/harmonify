@@ -922,6 +922,7 @@ def frame(view: View, width: int, height: int, notice: str | None, asking: bool 
             and messages.has(f"now.{now}"):
         foot.append(P("●", "cyan") + " " + P(terminal._cut(_safe(t(f"now.{now}", device=state.simulator,
                                                                     xcode=state.xcode)), width - 2), "grey"))
+    foot += live._status(state, width)  # what the AI session of a step does
     if view.running() and height >= 30:
         one = state.source in ("", "emulator", "simulator")
         foot += [P(terminal._cut(t(f"screen.footer.keep{'_awake' if state.awake else ''}{'_one' if one else ''}"), width),

@@ -17,12 +17,13 @@ import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from harmonify import config
 from harmonify.ai import backend
 from harmonify.ai.backend import (
-    AccountError, Ended, Event, Kind, Login, Model, Retry, ServiceError, Started, Stderr, Tokens, ToolResult, ToolUse,
+    AccountError, Block, Ended, Event, Kind, Login, Model, Retry, ServiceError, Started, Stderr, Tokens, ToolResult,
+    ToolUse,
 )
 from harmonify.ai import session_log
 from harmonify.ai.codex import errors, sandbox, tested
@@ -550,6 +551,10 @@ def _num(v: object) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) else 0
 
 
+BLOCKS: dict[object, Literal["thinking", "answer", "compaction"]] = {
+    "reasoning": "thinking", "agent_message": "answer", "context_compaction": "compaction"}
+
+
 def _returned(item: dict) -> str:
     """What a completed item gave the AI, each type from its own field (Codex 0.167's shapes): a command its
     output, an MCP call its result's text (a failed call's reason too: its `error` is often null), a web search its
@@ -621,8 +626,12 @@ class Reader:
             self.last, self.started = "", set()
             self.new_round()
             return [Started(str(ev.get("thread_id") or ""), self.work)]
+        if kind == "turn.started":  # another turn of the session (for what the customer said): no block streams yet
+            return [Block(None)]
         if kind in ("item.started", "item.updated", "item.completed"):
             out: list[Event] = []
+            if (block := BLOCKS.get(item.get("type"))) and kind != "item.updated":
+                out.append(Block(block if kind == "item.started" else None))
             iid = str(item.get("id", ""))
             if item.get("type") == "agent_message" and kind == "item.completed":
                 self.last = str(item.get("text") or "")
@@ -656,7 +665,11 @@ class Reader:
             err = ev.get("error") if isinstance(ev.get("error"), dict) else {}
             text = str(err.get("message") or ev.get("message") or "")
             if kind == "error" and errors.RETRY.match(text):
-                return [Retry(text, "waiting for network" in text.lower())]
+                n, limit, said = parts.groups() if (parts := errors.NOTICE.match(text)) else (None, None, "")
+                status = errors.STATUS.search(said := said or "")
+                return [Retry(text, "waiting for network" in text.lower(), int(n) if n else None,
+                              int(limit) if limit else None, (status.group(1) if status else said).strip(),
+                              int(status.group(1)[:3]) if status else None)]
             out = []
             if (found := errors.match(text)) is not None:
                 out.append(AccountError(found, text, errors.resets_at(text) if found == "usage-limit" else None))  # type: ignore[arg-type]

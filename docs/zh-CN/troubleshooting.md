@@ -119,7 +119,7 @@ harmonify 只在沙箱中运行 AI 命令。如果沙箱无法启动，迁移就
 **提示这是应用安装包（APK 或 iOS 应用安装包）。** harmonify 需要源代码。请提供项目文件夹；若有 APK 或 `.ipa`，可另外用 `--app FILE` 提供。
 
 **原应用无法构建。** AI 会在 harmonify 的项目副本中修复构建，不会事先询问，除非 `harmonify config fix_original_build` 为 `no`。
-也可以通过 `--app FILE` 提供已构建好的应用（APK，或 iOS 应用的 `.ipa` 或 `.app`）。两者都没有时只对照源代码，检查范围会缩小。iOS 应用的 AI 构建修复需要 Xcode 27 或更新版本（需 macOS 26.6 或更新版本）。
+也可以通过 `--app FILE` 提供已构建好的应用（APK、App Bundle 或一组 APK，或 iOS 应用的 `.ipa`、`.app` 或 Xcode 归档）。两者都没有时只对照源代码，检查范围会缩小。iOS 应用的 AI 构建修复需要 Xcode 27 或更新版本（需 macOS 26.6 或更新版本）。
 
 **Windows：提示文件仅大小写不同，或 Windows 无法保存此名称。** Windows 无法区分这些文件，请在原项目中重命名其中一个，再重试。
 

@@ -7,6 +7,7 @@ import select
 import signal
 import struct
 import sys
+import threading
 import time
 
 import psutil
@@ -17,8 +18,12 @@ from harmonify.ai import codex
 from harmonify.cli.migrate import end_screen, frame
 from harmonify.migration import agent_loop, features, layout, phones, records
 from harmonify.migration.activity import COMPARING, PAGES, Activity, Paused, State, so_far
+from harmonify.ai.backend import Retry
+from harmonify.cli import migrations
+from harmonify.migration.stream import Status, Steady, StreamLog
 from harmonify.system import host
 from harmonify.terminal import _width
+from harmonify.terminal import keys as terminal_keys
 from harmonify.terminal import restore
 
 from conftest import denied
@@ -156,27 +161,112 @@ def test_the_activity_list_shows_places_never_commands(tmp_path, monkeypatch, sh
     assert a.now == "build_fix_build"
 
 
-def test_a_quiet_ai_is_said_but_a_long_command_is_not(tmp_path, monkeypatch):
-    """A quiet AI stream for a minute with no command running says it waits for the AI; a long build is no wait."""
+def test_the_line_says_what_the_ai_does_in_calm_words(tmp_path):
+    """The line under the Activity list says what the AI does, in calm words: Waiting for the AI's reply while its
+    request is out, the open tool's word with its own time; a new state shows once it lasted half a second; a retry
+    says its count and the service's answer, never a host or the whole error (that is behind `?`); nothing during a
+    pause, after the session's result or without a session, and a word held before a pause doesn't come back
+    after it."""
+    m = mig(tmp_path / "Cool_20261024-120000")
+    state = State(m, "Cool")
+    state.begin("migrating")
+    a, now = state.activity, [0.0]
+    state.ai = StreamLog(a.backend, clock=lambda: now[0])
+    state.shown = Steady(clock=lambda: now[0])
+
+    def said(at, ev):  # the session's stream reaches the log and the Activity list alike
+        now[0] = at
+        line = json.dumps(ev)
+        state.ai.feed(line)
+        a.feed(line)
+
+    def shown(at):
+        now[0] = at
+        return "\n".join(map(plain, frame(state, 100, 40, None)))
+
+    said(0, {"type": "system", "subtype": "init", "session_id": "s", "cwd": str(m.work)})
+    assert "Waiting" not in shown(0.2)  # nothing lasted half a second yet
+    assert "Waiting for the AI's reply · 30 s" in shown(30)
+    said(31.5, {"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "./hmfy build"}}]}})
+    assert "Waiting for the AI's reply · 31 s" in shown(31.8)  # the build hasn't lasted half a second: it holds
+    assert "Building · 4 min" in shown(300)
+    said(301, {"type": "system", "subtype": "api_retry", "attempt": 1, "max_retries": 10, "error_status": None,
+               "error": "unknown"})
+    text = shown(305)
+    assert "Reconnecting… waiting for network" in text
+    for gone in ("Waiting for", "api.anthropic.com", "last reply", "replies", "↳", "unknown"):
+        assert gone not in text, gone
+    assert "? details" in text
+    state.detail = True
+    lines = list(map(plain, frame(state, 100, 40, None)))
+    at = next(i for i, line in enumerate(lines) if "Reconnecting… waiting for network" in line)
+    assert "unknown (attempt 1/10) · 4 s" in lines[at + 1]
+    state.ai.healed = ("503 Service Unavailable: The upstream model provider is temporarily overloaded. Try again "
+                       "later.", 301)
+    lines = list(map(plain, frame(state, 80, 40, None)))  # the whole error, wrapped at the window's edge
+    at = next(i for i, line in enumerate(lines) if "Reconnecting… waiting for network" in line)
+    assert lines[at + 1].endswith("temporarily") and lines[at + 2].strip() == "overloaded. Try again later. · 4 s"
+    state.detail = False
+    assert "unknown (attempt" not in shown(305)
+    state.pause = Paused("network", {}, time.time(), time.time() + 60)
+    assert shown(306).count("Reconnecting… waiting for network") == 1  # the card says it; no line
+    state.pause = None
+    said(307, {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]}})
+    text = shown(307.2)
+    assert "Reconnecting" not in text and "Building" not in text and "Waiting" not in text
+    for n in (1, 2):
+        said(310 + n, {"type": "system", "subtype": "api_retry", "attempt": n, "max_retries": 10, "error_status": 503,
+                       "error": "server_error"})
+    assert "Retrying 2/10 · 503 Service Unavailable" in shown(320)
+    said(330, {"type": "result", "subtype": "success", "result": "ok", "num_turns": 2})
+    assert "Retrying" not in shown(331) and "Waiting" not in shown(340)  # the result: nothing more to wait for
+    assert "? details" not in shown(340)  # nor a line to say more under
+    state.ai = None
+    assert "Waiting" not in shown(400)  # the session ended
+
+
+def test_a_new_word_waits_half_a_second_and_stays_three():
+    """A state shows once it lasted half a second (by its own time) and, once shown, stays at least 3 s, its time
+    counting on; nothing held, one that lasted shows at once."""
+    now = [0.0]
+    steady = Steady(clock=lambda: now[0])
+
+    def at(t, kind, since, word=""):
+        now[0] = t
+        shown = steady.show(Status(kind, since), word)
+        return shown and (shown[0].kind, shown[1], pytest.approx(shown[0].since))
+
+    assert at(0, "thinking", 0.2) is None
+    assert at(0.5, "thinking", 0.5) == ("thinking", "", 0.5)
+    assert at(1.0, "tool", 0.1, "building") == ("thinking", "", 1.0)  # not half a second yet
+    assert at(2.0, "tool", 1.1, "building") == ("thinking", "", 2.0)  # Thinking holds until 3.5
+    assert at(3.6, "tool", 2.7, "building") == ("tool", "building", 2.7)
+    assert at(3.7, "tool", 0.1, "coding") == ("tool", "building", 2.8)  # another word is another state
+    steady.clear()
+    assert at(3.8, "tool", 0.6, "coding") == ("tool", "coding", 0.6)
+
+
+def test_the_line_says_a_retry_without_its_count_when_the_tool_gives_none():
+    assert migrations.ai_now(Status("rate_limit", 3, Retry("x", False)), "") == ["Rate limited, retrying"]
+    assert migrations.ai_now(Status("rate_limit", 3, Retry("x", False, 2, 5)), "") == ["Rate limited, retrying 2/5"]
+    assert migrations.ai_now(Status("retrying", 3, Retry("x", False)), "") == ["Retrying"]
+    # Codex's whole error when it names no status: the line keeps its first words, never an address
+    cause = "stream disconnected before completion: error sending request for url (https://chatgpt.com/backend-api)"
+    assert migrations.ai_now(Status("retrying", 3, Retry("x", False, 4, 5, cause)), "") == [
+        "Retrying 4/5", "stream disconnected before completion"]
+    assert migrations.ai_now(Status("done", None), "") == []
+
+
+def test_the_step_that_runs_keeps_the_done_ones_in_view(tmp_path):
+    """The step that runs keeps the done ones before it in view; a long action is cut for its age; a command done
+    while an older one runs is not in progress, harmonify's own step is."""
     m = mig(tmp_path / "Cool_20261024-120000")
     state = State(m, "Cool")
     state.begin("migrating")
     a = state.activity
-    a.feed(json.dumps({"type": "system", "subtype": "init", "session_id": "s", "cwd": str(m.work)}))
-    use = {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "./hmfy build"}}
-    a.feed(json.dumps({"type": "assistant", "message": {"content": [use]}}))
-    clock = time.monotonic()
-    monkeypatch.setattr(time, "monotonic", lambda: clock + 601)
-    waiting = messages.t("screen.waiting_ai", time="10 min")
-    shown = "\n".join(frame(state, 100, 40, None))
-    assert a.quiet() == 0 and waiting not in shown and "● building the HarmonyOS app" in shown  # the build still runs
-    monkeypatch.setattr(time, "monotonic", lambda: clock)
-    result = {"type": "tool_result", "tool_use_id": "t1", "content": "ok"}
-    a.feed(json.dumps({"type": "user", "message": {"content": [result]}}))
-    monkeypatch.setattr(time, "monotonic", lambda: clock + 601)
-    shown = frame(state, 100, 40, None)
-    assert waiting in "\n".join(shown)
-    assert "● building the HarmonyOS app" not in "\n".join(shown)  # the build is over: no longer in progress
+    a.set("building")
+    a.idle()
     # the step that runs keeps the done ones before it in view, in its long words while they fit
     state.source = "emulator"
     state.steps["migrating"], state.steps["original"] = type(state.steps["original"])(), type(state.steps["original"])("now")
@@ -196,11 +286,8 @@ def test_a_quiet_ai_is_said_but_a_long_command_is_not(tmp_path, monkeypatch):
     a.feed(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "e1",
                                                                 "content": "ok"}]}}))
     assert not a.busy()
-    a.set("installing_original")  # harmonify's own step with the session's end never said: no wait for the AI
-    assert a.quiet() == 0 and a.busy()
-    a.feed(json.dumps({"type": "system", "subtype": "init", "session_id": "s2", "cwd": str(m.work)}))
-    a.over()  # the session ended without saying so (harmonify ended it): no wait for the AI
-    assert a.quiet() == 0 and waiting not in "\n".join(frame(state, 100, 40, None))
+    a.set("installing_original")  # harmonify's own step with the session's end never said: in progress
+    assert a.busy()
 
 
 def test_token_counts_come_from_the_files_beside_the_sessions(tmp_path):
@@ -1192,3 +1279,146 @@ def test_an_ios_migration_keeps_one_phone_plugged_in(tmp_path):
     text = " ".join(line.strip() for line in frame(state, 120, 40, None))
     assert messages.t("screen.step.iphone_start") in text and messages.t("screen.place.iphone") in text, text
     assert "both phones" in text and "Android" not in text, text
+
+
+def test_the_word_follows_the_open_tool_and_the_dot_what_runs(tmp_path):
+    """The status line's word is the newest tool use still running; the Activity list's dot is on only while its
+    newest action runs."""
+    a = Activity(tmp_path, None)
+
+    def use(i, name, inp):
+        a.feed(json.dumps({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": i, "name": name, "input": inp}]}}))
+
+    def done(i):
+        a.feed(json.dumps({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": i, "content": "ok"}]}}))
+
+    use("r", "Read", {"file_path": str(tmp_path / "source" / "A.java")})
+    assert a.word() == "exploring" and a.busy()
+    use("b", "Bash", {"command": "./hmfy build"})
+    assert a.word() == "building"
+    done("b")
+    assert a.word() == "exploring" and not a.busy()  # the read still runs; the newest action is over
+    done("r")
+    assert a.word() == "working"
+
+    m = mig(tmp_path / "Cool_20261024-120000")
+    state = State(m, "Cool")
+    state.begin("migrating")
+    state.activity = a
+
+    def dotted():
+        return [line for line in map(plain, frame(state, 100, 40, None)) if "●" in line and "Migrating" not in line]
+
+    assert dotted() == []
+    use("i", "Bash", {"command": "./hmfy install"})
+    assert len(dotted()) == 2  # the title's and the newest row's
+
+
+def test_a_build_fix_session_says_its_words(tmp_path):
+    """The build-fix session's own Activity names the line's word: an edit of a build file is Coding."""
+    state = State(mig(tmp_path / "Cool_20261024-120000"), "Cool")
+    state.begin("migrating")
+    fix = Activity(tmp_path, None)
+    fix.fix = True
+    state.activity, now = fix, [0.0]
+    state.ai = StreamLog(fix.backend, clock=lambda: now[0])
+    state.shown = Steady(clock=lambda: now[0])
+    line = json.dumps({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": "e", "name": "Edit", "input": {"file_path": "app/build.gradle"}}]}})
+    state.ai.feed(line)
+    fix.feed(line)
+    now[0] = 5
+    assert "Coding · 5 s" in "\n".join(map(plain, frame(state, 100, 40, None)))
+
+
+def test_the_mark_turns_ten_times_a_second(tmp_path, monkeypatch):
+    """While the AI line shows, its working mark turns ten times a second and nothing else on the screen moves; the
+    screen reads keys every FAST seconds then, every TICK otherwise. A screen that draws once a tick turns it a frame
+    a tick, never skipping frames."""
+    from types import SimpleNamespace
+
+    from harmonify.terminal import screen
+
+    state = State(mig(tmp_path / "Cool_20261024-120000"), "Cool")
+    state.begin("migrating")
+    clock = [0.0]
+    state.ai = StreamLog(state.activity.backend, clock=lambda: clock[0])
+    state.shown = Steady(clock=lambda: clock[0])
+    clock[0] = 30.0
+    monkeypatch.setattr(terminal_keys.tty, "braille", lambda: True)
+    now = [1000.05]
+    state.opened = now[0]  # read from the real clock: the header's minutes would change between the frames
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(screen, "live", SimpleNamespace(fast=lambda: True))
+    first = list(map(plain, frame(state, 100, 40, None)))
+    now[0] += screen.FAST
+    second = list(map(plain, frame(state, 100, 40, None)))
+    changed = [(a, b) for a, b in zip(first, second, strict=True) if a != b]
+    assert len(changed) == 1, changed
+    a, b = changed[0]
+    at = next(i for i, (x, y) in enumerate(zip(a, b)) if x != y)
+    assert a[:at] == b[:at] and a[at + 3:] == b[at + 3:] and "Starting" in a  # only the mark's three cells
+    monkeypatch.setattr(screen, "live", SimpleNamespace(fast=lambda: False))  # the fix mode's, the classic console's
+    assert list(map(plain, frame(state, 100, 40, None))) == list(map(plain, frame(state, 100, 40, None)))
+    still = list(map(plain, frame(state, 100, 40, None)))
+    now[0] -= screen.FAST
+    assert list(map(plain, frame(state, 100, 40, None))) == still  # one frame a tick: 0.1 s later, the same
+    reads: list[float] = []
+    for fast in (True, False):
+        shown = screen.Live(lambda w, h, n: [], "stop?", fast=lambda: fast)  # noqa: B023
+        monkeypatch.setattr(shown, "_paint", lambda: None)
+        monkeypatch.setattr(screen.keys, "read_key", lambda fd, timeout: reads.append(timeout) or shown._stop.set())  # noqa: B023
+        shown.fd = 0
+        shown._tick()
+    assert reads == [screen.FAST, screen.TICK]
+
+
+def test_a_frame_between_ticks_redraws_only_its_changed_row():
+    """Between the live screen's ticks a frame redraws only the rows that changed (the AI line's turning mark); a
+    tick's frame still redraws every cell, as it always did."""
+    from textual.drivers.headless_driver import HeadlessDriver
+
+    from harmonify.terminal import canvas
+
+    written: list[str] = []
+
+    class Counting(HeadlessDriver):
+        is_headless = property(lambda self: False)
+
+        def _get_terminal_size(self):
+            return 80, 24
+
+        def write(self, data):
+            written.append(data)
+
+        def flush(self):
+            pass
+
+    app = canvas._Canvas(ansi_color=True, driver_class=Counting)
+    runs = threading.Thread(target=lambda: app.run(mouse=False), daemon=True)
+    runs.start()
+
+    def drawn(lines, whole):
+        written.clear()
+        app.call_from_thread(app.paint, lines, None, None, False, whole)
+        end = time.monotonic() + 5
+        while not written and time.monotonic() < end:  # Textual draws when it is next idle
+            time.sleep(0.01)
+        time.sleep(0.1)
+        return "".join(written)
+
+    try:
+        while not app.is_running:
+            time.sleep(0.01)
+        rows = [f"row {i:02} " + "x" * 60 for i in range(20)]
+        assert all(row in drawn(rows, True) for row in rows)
+        rows[5] = "⠷⠁⠀" + rows[5][3:]
+        between = drawn(rows, False)
+        assert "⠷⠁⠀" in between and not any(f"row {i:02}" in between for i in range(20) if i != 5), between
+        rows[5] = "⠧⠂⠁" + rows[5][3:]
+        assert all(row in drawn(rows, True) for row in rows)
+    finally:
+        app.call_from_thread(app.exit)
+        runs.join(5)

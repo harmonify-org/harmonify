@@ -320,13 +320,13 @@ def test_a_native_verdicts_copies_never_go_through_a_link_nor_over_an_earlier_co
     ("account: needs a login", ("account", "")),  # written before kinds, still read as account
     ("release", ("release", "")), ("failure: export to a full disk", ("failure", "")), ("other: x", ("other", "")),
     ("real: sends an SMS code to a real phone", ("real", "")),
-    ("agc: Weather Service Kit: error 1011900001", ("agc", "")), ("backend: purchase server: no endpoint", ("backend", ""))])
+    ("agc: Map Kit: error 1011900001", ("agc", "")), ("backend: purchase server: no endpoint", ("backend", ""))])
 def test_blocked_category_parses(reason, want):
     assert features.blocked_category(reason) == want
 
 
 @pytest.mark.parametrize("bad", ["login", "tool: put-file", "phone:", "failure:", "nope: x", "tool: Put File: x",
-                                 "agc: capability not configured", "agc: Weather Service Kit:", "agc: : x",
+                                 "agc: capability not configured", "agc: Map Kit:", "agc: : x",
                                  "backend: " + "x" * 61 + ": why"])
 def test_blocked_category_refuses(bad):
     with pytest.raises(ValueError, match="needs a category"):
@@ -346,8 +346,8 @@ def test_a_new_account_reason_names_its_kind(bad):
 
 def test_a_block_names_what_it_waits_for():
     """An `agc` or `backend` block names the service or server before its why; no other reason has a name."""
-    reason = "agc: Weather Service Kit: error 1011900001: Capability is not configured"
-    assert features.blocked_name(reason) == "Weather Service Kit"
+    reason = "agc: Map Kit: error 1011900001: Capability is not configured"
+    assert features.blocked_name(reason) == "Map Kit"
     assert features.blocked_why(reason) == "error 1011900001: Capability is not configured"
     server = "backend: https://api.example.com:8443/v1: returns 404"  # a server's own colons stay in its name
     assert features.blocked_category(server) == ("backend", "")

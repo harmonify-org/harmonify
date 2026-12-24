@@ -33,9 +33,10 @@ from textual import app as textual_app
 from textual import events
 from textual.app import App
 from textual.driver import Driver
-from textual.geometry import Size
+from textual.geometry import Region, Size
 from textual.message import Message
-from textual.widgets import Static
+from textual.strip import Strip
+from textual.widget import Widget
 
 from harmonify import masking
 
@@ -63,6 +64,25 @@ _idle = threading.Event()  # Textual's key reader found nothing more to read, or
 _idle.set()
 
 
+class _Lines(Widget):
+    """The lines an app shows, drawn a row at a time: a refresh of one row redraws only that row."""
+
+    def __init__(self, id: str) -> None:  # noqa: A002
+        super().__init__(id=id)
+        self.rows = [Text("")]
+
+    def get_content_height(self, container: Size, viewport: Size, width: int) -> int:
+        return len(self.rows)
+
+    def render_line(self, y: int) -> Strip:
+        width, style = self.size.width, self.rich_style
+        if y >= len(self.rows):
+            return Strip.blank(width, style)
+        line = self.rows[y].copy()
+        line.stylize_before(style)
+        return Strip(line.render(self.app.console), line.cell_len).crop_extend(0, width, style)
+
+
 class _Canvas(App, inherit_bindings=False):  # no Ctrl+Q quit, no Ctrl+C notice, no Ctrl+Z of its own
     ENABLE_COMMAND_PALETTE = False
     INLINE_PADDING = 0
@@ -73,7 +93,7 @@ class _Canvas(App, inherit_bindings=False):  # no Ctrl+Q quit, no Ctrl+C notice,
     """
 
     def compose(self):  # noqa: ANN201
-        yield Static("", id="lines", markup=False)
+        yield _Lines(id="lines")
 
     def on_mount(self) -> None:
         self.theme = "ansi-dark"  # the terminal's own colours
@@ -86,8 +106,10 @@ class _Canvas(App, inherit_bindings=False):  # no Ctrl+Q quit, no Ctrl+C notice,
             if size != self.size:
                 self.post_message(events.Resize(size, size))
 
-    def paint(self, lines: list[str], row: int | None, col: int | None, clear: bool = False) -> None:
-        """`clear`: the window first (a framed screen after a resize: the terminal moved its rows)."""
+    def paint(self, lines: list[str], row: int | None, col: int | None, clear: bool = False,
+              whole: bool = True) -> None:
+        """`clear`: the window first (a framed screen after a resize: the terminal moved its rows). `whole`: every
+        cell of the live screen again; else only the rows that changed (its working mark between two ticks)."""
         if clear and self._driver is not None:
             self._driver.write(CLEAR)
         rows = [Text.from_ansi(line) for line in lines] or [Text("")]
@@ -96,11 +118,15 @@ class _Canvas(App, inherit_bindings=False):  # no Ctrl+Q quit, no Ctrl+C notice,
             line.pad_right(max(col + 1 - line.cell_len, 0))
             at = next(i for i in range(len(line.plain) + 1) if cell_len(line.plain[:i]) >= col)
             line.stylize("reverse", at, at + 1)
-        text = Text("\n").join(rows)
-        text.no_wrap = True
-        self.query_one("#lines", Static).update(text)
-        if clear or not self.is_inline:
+        shown = self.query_one(_Lines)
+        before, shown.rows = shown.rows, rows
+        if clear:
+            shown.refresh(layout=True)
             self.refresh(repaint=True)  # every cell again
+        elif whole or len(rows) != len(before):  # every row again, each to the window's edge
+            shown.refresh(layout=len(rows) != len(before))
+        else:  # a refresh of the app too would leave the rows' own refresh pending: drawn again with the next one
+            shown.refresh(*(Region(0, y, shown.size.width, 1) for y, (a, b) in enumerate(zip(before, rows)) if a != b))
 
     def ring(self, note: str) -> None:
         driver = self._driver
@@ -180,13 +206,13 @@ class _UI:
     def alive(self) -> bool:
         return self.thread.is_alive() and self.app.is_running
 
-    def paint(self, lines: list[str], row: int | None = None, col: int | None = None) -> None:
+    def paint(self, lines: list[str], row: int | None = None, col: int | None = None, whole: bool = True) -> None:
         size, before = shutil.get_terminal_size(), self.size
         self.size = size
         if (lines, row, col, size) == self.painted:  # the live screen asks twice a second: drawn once per change
             return
         if self.alive():
-            self.app.call_from_thread(self.app.paint, lines, row, col, self.where == "top" and size != before)
+            self.app.call_from_thread(self.app.paint, lines, row, col, self.where == "top" and size != before, whole)
             self.painted = (lines, row, col, size)
 
     def stop(self) -> None:
@@ -202,9 +228,10 @@ class _UI:
                 _release(self.restorer)
 
 
-def show(lines: list[str], row: int | None = None, col: int | None = None, *, where: Where) -> None:
+def show(lines: list[str], row: int | None = None, col: int | None = None, *, where: Where, whole: bool = True) -> None:
     """`lines` on the app that is up, or on a new one drawing `where`. Each line masked, and refused here
-    (UnicodeEncodeError) when the terminal can't take it, not in Textual's thread."""
+    (UnicodeEncodeError) when the terminal can't take it, not in Textual's thread. `whole`: every row again (False:
+    only the rows that changed)."""
     global _ui
     if _ui is not None and (_ui.where != where or not _ui.alive()):
         close()
@@ -222,7 +249,7 @@ def show(lines: list[str], row: int | None = None, col: int | None = None, *, wh
         _ui = _UI(where, restorer=screen.live is None)
     for line in lines:
         line.encode(encoding, errors)
-    _ui.paint(lines, row, col)
+    _ui.paint(lines, row, col, whole)
 
 
 def close(keep: Sequence[str] = ()) -> None:

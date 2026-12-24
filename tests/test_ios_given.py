@@ -1,5 +1,6 @@
 import os
 import plistlib
+import shutil
 import stat
 import struct
 import sys
@@ -44,6 +45,16 @@ def zipped(app, dest, prefix=""):
             info = zipfile.ZipInfo(name + ("/" if stat.S_ISDIR(mode) else ""))
             info.external_attr = mode << 16
             z.writestr(info, os.readlink(p) if p.is_symlink() else b"" if p.is_dir() else p.read_bytes())
+    return dest
+
+
+def archived(app, dest):
+    """`app` in an Xcode archive, as Product > Archive keeps it: Products/Applications/<App>.app beside the archive's
+    own Info.plist."""
+    (dest / "Products/Applications").mkdir(parents=True)
+    (dest / "Info.plist").write_bytes(plistlib.dumps({"ArchiveVersion": 2, "ApplicationProperties": {
+        "ApplicationPath": f"Applications/{app.name}", "CFBundleIdentifier": "com.niazoff.Weather"}}))
+    shutil.copytree(app, dest / "Products/Applications" / app.name, symlinks=True)
     return dest
 
 

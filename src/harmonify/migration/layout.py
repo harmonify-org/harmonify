@@ -16,10 +16,11 @@ from harmonify import config, messages
 from harmonify.migration.git_history import PREFIX
 from harmonify.system import files
 
-# the newest this version reads: a migration whose issues were opened by `harmonify chat` (an older version stops on
-# a step it doesn't know; 4: one into the customer's own HarmonyOS project, which it would build by the template's
-# rules; 3: a root Swift Playgrounds app's, OWN_NAME), which an older version must refuse
-FORMAT = 5
+# the newest this version reads, which an older version must refuse: a migration given a split APK set (an older
+# version would install its base APK alone)
+FORMAT = 6
+PARTS_FORMAT = 6
+CHAT_FORMAT = 5  # one whose issues were opened by `harmonify chat`: an older version stops on a step it doesn't know
 OWN_PROJECT_FORMAT = 4  # what a migration into the customer's own project writes
 OWN_NAME_FORMAT = 3  # what a root Swift Playgrounds app's migration writes: the versions that know OWN_NAME open it
 OPEN_FORMAT = 2  # what every other new migration writes, so an older version still opens it

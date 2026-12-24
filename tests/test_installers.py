@@ -137,10 +137,10 @@ def test_tag_names_the_version_being_released(tmp_path, monkeypatch):
     before anything is downloaded."""
     assert release.tag_version("v0.3.0") == "0.3.0" and release.tag_version("v0.3.0-beta.2") == "0.3.0b2"
     assert release.tag_version("v1.0.0") == "1.0.0"
-    assert release.tag_version("v0.48.0-canary.412") == "0.48.0.dev412"
+    assert release.tag_version("v0.48.0-dev.412") == "0.48.0.dev412"
     assert release.tag_version("v0.48.0-nightly.20261215") == "0.48.0a20261215"
     for bad in ("0.3.0", "v0.3", "v0.3.0-rc.1", "v0.3.0-beta.1 ", "v0.3.0-nightly", "v0.3.0-nightly.2026121",
-                "v0.3.0-canary.0", "v0.3.0-beta"):
+                "v0.3.0-dev.0", "v0.3.0-beta"):
         with pytest.raises(SystemExit):
             release.tag_version(bad)
     import zipfile

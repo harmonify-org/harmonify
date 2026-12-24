@@ -22,7 +22,7 @@ New to harmonify? Install it first: [Installing harmonify](install.md).
 ## How a migration works
 
 1. harmonify copies your project into a new migration folder. Your own folder is never changed.
-2. It builds your original app, or takes the app you give with `--app` (an APK, or an iOS app's `.ipa` or `.app`), and runs it on your Android phone, on its Android emulator, or (for an iOS app) in
+2. It builds your original app, or takes the app you give with `--app` (an APK, App Bundle or set of APKs, or an iOS app's `.ipa`, `.app` or Xcode archive), and runs it on your Android phone, on its Android emulator, or (for an iOS app) in
    its own iOS Simulator or on a test iPhone. If the original won't build, the AI fixes the build in its copy. If it
    still can't be built, harmonify asks you to stop and fix what the build needs, or to go on with the source code
    only.
@@ -179,8 +179,10 @@ Give the folder of your Android project (the one with `settings.gradle` or `sett
 (the one with its Xcode project or workspace, or a Swift Playgrounds app's `.swiftpm` folder). A zip of the project
 works too: harmonify asks before unpacking it into the migration, and your zip isn't changed. If the folder holds
 several apps, harmonify asks which one. You can also give the app already built with `--app FILE`: an Android
-app's APK, or for an iOS app an `.ipa`, a `.app` or a zipped `.app`. harmonify then runs that app instead of building
-your project. A Simulator build runs in the iOS Simulator; a development or ad-hoc `.ipa` runs on your iPhone when
+app's APK, its App Bundle (`.aab`, made into one APK with Google's bundletool, which harmonify downloads the first
+time) or a set of APKs (`.apks`, `.xapk` or `.apkm`, installed together; one with expansion files (OBB) can't be
+used), or for an iOS app an `.ipa`, a `.app` or an Xcode archive (`.xcarchive`), the last two zipped or not. harmonify then runs
+that app instead of building your project. A Simulator build runs in the iOS Simulator; a development or ad-hoc `.ipa` runs on your iPhone when
 it is set up (`harmonify config ios_device`), signed with your Apple team as harmonify's own build is. An App Store or
 TestFlight download is encrypted and can't be used.
 
@@ -189,7 +191,7 @@ Options:
 | Option | What it does |
 |---|---|
 | `--ai claude`, `--ai gpt` or `--ai custom` | Which AI this new migration uses (the default is your setting `ai`); on a migration you continue, the AI it uses from now on |
-| `--app FILE` | The original app, built: an APK, or an iOS app's `.ipa`, `.app` or zipped `.app`. harmonify runs it instead of building your project, for example when the project doesn't build on this computer. `--apk FILE`, its older name, still works. |
+| `--app FILE` | The original app, built: an APK, App Bundle (`.aab`) or set of APKs (`.apks`, `.xapk`, `.apkm`), or an iOS app's `.ipa`, `.app` or Xcode archive (`.xcarchive`), the last two zipped or not. harmonify runs it instead of building your project, for example when the project doesn't build on this computer. `--apk FILE`, its older name, still works. |
 | `--continue` | Continue this app's unfinished migration instead of starting a new one |
 | `--skip-existing` | With `--into`: don't try on the phones the features a code check finds already in your HarmonyOS app |
 | `--into FOLDER` | Start from your own HarmonyOS project in that folder instead of an empty app (see [Starting from your own HarmonyOS app](#starting-from-your-own-harmonyos-app)) |
@@ -264,7 +266,9 @@ What to know:
 The screen shows the steps done so far, how long it has run, and the features working, in progress and still to
 do, by the AI's own count. Under that, **Features** lists every feature with its result, and **Activity** lists
 what the AI did, newest last, taken from what it actually does (building, installing, comparing a screen on both
-phones, writing code...). When the AI's service is slow, the screen says it is waiting for the AI's reply.
+phones, writing code...). While a step talks to the AI, a line under it says what the AI does now: waiting for
+its reply, thinking, exploring, coding, building or testing, retrying with the service's answer (for example
+`Retrying 4/5 · 503 Service Unavailable`) or reconnecting. **?** shows the error the AI tool last retried.
 
 - **↑↓** choose a feature and show what its result says. **Esc** goes back.
 - **←→** switch to the **Time** page (where the time went, the pace, what held the run up) and the **Tokens** page
@@ -644,7 +648,7 @@ Type each command after `harmonify`: `harmonify <command> [arguments]`. For exam
 | Option | Example | What it does |
 |---|---|---|
 | `--ai <name>` | `harmonify migrate ~/Projects/MyApp --ai gpt` | The AI this migration uses: `claude`, `gpt` or `custom` |
-| `--app <file>` | `harmonify migrate ~/Projects/MyApp --app path/to/app.apk` | Run this app (an APK, `.ipa` or `.app`) instead of building the app |
+| `--app <file>` | `harmonify migrate ~/Projects/MyApp --app path/to/app.apk` | Run this app (an APK, `.aab`, `.apks`, `.xapk`, `.apkm`, `.ipa`, `.app` or `.xcarchive`) instead of building the app |
 | `--continue` | `harmonify migrate ~/Projects/MyApp --continue` | Continue the app's unfinished migration, not a new one |
 | `--into <folder>` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp` | Start from your own HarmonyOS project instead of an empty app ([more](#starting-from-your-own-harmonyos-app)) |
 | `--skip-existing` | `harmonify migrate ~/Projects/MyApp --into ~/Projects/MyHarmonyApp --skip-existing` | With `--into`: don't try on the phones the features a code check finds already in your app |

@@ -330,8 +330,9 @@ class Inventory:
     """The list passes of one run. `stopping`: the relay's stop event, which ends a wait for the list's lock."""
 
     def __init__(self, m: Migration, run: object, backend_name: str, model: str, effort: str,
-                 stopping: threading.Event | None = None):
+                 stopping: threading.Event | None = None, state: State | None = None):
         self.m, self.run, self.model, self.effort, self.stopping = m, run, model, effort, stopping
+        self.state = state  # the run's screen state: its status line follows the session that runs
         self.backend_name = backend_name
         # its own: no round state (reader, current) shared with the rounds'; a custom service's is the migration's own
         self.backend = ai.of(ai.record(m)) if backend_name == "custom" else ai.get(backend_name)
@@ -713,9 +714,11 @@ class Inventory:
                                    **({} if name in AFTER_RUN else {"pass": name, "try": tried}))
         streamlog = StreamLog(self.backend)
         streamlog.began = time.monotonic()
+        if self.state is not None:
+            self.state.attach(streamlog)
         check = StallCheck(streamlog, lambda: not url or network.reachable(url))
-        reader = threading.Thread(target=agent_loop._copy_stream, args=(p.stdout, out, streamlog.feed), daemon=True,
-                                  name=f"{unit}-stream")
+        reader = threading.Thread(target=agent_loop._copy_stream, args=(p.stdout, out, streamlog.feed),
+                                  kwargs={"keep": self.backend.saved}, daemon=True, name=f"{unit}-stream")
         reader.start()
         return _Pass(name, tried, unit, t0, time.monotonic() + seconds, p, stream, m.inventory / answers, reader,
                      streamlog, check)
@@ -824,6 +827,8 @@ class Inventory:
     def _halt(self, cur: _Pass) -> None:
         """The pass's unit ended (whatever is left of it) and its stream copy drained."""
         self.current = None
+        if self.state is not None:
+            self.state.detach()
         self.run.stop(cur.unit, grace=10)  # type: ignore[attr-defined]
         cur.reader.join(10)
         if cur.reader.is_alive():

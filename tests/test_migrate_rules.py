@@ -246,7 +246,7 @@ def test_reconcile_by_name_and_apk(tmp_path, monkeypatch, capsys):
     with features.edit(m.data) as d:
         for name, reason in (("Sync", "account: login"), ("Scroll", "tool: none: too far"),
                              ("Notes", "existing: found in the app as given"),  # a fix leaves it closed
-                             ("Weather", "agc: Weather Service Kit: error 1011900001"),  # open on a yes
+                             ("Weather", "agc: Map Kit: error 1011900001"),  # open on a yes
                              ("SMS", "real: sends an SMS code to a real phone")):  # never reopened
             features.verdict(d, [features.add(d, name, "list", 1)], "blocked", reason, {}, 1)
         # the AI's own row, its service name holding a login variable's value: never printed
@@ -275,7 +275,7 @@ def test_reconcile_by_name_and_apk(tmp_path, monkeypatch, capsys):
         code, out = migrate.fix(m.name)
     assert code == 0 and fix.active(m) is not None and states()["L003"] == "open", out
     setup = next(q for q in migrate.asked if "AppGallery Connect" in q)
-    assert "Weather Service Kit, Push Kit" in setup and "470-secret" not in setup and "sk-test" not in setup
+    assert "Map Kit, Push Kit" in setup and "470-secret" not in setup and "sk-test" not in setup
     assert defaults == [False]
     assert states()["L005"] == states()["F001"] == "open" and states()["L002"] == states()["L006"] == "blocked"
     records.append(m, "run-start", sync=True)
@@ -880,7 +880,7 @@ def test_a_continue_after_a_refused_model_says_only_what_it_keeps(tmp_path, monk
     assert layout.open(m.folder)[1]["run"]["model"] == "claude-next-2"
 
 
-AGC = "agc: Weather Service Kit: error 1011900001"
+AGC = "agc: Map Kit: error 1011900001"
 
 
 @pytest.mark.parametrize("reason, given, yes, starts, ended", [
@@ -917,7 +917,7 @@ def test_a_fix_whose_answers_open_nothing_ends_before_its_run(tmp_path, monkeypa
         features.verdict(d, [features.add(d, "Sync", "list", 1)], "blocked", reason, {}, 1)
     monkeypatch.setattr(start, "ask_account", lambda provider: ("given", [Account("tester@example.com", "pw-secret")])
                         if given else ("none", []))
-    monkeypatch.setattr(terminal, "confirm", lambda q, **k: yes and q == t("fix.setup_ask", names="Weather Service Kit"))
+    monkeypatch.setattr(terminal, "confirm", lambda q, **k: yes and q == t("fix.setup_ask", names="Map Kit"))
     code, out = migrate.fix(m.name)
     if starts:
         assert code == 0 and t("fix.started_one") in out and "1 open features" not in out, out
@@ -1178,7 +1178,7 @@ def test_chat_marks_the_migration_as_this_versions_and_works_on_all_that_is_open
     assert layout.open(m.folder)[1]["format"] == layout.OPEN_FORMAT
 
     def asked_with_a_step_waiting(m, app, **k):
-        assert layout.open(m.folder)[1]["format"] == layout.FORMAT  # before anything can be typed on the list
+        assert layout.open(m.folder)[1]["format"] == layout.CHAT_FORMAT  # before anything can be typed on the list
         issues.ask(m, issues.take(m, ["L002"]), "do", words="match the colours")
         view = migrate_cli.issues_screen.View(m, State(m, app))
         view.auto = True
@@ -1195,7 +1195,7 @@ def test_chat_marks_the_migration_as_this_versions_and_works_on_all_that_is_open
     monkeypatch.setattr(migrate_cli.issues_screen, "browse", asked_with_a_step_waiting)
     monkeypatch.setattr(agent_loop, "run", sitting)
     code, out = migrate.chat(m.name)
-    assert layout.open(m.folder)[1]["format"] == layout.FORMAT
+    assert layout.open(m.folder)[1]["format"] == layout.CHAT_FORMAT
     assert len(migrate.runs) == 3 and fix.active(m).get("interactive") is not True, out  # the sitting, then the fix
 
 

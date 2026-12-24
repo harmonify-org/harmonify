@@ -40,8 +40,9 @@ BUILD_HOME, NETWORK = "build-home", "network"
 GRADLE_ORIGINAL, GRADLE_BOXED = "gradle-original", "gradle-home"
 WDA = "wda"  # Appium's WebDriverAgent: its source and its builds per Xcode (devices.wda)
 NODE, DEVECO_CLI = "node", "deveco-cli"  # Huawei's DevEco CLI and the Node.js it runs on (toolchain.deveco_cli)
+BUNDLETOOL = "bundletool"  # Google's, which makes an App Bundle given with --app into one APK (toolchain.bundletool)
 OWN = (JAVA, HARMONYOS, GIT, ANDROID_SDK, ANDROID_HOME, BUILD_HOME, GRADLE_ORIGINAL, GRADLE_BOXED, NETWORK, WDA, NODE,
-       DEVECO_CLI, DOWNLOADS)
+       DEVECO_CLI, BUNDLETOOL, DOWNLOADS)
 
 
 INSTALL_LOCK = ".install.lock"  # held shared by every install while its .part or .setup-* exists; the sweep takes it
@@ -80,7 +81,7 @@ class Tool:
     url: str
     size: int  # the publisher's size of the archive
     checksum: tuple[Literal["sha1", "sha256"], str] | None  # the publisher's (Google publishes SHA-1); None: none
-    archive: Literal["tar.gz", "zip", "7z.exe"]  # 7z.exe: a self-extracting archive (Portable Git, Windows)
+    archive: Literal["tar.gz", "zip", "7z.exe", "jar"]  # 7z.exe: a self-extracting archive (Portable Git, Windows)
     unpacked: int  # an estimate for the first free-space check
 
     def what(self) -> str:
@@ -436,6 +437,8 @@ def _unpack(tool: Tool, archive: Path, root: Path, final: Path, what: str,
         try:
             if tool.archive == "7z.exe":
                 _self_extract(archive, setup, what)
+            elif tool.archive == "jar":  # run as it is: copied, never renamed (an archive given as `local` is only read)
+                shutil.copyfile(archive, setup / f"{tool.kind}.jar")
             else:
                 with _reading(what, writing=root):
                     (unpack.unzip if tool.archive == "zip" else unpack.untar)(archive, setup)

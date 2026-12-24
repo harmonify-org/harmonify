@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import os
+import re
 import secrets
 import sys
 import time
@@ -22,6 +23,7 @@ from harmonify.migration.layout import Migration
 
 LOG = log.logger("loop")
 STEP = 60  # seconds: the longest sleep before the wall clock is read again (a computer that slept skips ahead)
+LABEL = re.compile(r"(?i)^(?:API )?Error:\s*")  # Claude Code's own "API Error:": the card says "Error:" once
 
 
 @dataclass(frozen=True)
@@ -141,20 +143,33 @@ def clock(epoch: object, lang: str | None = None, today: date | None = None) -> 
     return f"{d:%Y-%m-%d %H:%M}"
 
 
+def _retry_text(params: dict, t: Callable[..., str]) -> str:
+    """Why the AI tool stopped: its own last words and the retries it ran out of; a pause an older harmonify saved has
+    neither."""
+    if "text" not in params:
+        return t("pause.retry")
+    text, n = messages.printable(LABEL.sub("", str(params["text"]), count=1)), params.get("attempts")
+    said = [t("pause.retry_error", text=text)] if text else []
+    if isinstance(n, int) and n > 0:
+        said.append(t("pause.retry_attempts_one" if n == 1 else "pause.retry_attempts", n=n))
+    return " · ".join(said) or t("pause.retry_silent")
+
+
 def cause_text(cause: str, params: object, lang: str | None = None, today: date | None = None) -> str:
     """What a pause is waiting for, in the user's language (a newer harmonify's cause: its own word)."""
     params = params if isinstance(params, dict) else {}
     t = functools.partial(messages.render, lang or messages.language())
     if cause == "usage-limit" and "retry" in params:  # no usable reset: harmonify's own next try
         return t("pause.usage_limit_retry", time=clock(params["retry"], lang, today))
-    if cause == "usage-limit":
-        return t("pause.usage_limit", time=clock(params.get("resets"), lang, today))
+    if cause == "usage-limit":  # by the AI's name; a pause an older harmonify saved has none
+        return t("pause.usage_limit" if params.get("ai") else "pause.usage_limit_plain", ai=str(params.get("ai", "")),
+                 time=clock(params.get("resets"), lang, today))
     if cause == "network":
         return t("pause.network")
     if cause == "ai-busy":
         return t("pause.ai_busy")
     if cause == "retry":
-        return t("pause.retry")
+        return _retry_text(params, t)
     if cause == "your-turn":  # the interactive fix mode: nothing is asked of the AI
         return t("pause.your_turn")
     if cause.startswith("signing."):

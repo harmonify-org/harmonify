@@ -245,7 +245,7 @@ def test_move_takes_only_harmonifys_own_items(tmp_path, monkeypatch):
         pem.write_bytes(b"store")
         (work / toolchain.DOWNLOADS).mkdir()
         (work / toolchain.WDA / "16.12.10-local-17C529").mkdir(parents=True)  # WebDriverAgent's build
-        for kind in (toolchain.NODE, toolchain.DEVECO_CLI):  # DevEco CLI and its Node.js
+        for kind in (toolchain.NODE, toolchain.DEVECO_CLI, toolchain.BUNDLETOOL):  # DevEco CLI, its Node.js, bundletool
             (work / kind / "1.0").mkdir(parents=True)
         (work / ".setup-harmonyos-x/sdk").mkdir(parents=True)  # a killed install's: nothing would find it later
         (work / "myjdk").mkdir()  # the user's own Java beside harmonify's items, set as java_home: it stays

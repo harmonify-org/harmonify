@@ -25,6 +25,9 @@ BUSY = re.compile(r"experiencing high demand|Selected model is at capacity|servi
                   r"|server is overloaded", re.I)
 # Codex's own retry notice ("Reconnecting... 2/5 (<the error it retries>)"): never an ending, whatever it quotes
 RETRY = re.compile(r"\s*Reconnecting\.\.\.", re.I)
+# its parts: the attempt and the limit (none while it waits for the network) and the error it retries, if said
+NOTICE = re.compile(r"\s*Reconnecting\.\.\.\s*(?:(\d+)/(\d+))?[^(]*(?:\((.*)\))?\s*$", re.I | re.S)
+STATUS = re.compile(r"status:?\s*(\d{3}\b[^,;)]*)", re.I)  # the service's HTTP answer the error quotes
 # a field --strict-config refuses: its own stop (end.codex_config), not the crash loop
 CONFIG = re.compile(r"unknown configuration field `?([^`\s]+)`?", re.I)
 # the AI tool's error -> the command that fixes it

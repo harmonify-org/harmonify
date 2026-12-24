@@ -51,7 +51,9 @@ def check(raw: object, sent: dict[str, str]) -> dict[str, str]:
         try:
             category = features.blocked_category(f"{sort}: {probe}", new=True)[0]
         except ValueError:
-            continue
+            if not features.system_only(f"{sort}: {probe}"):
+                continue
+            category = "agc"  # a kit only Huawei's system apps get: kept as named, read as features.SYSTEM_ONLY
         if category in SORTS and features.blocked_why(f"{sort}: {probe}") == probe:  # no words of the AI's own
             out[i] = f"{category}{sort[len(sort.partition(':')[0]):]}: {sent[i]}"  # its category word as harmonify's
     return out

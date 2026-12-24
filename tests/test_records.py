@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 
 from harmonify.migration import agent_loop, finish, layout, records
+from harmonify.migration.activity import State
+from harmonify.migration.stream import StreamLog
 from test_app_identity import TEMPLATE, _set_identity
 
 
@@ -172,7 +174,11 @@ def test_round_numbering_ignores_run_jsonl(tmp_path, monkeypatch):
         (s / name).unlink()
     _loop_fakes(monkeypatch)
     quiet = FakeRun(m, """echo '{"type":"result","result":"ok"}'; exit 0""")  # two quiet rounds end the run
-    assert agent_loop._session_loop(quiet, m, "m", (1, "t", "b"), "s", [], "emulator")[0] == "no-progress"
+    state, waits, seen = State(m), agent_loop._wait_session, []
+    monkeypatch.setattr(agent_loop, "_wait_session", lambda *a, **k: seen.append(state.ai) or waits(*a, **k))
+    assert agent_loop._session_loop(quiet, m, "m", (1, "t", "b"), "s", [], "emulator", state)[0] == "no-progress"
+    assert len(seen) == 2 and all(isinstance(log, StreamLog) for log in seen) and state.ai is None  # the line
+    monkeypatch.setattr(agent_loop, "_wait_session", waits)
     assert (s / "1.jsonl").exists() and (s / "2.jsonl").exists() and not (s / "3.jsonl").exists()
     # what the customer wrote and no round gave the AI holds that end off, each message once: it may be what
     # was missing. Here one before the run, and one more as the round added for it works

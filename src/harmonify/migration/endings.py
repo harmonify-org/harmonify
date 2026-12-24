@@ -4,6 +4,7 @@ and errors, never from the agent's words."""
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import stat
@@ -11,7 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
-from harmonify.ai.backend import AccountError, Backend, Ended, Event, RateLimit, ServiceError, Stderr
+from harmonify.ai.backend import AccountError, Backend, Ended, Event, RateLimit, Retry, ServiceError, Stderr
 from harmonify.ai.claude_code import ClaudeCode
 from harmonify.migration import features
 from harmonify.migration.layout import Migration
@@ -44,14 +45,15 @@ def ended(stream: Path, backend: Backend | None = None) -> Ended | None:
 
 def _last_words(evs: list[Event], end: Ended | None) -> str:
     """The AI tool's last error: the failed end's text, else its last error message's, else its last line outside
-    its event stream (its own stderr: a rejected flag), else ""."""
+    its event stream after its last event (its own stderr: a rejected flag, a crash), else "". A line before an event
+    isn't why it stopped: Claude Code warns about harmonify's proxy certificate as each session starts."""
     if end is not None and not end.ok and end.text:
         return end.text
     said = [e.text for e in evs if isinstance(e, ServiceError) or (isinstance(e, AccountError) and e.named)]
     if said and said[-1]:
         return said[-1]
-    plain = [e.text.strip() for e in evs if isinstance(e, Stderr) and not e.text.lstrip().startswith("{")]
-    return plain[-1] if plain else ""
+    after = itertools.takewhile(lambda e: isinstance(e, Stderr), reversed(evs))
+    return next((e.text.strip() for e in after if not e.text.lstrip().startswith("{")), "")
 
 
 def classify(stream: Path, code: int | str, end: Ended | None, reachable: Callable[[], bool],
@@ -80,7 +82,14 @@ def classify(stream: Path, code: int | str, end: Ended | None, reachable: Callab
         return "usage-limit", {"resets_at": usage[-1].resets_at}
     if any(isinstance(e, ServiceError) and e.busy for e in evs):
         return "ai-busy", {"text": text}  # the service is busy or down for now: waited out like the network
-    return ("crash" if reachable() else "network"), {"text": text, "fix": backend.fix(text)}
+    return ("crash" if reachable() else "network"), {"text": text, "fix": backend.fix(text), **_gave_up(evs)}
+
+
+def _gave_up(evs: list[Event]) -> dict:
+    """The AI tool's own retries the round ended on: their count, when its last event before its end and its error
+    message was one (Claude Code says the error it gave up on after its last retry)."""
+    last = next((e for e in reversed(evs) if not isinstance(e, Ended | Stderr | ServiceError | AccountError)), None)
+    return {"attempts": last.attempt} if isinstance(last, Retry) and last.attempt else {}
 
 
 def _link(path: str) -> bool:

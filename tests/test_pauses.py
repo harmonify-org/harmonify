@@ -3,6 +3,7 @@ import queue
 import shlex
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +13,8 @@ from harmonify.cli import migrations
 from harmonify.cli.migrate import frame
 from harmonify.devices import emulator, matching
 from harmonify.migration import agent_loop, index, layout, log, pause, phones, records
-from harmonify.migration.activity import State
+from harmonify.ai import custom
+from harmonify.migration.activity import Activity, Paused, State
 
 from test_endings import OK, _clock
 from test_index import end, hold, make
@@ -1525,8 +1527,8 @@ def test_the_android_replace_pause_lets_the_user_keep_their_app(tmp_path, monkey
 def test_a_fresh_src_install_uninstalls_first_and_only_in_setup(tmp_path, monkeypatch, capsys):
     from harmonify.agent.hmfy import android
 
-    calls = []
-    monkeypatch.setattr(android, "adb", lambda *a, **k: calls.append(a[0]) or
+    calls, installs = [], []
+    monkeypatch.setattr(android, "adb", lambda *a, **k: calls.append(a[0]) or installs.append(a) or
                         ("Failure [DELETE_FAILED_INTERNAL_ERROR]" if a[0] == "uninstall" else "Success"))
     monkeypatch.setattr(android, "lock", lambda *a, **k: contextlib.nullcontext())
     monkeypatch.delenv("HARMONIFY_SETUP", raising=False)
@@ -1536,6 +1538,11 @@ def test_a_fresh_src_install_uninstalls_first_and_only_in_setup(tmp_path, monkey
     monkeypatch.setenv("HARMONIFY_SETUP", "1")
     android.src_install(str(tmp_path / "a.apk"), "com.x", fresh=True)  # an app that wasn't there: still installed
     assert calls == ["uninstall", "install"] and "uninstall: Failure" in capsys.readouterr().out
+    (tmp_path / "parts").mkdir()
+    (tmp_path / "parts/0.apk").write_bytes(b"")
+    monkeypatch.chdir(tmp_path)  # back after the test: src_install works in the parts' folder
+    android.src_install(str(tmp_path / "a.apk"), "com.x", parts=str(tmp_path / "parts"))  # a split set: one app
+    assert installs[-1] == ("install-multiple", "-r", str(tmp_path / "a.apk"), "0.apk")
 
 
 def test_an_uninstall_alone_never_reads_as_the_original_apps_install(tmp_path, monkeypatch, capsys):
@@ -1598,3 +1605,43 @@ def test_a_crashed_runs_rotation_set_back_at_start_is_said_at_the_end(monkeypatc
     devices = phones.start(None, {}, False)  # type: ignore[arg-type]
     monkeypatch.setattr(phones, "restore_connected", lambda: ([], [], []))
     assert t("end.rotation_locked", serial="HM1") in devices.set_back()
+
+
+def test_the_ais_pause_cards_say_calm_words(tmp_path, monkeypatch):
+    """The AI's waits say what happens in calm words, the AI by its name when the record has it; one that fixes
+    itself leads in yellow; a retry after an error says the AI tool's own words, then when harmonify tries again."""
+    assert pause.cause_text("usage-limit", {"resets": 1798401600, "ai": "Claude"}).startswith(
+        "Claude usage limit reached · Resets ")
+    assert pause.cause_text("usage-limit", {"resets": 1798401600}).startswith("Usage limit reached · Resets ")
+    waits = []  # a limit by the AI's name only with its reset: without one, it may be a service's own 429
+    limited = State(mig(tmp_path / "Own_20261024-120000"), "Own")
+    limited.activity = Activity(limited.m.work, None, custom.CustomCodex(custom.Service(
+        "https://openrouter.ai/api/v1", "responses", "z-ai/glm-5.4")))
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(pause, "wait", lambda m_, cause, params, *a, **k: waits.append(pause.cause_text(cause, params)))
+        for reset in (time.time() + 3600, None):
+            agent_loop._wait_usage_limit(limited.m, reset, limited)
+    assert waits[0].startswith("z-ai/glm-5.4 usage limit reached · Resets ")
+    assert waits[1].startswith("Usage limit reached · Next try at ")
+    assert pause.cause_text("network", {}) == "Reconnecting… waiting for network"
+    assert pause.cause_text("ai-busy", {}) == "Server is busy, reconnecting"
+    assert pause.cause_text("retry", {"text": "API Error: 500 Internal server error", "attempts": 10}) == \
+        "Error: 500 Internal server error · Retry failed after 10 attempts"
+    assert pause.cause_text("retry", {"text": ""}) == "the AI tool stopped without an error message"
+    assert pause.cause_text("retry", {}) == "the AI tool stopped with an error"  # an older harmonify's pause
+    assert "\x1b" not in pause.cause_text("retry", {"text": "x\x1b[2J"})  # the tool's words can't drive the terminal
+    for lang in ("en", "zh"):  # a cause goes inside a sentence too (the report's pauses, the fix mode's line)
+        for params in ({"resets": 1798401600, "ai": "Claude"}, {"resets": 1798401600}, {"retry": 1798401600}):
+            assert not pause.cause_text("usage-limit", params, lang).endswith((".", "。")), (lang, params)
+    state = State(mig(tmp_path / "Cool_20261024-120000"), "Cool")
+    state.begin("migrating")
+    monkeypatch.setattr(terminal, "_coloured", lambda: True)
+    for cause, params, lead, then in (
+            ("retry", {"text": "API Error: 500 Internal server error"}, "Error: 500 Internal server error",
+             "harmonify tries again by itself in 2 min."),
+            ("network", {}, "Reconnecting… waiting", "harmonify checks again by itself")):
+        state.pause = Paused(cause, params, time.time(), time.time() + 120)
+        lines = frame(state, 100, 40, None)
+        said = [line for line in lines if lead in terminal.SGR.sub("", line)]
+        assert len(said) == 1 and "\x1b[33m" in said[0], lines  # once, yellow
+        assert sum(then in terminal.SGR.sub("", line) for line in lines) == 1, lines

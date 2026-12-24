@@ -163,9 +163,24 @@ class Stderr:
 class Retry:
     text: str  # the AI tool's own notice that it is retrying
     network: bool  # the notice says the connection is the cause
+    attempt: int | None = None  # this retry's number and the tool's limit, when the notice says them
+    limit: int | None = None
+    cause: str = ""  # the error it retries, as the tool says it ("429 Too Many Requests"); "" when it says none
+    status: int | None = None  # the HTTP status it retries, when the notice says one
 
 
-Event = Started | ToolUse | ToolResult | RateLimit | AccountError | ServiceError | Ended | Stderr | Retry
+@dataclass(frozen=True)
+class Block:
+    kind: Literal["thinking", "answer", "compaction"] | None  # what the model streams now; None: that block ended
+
+
+@dataclass(frozen=True)
+class Background:
+    count: int  # the commands the AI left running in the background now
+
+
+Event = (Started | ToolUse | ToolResult | RateLimit | AccountError | ServiceError | Ended | Stderr | Retry | Block
+         | Background)
 
 
 class Talk(ABC):
@@ -223,6 +238,13 @@ class Backend(ABC):
     def consent_id(self) -> str:
         """The key the consent for this account's provider is kept under (consent.json)."""
         return self.provider.lower()
+
+    @property
+    def shown(self) -> str:
+        """The AI's name as a screen says it ("Claude", "GPT")."""
+        from harmonify.messages import t
+
+        return t(f"ai.shown.{self.name}")
 
     def login_kind(self, m: Migration | None) -> str:
         """The live kind `m`'s start recorded (`run.login`); without a migration, or a record without one, the live
@@ -337,6 +359,10 @@ class Backend(ABC):
 
     @abstractmethod
     def events(self, line: str) -> list[Event]: ...
+
+    def saved(self, line: bytes) -> bool:
+        """Whether a line of the session's stream goes into its saved file; every line is read either way."""
+        return True
 
     @abstractmethod
     def api_url(self, login: str) -> str: ...

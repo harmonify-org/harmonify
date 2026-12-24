@@ -112,6 +112,8 @@ def required(kind: str, version: str, home: Path) -> list[Path]:
         return [node_program(home), npm_cli(home)]
     if kind == "deveco-cli":  # its starter, and the package it starts (npm installed it)
         return [home / "cli.js", home / "node_modules/@deveco/deveco-cli-common/dist/cli.js"]
+    if kind == "bundletool":
+        return [home / "bundletool.jar"]
     if kind == "android-sdk":
         program = {"platform-tools": [host.tool(home / "adb")], "emulator": [host.tool(home / "emulator")]}
         return [home / "source.properties", *program.get(version, [])]

@@ -71,6 +71,7 @@ NETWORK_GAPS = (30, 60, 120, 300)  # the first network wait's checks; a round st
 HM_BUILD_WAIT = 1200  # seconds one `hmfy build` from the box waits for its build, under the tool's 25-minute wait
 INSTALL_SECONDS = 1500  # src-install's two uninstalls (120 s) and two installs (600 s: a 4 GB APK over USB 2)
 ORIGINAL_APK = "original-app.apk"  # in records/: the original app, installed before a run's first round
+ORIGINAL_PARTS = "original-app-parts"  # in records/: a split set's parts, installed with its base APK (ORIGINAL_APK)
 APK_TMP = "original-app-tmp-"
 # adb's install codes whose cause is in the APK on this kind of device: recorded, never tried again
 APK_SIDE = {"INSTALL_FAILED_NO_MATCHING_ABIS": "abi", "INSTALL_FAILED_OLDER_SDK": "sdk",
@@ -511,7 +512,8 @@ def _run(m: Migration, model: str, signer: signing.Signer | None, bundle: str, s
         from harmonify.android import build  # not at import: the build reads this module's save_apk
 
         # the independent feature list's passes, beside the rounds (a finish-only continue runs no round: none start)
-        inventory = Inventory(m, run, backend.name, model, effort, relay.stopping if relay is not None else None)
+        inventory = Inventory(m, run, backend.name, model, effort, relay.stopping if relay is not None else None,
+                              state)
         ios = source_platform.recorded(m) == "ios"
         from harmonify.ios import build as ios_build
 
@@ -748,7 +750,8 @@ def _original(run: Run, m: Migration, agent: tuple[int, str, str], phones: Phone
             if key == "blocked":
                 phones.install_blocked(serial, retried)
             else:
-                size = f"{max(1, (m.records / ORIGINAL_APK).stat().st_size >> 20)} MB"
+                size = sum(p.stat().st_size for p in (m.records / ORIGINAL_APK, *original_parts(m)))
+                size = f"{max(1, size >> 20)} MB"
                 phones.storage_pause("android", serial, size, retried)
             return
         if key not in CANT_RUN:  # the device's side (storage, offline, a timeout): said, and tried again once
@@ -838,7 +841,8 @@ def _install_original(run: Run, m: Migration, source: str, agent: tuple[int, str
     values = write_agent_files(m.work, agent, serial, source_device=source, data=m.data)
     if phone:
         _before_session(run, source, run_tag, state.activity)
-    missing = _missing(apk, emulator.serial() if source == "emulator" else source)
+    parts = original_parts(m)
+    missing = _missing(apk, parts, emulator.serial() if source == "emulator" else source)
     late = ""  # set before the start: a start that fails (OSError) reaches the timeout check below too
     out, ok = "", False
     if not missing:  # never an install that can't start (too old an Android, no processor for its code): the check says why
@@ -850,7 +854,7 @@ def _install_original(run: Run, m: Migration, source: str, agent: tuple[int, str
             try:
                 p = run.start("install", [sys.executable, "-I", "-X", "utf8", "-m", "harmonify.agent.hmfy", "src-install",
                                           str(apk), *([package] if (allowed or fresh) and package else []),
-                                          *(["--fresh"] if fresh else [])], cwd=m.work, env=system_env.allowed() | values | {"HARMONIFY_SETUP": "1"},
+                                          *(["--fresh"] if fresh else []), *([f"--parts={m.records / ORIGINAL_PARTS}"] if parts else [])], cwd=m.work, env=system_env.allowed() | values | {"HARMONIFY_SETUP": "1"},
                               stdin=subprocess.DEVNULL, stdout=log_file, stderr=subprocess.STDOUT)
                 try:
                     ok = system.wait(p, INSTALL_SECONDS) == 0
@@ -922,10 +926,11 @@ def _install_original(run: Run, m: Migration, source: str, agent: tuple[int, str
     return why, key
 
 
-def _missing(apk: Path, device: str) -> list[str]:
-    """What stops the APK on the Android device (matching.blockers); [] when it can run or either can't be read."""
+def _missing(apk: Path, parts: list[Path], device: str) -> list[str]:
+    """What stops the APK, with a split set's `parts`, on the Android device (matching.blockers); [] when it can run
+    or either can't be read."""
     try:
-        needs = apk_file.needs(apk)
+        needs = apk_file.needs(apk, parts)
     except ValueError:
         return []
     found = matching.facts(device) if device else None
@@ -977,11 +982,16 @@ def original_source(m: Migration, record: dict[str, object], source: str) -> str
     return source
 
 
+def original_parts(m: Migration) -> list[Path]:
+    """The saved split set's parts, installed with its base APK; [] for a whole APK."""
+    return sorted((m.records / ORIGINAL_PARTS).glob("*.apk"))
+
+
 def _sweep_apk_copies(m: Migration) -> None:
-    """Deletes the temp copies a killed save_apk left. Under the run lock."""
-    for stale in m.records.glob(f"{APK_TMP}*.apk"):
-        with contextlib.suppress(OSError):  # e.g. a folder of that name: not ours to remove
-            files.unlink_beneath(m.data, f"records/{stale.name}")
+    """Deletes the temp copies a killed save_apk left (a set's parts: a folder). Under the run lock."""
+    for stale in m.records.glob(f"{APK_TMP}*"):
+        with contextlib.suppress(OSError):
+            files.remove_tree(m.data, f"records/{stale.name}")
 
 
 def save_app(m: Migration, app: Path) -> None:
@@ -997,28 +1007,19 @@ def save_app(m: Migration, app: Path) -> None:
 
 
 def save_apk(m: Migration, apk: Path) -> None:
-    """Saves `apk` as the migration's original app (--apk), by a temp copy renamed over the old one. Under the run
-    lock; a kill leaves the old APK or the new one, and a temp copy the next start deletes."""
+    """Saves `apk` (an APK or a split set: android.given) as the migration's original app (--app), by temp copies
+    renamed over the old ones. Under the run lock; a kill or a refused rename leaves the old app whole, the new one
+    whole or no saved app, and temp copies the next start deletes. Where parts move (an old set's out, a new set's
+    in), the old base APK is set aside first: a base APK is never left without its parts or beside another's, where
+    its install would count as the original's."""
+    from harmonify.android import given
+
     _sweep_apk_copies(m)
-    try:
-        src = open(apk, "rb")
-    except OSError:
-        raise config.ConfigError.keyed("migrate.copy_unreadable", path=apk) from None
     # mode 600, as scaffold's copy; O_EXCL; through the pinned harmonify-data/
-    tmp = f"records/{APK_TMP}{secrets.token_hex(8)}.apk"
-    fd = files.open_beneath(m.data, tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    token = secrets.token_hex(8)
+    tmp, parts, old = f"records/{APK_TMP}{token}.apk", f"records/{APK_TMP}{token}", f"records/{APK_TMP}{token}-old"
     try:
-        with src, os.fdopen(fd, "wb") as dst:
-            while True:
-                try:
-                    block = src.read(1 << 20)
-                except OSError:
-                    raise config.ConfigError.keyed("migrate.copy_unreadable", path=apk) from None
-                if not block:
-                    break
-                dst.write(block)
-            dst.flush()
-            os.fsync(dst.fileno())
+        split = given.save(apk, m.data, tmp, parts)
         # the mark first: a kill between the two leaves the old APK unmarked (tried once more, marked again), never
         # the new one marked as failed
         record = layout.open(m.folder)[1]
@@ -1026,13 +1027,28 @@ def save_apk(m: Migration, apk: Path) -> None:
         # app brings other library resources: their list is read again at the next run start
         packed = record.get("resources")
         again = {"resources": {k: v for k, v in packed.items() if k != "library"}} if isinstance(packed, dict) else {}
+        # an older harmonify refuses a set's migration naming the version that made it so: this one
+        newer = {"format": layout.PARTS_FORMAT, "harmonify": _version()} \
+            if split and int(str(record["format"])) < layout.PARTS_FORMAT else {}
         layout.write_record(m, {k: v for k, v in record.items()
                                 if k not in ("source_apk_failed", "source_apk_built", "library_resources")}
-                            | {"source_apk": False} | again)
+                            | {"source_apk": False} | again | newer)
+        had_parts = (m.records / ORIGINAL_PARTS).exists()
+        # renamed, not deleted: a rename refused (a file held open: Windows) raises before anything moved
+        if (split or had_parts) and (m.records / ORIGINAL_APK).is_file():
+            files.rename_beneath(m.data, f"records/{ORIGINAL_APK}", m.data, f"{old}.apk")
+        if had_parts:  # set aside whole, never part of it gone
+            files.rename_beneath(m.data, f"records/{ORIGINAL_PARTS}", m.data, old)
+        if split:
+            files.rename_beneath(m.data, parts, m.data, f"records/{ORIGINAL_PARTS}")
         files.rename_beneath(m.data, tmp, m.data, f"records/{ORIGINAL_APK}")
+        for left in (old, f"{old}.apk"):
+            with contextlib.suppress(OSError, files.Replaced):  # else the next start's sweep
+                files.remove_tree(m.data, left)
     except BaseException as e:
-        with contextlib.suppress(OSError, files.Replaced):
-            files.unlink_beneath(m.data, tmp)
+        for left in (tmp, parts):
+            with contextlib.suppress(OSError, files.Replaced):
+                files.remove_tree(m.data, left)
         if not isinstance(e, OSError):
             raise
         if e.errno in (errno.ENOSPC, errno.EDQUOT):
@@ -1168,14 +1184,18 @@ def _mark_emulator(serial: str | None, tag: str | None, wait: float = phone_stat
 
 
 def _copy_stream(pipe: IO[bytes], out: IO[bytes], feed: Callable[[str], None],
-                 activity: Activity | None = None, heard: Callable[[bytes], bytes] | None = None) -> None:
+                 activity: Activity | None = None, heard: Callable[[bytes], bytes] | None = None,
+                 keep: Callable[[bytes], bool] = lambda _: True) -> None:
     """Copies the session's stdout, masked, into its stream file, the log's parser and the live screen. `heard`: an
     open session's own reader (harmonify.migration.talk), which gets each line first as the tool wrote it and returns
-    it as every other reader gets it, b"" for none of theirs. Errors are caught per line and the draining goes on, so
+    it as every other reader gets it, b"" for none of theirs. `keep`: whether a line goes into the file
+    (Backend.saved); every reader gets it either way. Errors are caught per line and the draining goes on, so
     a full disk or a parser bug never blocks the AI tool's output."""
     failed: set[tuple[str, str]] = set()
 
     def write(line: bytes) -> None:
+        if not keep(line):
+            return
         out.write(masking.active().line(line))
         out.flush()  # whole lines on disk as they come: readers skip only a torn last one
 
@@ -1610,17 +1630,20 @@ def _session_loop(run: Run, m: Migration, model: str, agent: tuple[int, str, str
         talk.given(m, n, handed)  # with the session running: its prompt names the file that holds them
         line = talk.Line(m, n, said, p.stdin, job.issue if job is not None else "") if said is not None else None  # type: ignore[arg-type]
         reader = threading.Thread(target=_copy_stream, daemon=True, name=f"session{n}-stream",
-                                  args=(p.stdout, out, streamlog.feed, state.activity, line.hear if line else None))
+                                  args=(p.stdout, out, streamlog.feed, state.activity, line.hear if line else None),
+                                  kwargs={"keep": backend.saved})
         reader.start()
         current[2] = reader
         if line is not None:
             line.start()
+        state.attach(streamlog)
         try:
             code = _wait_session(p, phones, relay, low=lambda: _disk_low(m, state),
                                  refused=backend.round_refusal,
                                  stalled=StallCheck(streamlog, lambda: network.reachable(url)),
                                  cut=steps.cut.is_set if steps is not None else lambda: False)
         finally:  # a stop too: nothing more is written to a session that is ending
+            state.detach()
             if line is not None:
                 line.close()
         state.talks = False
@@ -1725,8 +1748,10 @@ def _wait_after(m: Migration, ending: str, info: dict, state: State, event: str,
                 proxy_state: str, crash_wait: int = 0) -> None:
     """The wait a round's `ending` asks for before the next one: a usage limit's reset, the network or the AI
     service back, the proxy's login, `crash_wait` seconds after a counted crash. None for any other ending."""
-    if crash_wait:
-        pause.wait(m, "retry", {}, lambda: True, (crash_wait,), state, event=event)
+    if crash_wait:  # the AI tool's own words say why it stopped: masked before the cut, as the run's end does
+        text = ending_text("crash", " ".join(masking.active().text(str(info.get("text") or "")).split()))
+        tries = {"attempts": info["attempts"]} if info.get("attempts") else {}
+        pause.wait(m, "retry", {"text": text, **tries}, lambda: True, (crash_wait,), state, event=event)
     elif ending == "usage-limit":
         _wait_usage_limit(m, info.get("resets_at"), state, event)
     elif ending in ("network", "ai-busy"):
@@ -1904,6 +1929,8 @@ def _wait_usage_limit(m: Migration, resets_at: object, state: State, event: str 
         reset = None
     seconds = reset - now + RESET_MARGIN if reset is not None and reset > now else \
         RESET_MARGIN if reset is not None else NO_RESET
-    params = {"resets": reset} if reset is not None and reset > now else {"retry": now + seconds}
+    # by the AI's name only with its reset: without one it may be a service of the user's own refusing
+    params = {"resets": reset, "ai": state.activity.backend.shown} if reset is not None and reset > now else \
+        {"retry": now + seconds}
     pause.wait(m, "usage-limit", params, lambda: True, [seconds], state, event=event)
 

@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 from harmonify import config
-from harmonify.ai.claude_code import OWN_SANDBOX, ClaudeCode
+from harmonify.ai.backend import Background, Block
+from harmonify.ai.claude_code import OWN_SANDBOX, ClaudeCode, build_fix_command, session_command
+from harmonify.ai.codex import Codex
 from harmonify.migration import agent_loop, layout
 from harmonify.system import box, env
 
@@ -172,3 +174,41 @@ def test_harmonifys_python_is_compiled_outside_the_box_before_a_session(tmp_path
     backend_mod._bytecode.cache_clear()  # once a run: an earlier test may have been it
     backend_mod._bytecode()
     assert list((lib / "somelib/__pycache__").glob("__init__.*.pyc"))
+
+
+def test_retries_carry_what_the_line_needs():
+    """The status line tells a rate limit from a service's error by the status the tool retries."""
+    said = ClaudeCode().events
+    retry = said(json.dumps({"type": "system", "subtype": "api_retry", "attempt": 2, "max_retries": 10,
+                             "error_status": 429, "error": "rate_limit"}))[0]
+    assert (retry.status, retry.attempt, retry.limit) == (429, 2, 10)
+    assert said(json.dumps({"type": "system", "subtype": "api_retry", "attempt": 1, "max_retries": 10,
+                            "error_status": None, "error": "unknown"}))[0].status is None
+    codex_retry = Codex().events(json.dumps({"type": "error", "message": "Reconnecting... 2/5 (exceeded retry limit, "
+                                                                         "last status: 429 Too Many Requests)"}))[0]
+    assert (codex_retry.status, codex_retry.attempt, codex_retry.limit) == (429, 2, 5)
+
+
+def test_claude_says_its_blocks_compaction_and_background():
+    """What the model streams now and the commands it left running, from Claude Code's partial messages and system
+    lines; a delta says nothing new."""
+    def ev(**e):
+        return ClaudeCode().events(json.dumps(e))
+    def block(i, kind):
+        return ev(type="stream_event", event={"type": "content_block_start", "index": i, "content_block": {"type": kind}})
+    assert ev(type="stream_event", event={"type": "message_start", "message": {"usage": {"input_tokens": 10}}}) == []
+    assert block(0, "thinking") == block(0, "redacted_thinking") == [Block("thinking")]
+    assert block(1, "text") == [Block("answer")]
+    assert block(2, "tool_use") == [Block("answer")]  # a tool call's input: the model writes it
+    assert ev(type="stream_event", event={"type": "content_block_stop", "index": 1}) == [Block(None)]
+    assert ev(type="stream_event", event={"type": "content_block_delta", "index": 1, "delta": {}}) == []
+    assert ev(type="system", subtype="status", status="compacting") == [Block("compaction")]
+    assert ev(type="system", subtype="status", status=None) == [Block(None)]
+    assert ev(type="system", subtype="background_tasks_changed", tasks=[{"task_id": "a"}, {"task_id": "b"}]) ==         [Background(2)]
+
+
+def test_claude_sessions_stream_their_blocks(tmp_path):
+    """Every Claude Code session harmonify starts streams its blocks as they open and close."""
+    for argv in (session_command("claude", "m", "e", tmp_path / "s.json"),
+                 build_fix_command("claude", "m", "e", tmp_path / "s.json")):
+        assert argv[argv.index("--verbose") + 1] == "--include-partial-messages"

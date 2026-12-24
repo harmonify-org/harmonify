@@ -28,7 +28,7 @@ from conftest import denied, git_bash, pasted
 from test_index import make
 from test_records import mig
 from test_terminal import on_screen, plain
-from test_ios_given import ios_app
+from test_ios_given import archived, ios_app
 from test_ios_given import zipped as zipped_app
 from test_wiring import tools_config
 
@@ -421,8 +421,9 @@ def run_install_step(monkeypatch, m, facts=None):
         def __init__(self, work): pass
         def open(self): pass
         def start(self, name, argv, **popen):
-            assert name == "install" and argv[-2] == "src-install"  # in a unit of the run
-            return subprocess.Popen([sys.executable, str(m.folder / "standin-install.py"), *argv[-2:]], **popen)
+            assert name == "install" and "src-install" in argv  # in a unit of the run
+            return subprocess.Popen([sys.executable, str(m.folder / "standin-install.py"),
+                                     *argv[argv.index("src-install"):]], **popen)
         def stop(self, name, grace): pass
         def running(self, name): return False
         def close(self): pass
@@ -513,6 +514,29 @@ def test_an_app_that_only_lacks_a_feature_or_the_play_store_is_installed(tmp_pat
     run_install_step(monkeypatch, m, facts)
     assert (m.folder / "tries").read_text() == "x"
     assert "source_apk_failed" not in layout.open(m.folder)[1]
+
+
+def test_a_split_set_installs_as_one_app_where_its_native_code_runs(tmp_path, monkeypatch):
+    """A saved split set goes to the install with its parts; a device without a processor for the native code its
+    parts carry gets no install."""
+    fixtures = Path(__file__).parent / "fixtures"
+
+    def installed(name, abis):
+        m = mig(tmp_path / name)
+        layout.write_record(m, {"format": 6, "id": name, "app": name, "app_id": "org.harmonify.fixture", "project": "/p"})
+        (m.records / "original-app.apk").write_bytes((fixtures / "minimal.apk").read_bytes())
+        (m.records / "original-app-parts").mkdir()
+        (m.records / "original-app-parts/0.apk").write_bytes((fixtures / "split.apk").read_bytes())
+        (m.folder / "standin-install.py").write_text(
+            f"import sys\nopen({str(m.folder / 'args')!r}, 'w').write(' '.join(sys.argv[2:]))\nprint('Success')\n",
+            encoding="utf-8")
+        out = run_install_step(monkeypatch, m, agent_loop.matching.Facts(36, abis, frozenset(), True))
+        return m, out, (m.folder / "args").read_text() if (m.folder / "args").exists() else None
+
+    m, out, args = installed("arm", ("arm64-v8a", "armeabi-v7a"))
+    assert args == f"{m.records / 'original-app.apk'} --parts={m.records / 'original-app-parts'}", out
+    m, out, args = installed("x86", ("x86_64",))
+    assert args is None and "a processor for its native code (arm64-v8a; it runs x86_64)" in out, out
 
 
 def test_an_intel_only_ending_reopens_once_rosetta_is_installed(tmp_path, monkeypatch, capsys):
@@ -952,6 +976,63 @@ def test_apk_takes_the_android_app_without_asking(tmp_path, monkeypatch, capsys)
     assert record["project"] == str(root / "android")
 
 
+def test_a_split_apk_set_is_the_app_given(tmp_path, monkeypatch, capsys):
+    """--app takes a split APK set: its base APK and parts are saved for the install, and an older harmonify refuses
+    the migration (it would install the base alone), naming this version; an APK given when continuing takes the
+    whole set's place, and a set given when continuing an older migration raises its format."""
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    root = project(tmp_path / "Cool", app_id="org.harmonify.fixture")
+    fixtures = Path(__file__).parent / "fixtures"
+    with zipfile.ZipFile(apks := tmp_path / "Cool.apks", "w") as z:
+        z.write(fixtures / "minimal.apk", "splits/base-master.apk")
+        z.write(fixtures / "split.apk", "splits/base-arm64_v8a.apk")
+    code, out = migrate(root, "--app", apks)
+    assert code == 0 and "it matches the APK's app ID org.harmonify.fixture" in out, out
+    [(m, record)] = migrate.runs
+    assert (m.records / "original-app.apk").read_bytes() == (fixtures / "minimal.apk").read_bytes()
+    assert [p.read_bytes() for p in agent_loop.original_parts(m)] == [(fixtures / "split.apk").read_bytes()]
+    assert record["format"] == layout.PARTS_FORMAT > layout.CHAT_FORMAT
+    code, out = migrate(root, "--continue", "--app", fixtures / "minimal.apk")
+    assert code == 0 and f"{m.name}'s saved APK never installed" in out, out
+    assert agent_loop.original_parts(m) == [] and not list(m.records.glob("original-app-tmp-*"))
+    layout.write_record(m, layout.open(m.folder)[1] | {"format": layout.OPEN_FORMAT, "harmonify": "0.40.0"})
+    code, out = migrate(root, "--continue", "--app", apks)
+    assert code == 0, out
+    record = layout.open(m.folder)[1]
+    assert record["format"] == layout.PARTS_FORMAT and record["harmonify"] == agent_loop._version() != "0.40.0"
+    assert [p.read_bytes() for p in agent_loop.original_parts(m)] == [(fixtures / "split.apk").read_bytes()]
+
+
+def test_an_app_bundle_is_made_into_the_apk_given(tmp_path, monkeypatch, capsys):
+    """--app takes an App Bundle: its app ID picks the variant, bundletool is asked for after the checks, and the APK
+    it makes is the one saved; a "no" to that download refuses the start."""
+    from harmonify.android import given
+
+    migrate = Harness(tmp_path, monkeypatch, capsys)
+    root = project(tmp_path / "Cool", app_id="org.harmonify.fixture")
+    fixtures = Path(__file__).parent / "fixtures"
+    real, asked = migrate_cli.toolchain.install, []
+
+    def install(tool, **k):
+        if tool.kind != "bundletool":
+            return real(tool, **k)
+        asked.append(k["ask"]("Download bundletool?"))
+        if not asked[-1]:
+            raise migrate_cli.toolchain.Declined
+
+    monkeypatch.setattr(migrate_cli.toolchain, "install", install)
+    monkeypatch.setattr(given, "_universal", lambda aab, data, rel: shutil.copyfile(fixtures / "minimal.apk", data / rel))
+    migrate.answer = True
+    code, out = migrate(root, "--app", fixtures / "minimal.aab")
+    assert code == 0 and asked == [True] and "it matches the APK's app ID org.harmonify.fixture" in out, out
+    [(m, record)] = migrate.runs
+    assert (m.records / "original-app.apk").read_bytes() == (fixtures / "minimal.apk").read_bytes()
+    assert record["format"] == layout.OPEN_FORMAT and agent_loop.original_parts(m) == []
+    migrate.answer = False
+    code, out = migrate(root, "--continue", "--app", fixtures / "minimal.aab")
+    assert code == 1 and "harmonify needs bundletool to make an APK from" in out and len(migrate.runs) == 1, out
+
+
 def test_zip_with_both_apps_asks_which(tmp_path, monkeypatch, capsys):
     migrate = Harness(tmp_path, monkeypatch, capsys)
     migrate.answer = True
@@ -1117,8 +1198,8 @@ def test_ios_without_xcode_is_blocked(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
 def test_ios_app_given_with_apk(tmp_path, monkeypatch, capsys):
-    """A Simulator build, as a .app, a zipped .app or an .ipa: saved where step 3 puts its build, so it doesn't
-    build."""
+    """A Simulator build, as a .app, a zipped .app, an .ipa or in an Xcode archive, zipped or not: saved where step 3
+    puts its build, so it doesn't build."""
     from harmonify.android import build
     from harmonify.ios import given
 
@@ -1127,7 +1208,10 @@ def test_ios_app_given_with_apk(tmp_path, monkeypatch, capsys):
     root = _ios_app(monkeypatch, tmp_path)
     app = ios_app(tmp_path / "ci")
     for i, src in enumerate((app, zipped_app(app, tmp_path / "Weather.zip"),
-                             zipped_app(app, tmp_path / "Weather.ipa", "Payload/"))):
+                             zipped_app(app, tmp_path / "Weather.ipa", "Payload/"),
+                             archived(app, tmp_path / "Weather.xcarchive"),
+                             zipped_app(archived(app, tmp_path / "shared/Weather.xcarchive"),
+                                        tmp_path / "Weather.xcarchive.zip"))):
         code, out = migrate(root, "--app", src)
         assert code == 0 and "Using scheme Weather: it matches the app's bundle ID com.niazoff.Weather" in out, out
         m, record = migrate.runs[-1]
@@ -1137,8 +1221,13 @@ def test_ios_app_given_with_apk(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("make, said", [
-    (lambda tmp: Path(__file__).parent / "fixtures/minimal.apk", "is an Android app: this project is an iOS app"),
-    (lambda tmp: zipped(tmp / "notes.zip", {"notes.txt": "x"}), "isn't an iOS app (.ipa, .app or a zipped .app)"),
+    (lambda tmp: Path(__file__).parent / "fixtures/minimal.apk",
+     "is an Android app: this project is an iOS app, so give its .ipa, .app or Xcode archive (.xcarchive)"),
+    (lambda tmp: zipped(tmp / "notes.zip", {"notes.txt": "x"}),
+     "isn't an iOS app: an .ipa, a .app or an Xcode archive (.xcarchive), or a zip of one"),
+    # a framework's archive: Products/Library, no app
+    (lambda tmp: (tmp / "Kit.xcarchive/Products/Library").mkdir(parents=True) or tmp / "Kit.xcarchive",
+     "is an Xcode archive with no app in it"),
     (lambda tmp: ios_app(tmp, bundle="com.other.App"), "That app is another app: its bundle ID is com.other.App"),
     (lambda tmp: ios_app(tmp, family=(2,)), "the iOS app is made for iPad only"),
     (lambda tmp: ios_app(tmp, platform="iphoneos", cryptid=1), "comes from the App Store and is encrypted"),
@@ -1161,7 +1250,8 @@ def test_ios_app_refused_for_android_and_as_the_project(tmp_path, monkeypatch, c
     migrate = Harness(tmp_path, monkeypatch, capsys)
     app = ios_app(tmp_path / "ci")
     code, out = migrate(project(tmp_path / "Cool"), "--app", app)
-    assert code == 1 and "is an iOS app: this project is an Android app, so give its APK" in out, out
+    assert code == 1 and ("is an iOS app: this project is an Android app, so give its APK, App Bundle (.aab) or set"
+                          " of APKs (.apks, .xapk or .apkm)") in out, out
     code, out = migrate(zipped_app(app, tmp_path / "Weather.ipa", "Payload/"))
     assert code == 1 and "is an iOS app package: harmonify needs the app's source code" in out, out
     assert migrate.runs == []

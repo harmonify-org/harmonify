@@ -23,7 +23,8 @@ QUIET = ["item/agentMessage/delta", "item/reasoning/textDelta", "item/reasoning/
          "item/reasoning/summaryPartAdded", "item/commandExecution/outputDelta", "item/fileChange/outputDelta",
          "item/fileChange/patchUpdated", "item/plan/delta", "turn/diff/updated", "thread/status/changed"]
 ITEMS = {"commandExecution": "command_execution", "fileChange": "file_change", "mcpToolCall": "mcp_tool_call",
-         "webSearch": "web_search", "agentMessage": "agent_message"}
+         "webSearch": "web_search", "agentMessage": "agent_message", "reasoning": "reasoning",
+         "contextCompaction": "context_compaction"}
 KEYS = {"aggregatedOutput": "aggregated_output", "exitCode": "exit_code"}
 TOKENS = {"inputTokens": "input_tokens", "cachedInputTokens": "cached_input_tokens",
           "cacheWriteInputTokens": "cache_write_input_tokens", "outputTokens": "output_tokens"}
@@ -177,8 +178,10 @@ def as_exec(ev: dict, usage: dict) -> dict:
         if turn.get("status") == "completed":
             return {"type": "turn.completed", "usage": dict(usage)}
         return {"type": "turn.failed", "error": {"message": _d(turn.get("error")).get("message") or turn.get("status")}}
-    elif method == "error":
-        return {"type": "error", "message": _d(params.get("error")).get("message")}
+    elif method == "error":  # a retry's error comes apart from its notice: one line, as `codex exec` prints it
+        error = _d(params.get("error"))
+        details = error.get("additionalDetails") if params.get("willRetry") else None
+        return {"type": "error", "message": f"{error.get('message')} ({details})" if details else error.get("message")}
     elif method in ("warning", "configWarning"):  # exec says these as an error item
         return {"type": "item.completed", "item": {"type": "error", "message": params.get("message") or params.get("summary")}}
     return {}

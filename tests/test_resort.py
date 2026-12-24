@@ -77,6 +77,10 @@ def test_an_answer_keeps_only_a_category_of_today_for_a_reason_sent():
         ("r4", "account: login: needs Google"), ("r5", "account: login"))]}
     assert resort.check(extra, sent | {"r5": "(no test account)"}) == {"r5": "account: login: (no test account)"}
     assert resort.check(None, sent) == resort.check({"reasons": "r1"}, sent) == {}
+    # a kit only Huawei's system apps get is taken as named, never sent again: read as needing another service
+    kit = {"reasons": [{"id": "r1", "sort": "agc: Weather Service Kit"}]}
+    assert resort.check(kit, sent) == {"r1": "agc: Weather Service Kit: a"}
+    assert features.system_only(resort.check(kit, sent)["r1"])
 
 
 def test_a_failed_session_changes_nothing_and_a_secret_is_never_sent(monkeypatch, tmp_path):

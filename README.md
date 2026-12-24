@@ -45,7 +45,8 @@ harmonify couldn't check.
 - Your app's source code: a native Android project (Kotlin or Java, Views or Jetpack Compose), or a native iOS Xcode
   project or Swift Playgrounds app (Swift or Objective-C). Flutter, React Native and Compose Multiplatform screens
   aren't supported. harmonify builds the original app from it. You can also give the app you already have built (an
-  Android app's APK, an iOS app's `.ipa`, `.app` or zipped `.app`), and harmonify runs that instead of building.
+  Android app's APK, App Bundle or set of APKs, an iOS app's `.ipa`, `.app` or Xcode archive, the last two zipped or not), and
+  harmonify runs that instead of building.
 
 ## Install
 

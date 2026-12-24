@@ -39,6 +39,12 @@ NATIVE_USAGE = ('works: native: names both stock parts, in quotes: "works: nativ
 EXISTING = "existing"  # harmonify's own: the customer's HarmonyOS app already has it, by the code check
 CATEGORIES = ("tool", "phone", "account", "real", "agc", "backend", "release", "failure", EXISTING, "other")
 NAMED = ("agc", "backend")  # blocked: <category>: <what it waits for>: <why>
+# kits Huawei opens only to its own system apps, so no customer can set one up in AppGallery Connect (Weather Service
+# Kit: "当前仅面向系统应用开放，暂不对外开放", its preparation page). An `agc` block naming one is refused, and one saved
+# before counts as `other`, by the kind SYSTEM_ONLY. Any name of Huawei's weather service: an AI also writes
+# "Weather Service" or "WeatherServiceKit". Only before the first bracket: "Push Kit (weather service alerts)" is Push Kit
+SYSTEM_KITS = re.compile(r"^[^(（]*(weather\s*(service|kit)|天气服务)", re.I)
+SYSTEM_ONLY = "system-only"
 NAME = 60  # characters of that name
 KINDS = ("login", "key")  # an account block's: a login, or a key or ID it names (blocked: account: key: <name>: <why>)
 _LOGIN = re.compile(r"login(?=[\s:(]|$)", re.I)  # "login", "login: <why>", "login (no test account)"
@@ -169,9 +175,26 @@ def blocked_category(reason: str, new: bool = False) -> tuple[str, str]:
         if not 0 < len(name.strip()) <= NAME:
             raise ValueError(BLOCKED_USAGE)
         why = why.strip()
+        if category == "agc" and SYSTEM_KITS.search(name):
+            if new:
+                kit = name.strip()  # the customer picks another company's service, never the AI: it gets the requests
+                raise ValueError(f"{kit} is open only to Huawei's system apps, so it can't be set up for this app in "
+                                 "AppGallery Connect: build the feature on the service the original app uses; if this "
+                                 "app can't use that one either, don't pick another company's service: differs: "
+                                 f"platform: {kit} is only for Huawei's system apps, so this needs another service")
+            return "other", SYSTEM_ONLY
     if category not in CATEGORIES or not why and category != "release":
         raise ValueError(BLOCKED_USAGE)
     return category, command
+
+
+def system_only(reason: str) -> bool:
+    """An `agc` block naming a kit only Huawei's system apps get (SYSTEM_KITS), saved before such a block was
+    refused."""
+    try:
+        return blocked_category(reason)[1] == SYSTEM_ONLY
+    except ValueError:
+        return False
 
 
 def _account(why: str) -> tuple[str, str]:
@@ -227,8 +250,8 @@ def blocked_why(reason: str) -> str:
         return own[1:-1].strip() if own.startswith("(") and own.endswith(")") else own
     if kind == "key":
         return why.strip().partition(":")[2].strip().partition(": ")[2].strip()
-    return (why.partition(":")[2] if category == "tool" else why.strip().partition(": ")[2] if category in NAMED
-            else why).strip()
+    return (why.partition(":")[2] if category == "tool"
+            else why.strip().partition(": ")[2] if category in NAMED or kind == SYSTEM_ONLY else why).strip()
 
 
 def blocked_name(reason: str) -> str:
@@ -240,7 +263,8 @@ def blocked_name(reason: str) -> str:
         return ""
     if kind == "key":
         return _account(reason.partition(":")[2].strip())[1]
-    return reason.partition(":")[2].strip().partition(": ")[0].strip() if category in NAMED else ""
+    return reason.partition(":")[2].strip().partition(": ")[0].strip() if category in NAMED or kind == SYSTEM_ONLY \
+        else ""
 
 
 def blocked_reasons(rows: list[dict], log: list[dict]) -> dict:

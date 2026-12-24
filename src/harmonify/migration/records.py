@@ -202,6 +202,13 @@ def with_unended(m: Migration, recs: list[dict]) -> list[dict]:
     return out
 
 
+def open_session(m: Migration, recs: list[dict]) -> dict | None:
+    """The newest run's session that has started and not ended, as `with_unended` makes its end up (the start's
+    fields: its stream); None without one."""
+    last = max((i for i, r in enumerate(recs) if r.get("type") == "run-start"), default=-1)
+    return next((r for r in reversed(with_unended(m, recs[last + 1:])) if r.get("unended")), None)
+
+
 def _runs(recs: list[dict], now: float | None = None) -> list[tuple[list[dict], float, float, bool]]:
     """Each run's records, start, end and whether it recorded its end; a run with none ends at its latest record (with
     `with_unended`'s: its sessions' last activity), or `now` for the last run (the live screen). Wall clock, the

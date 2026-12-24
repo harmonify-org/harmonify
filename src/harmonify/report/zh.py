@@ -295,6 +295,8 @@ TEXT: dict[str, str] = {
         "1 项的检查会联系真实的人或产生费用",
     "it needs {name} set up in AppGallery Connect":
         "它需要先在 AppGallery Connect 中配置 {name}",
+    "{name} is open only to Huawei's own system apps, so it needs another service":
+        "{name} 只向华为自己的系统应用开放，所以需要改用其他服务",
     "it needs a server only the original app's developer has ({name})":
         "它需要只有原应用开发者才有的服务器（{name}）",
     "{} need something set up in AppGallery Connect":

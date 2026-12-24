@@ -1,5 +1,5 @@
 """harmonify migrate's live screen: a full-screen view in the alternate screen (canvas.py), repainted every TICK
-seconds by one ticker thread; the only painter while it is up. The log has every event, so the view isn't kept.
+seconds by one ticker thread (between ticks, every FAST seconds the rows its working mark changed); the only painter while it is up. The log has every event, so the view isn't kept.
 
 The terminal's signal keys are off, so Ctrl+C and Ctrl+Z reach no child of harmonify. The ticker reads them as keys:
 the second Ctrl+C within STOP_WINDOW seconds, and a window that is gone, reach the main thread as a real signal, which
@@ -27,6 +27,7 @@ from harmonify.terminal import canvas, keys
 from harmonify.terminal.restore import attrs_json
 
 TICK = 0.5
+FAST = 0.1  # seconds between frames while the screen's working mark turns (`fast`): only its row is drawn again
 STOP_WINDOW = 5  # seconds in which a second Ctrl+C stops; a notice shows as long
 ENTER = "\x1b[?1049h\x1b[?25l"  # the alternate screen, the cursor hidden
 LEAVE = "\x1b[?25h\x1b[?1049l"
@@ -35,21 +36,28 @@ T = TypeVar("T")
 live: Live | None = None  # the live screen that is up
 
 
+def frame_time() -> float:
+    """Seconds between the frames the live screen that is up draws: FAST while its working mark turns, else TICK."""
+    return FAST if live is not None and live.fast() else TICK
+
+
 class Live:
     """`with Live(render, stop_prompt):` shows `render(width, height, notice)` (the lines to paint; `notice` the line
     set by notice(), or None) until the block ends, also on an exception. `stop_prompt` is shown at the first
     Ctrl+C. `pick` gets "up", "down", "enter" and "1" to "9" typed on the screen (a pause's offers). `top(width,
     rows)` and `foot(width)`: the screen without its footer and the footer's lines with their priorities, for a
-    question asked as a block (terminal.Under)."""
+    question asked as a block (terminal.Under). `fast()`: True while the screen's working mark turns."""
 
     def __init__(self, render: Callable[[int, int, str | None], list[str]], stop_prompt: str,
                  pick: Callable[[str], None] | None = None, top: Callable[[int, int], list[str]] | None = None,
                  foot: Callable[[int], list[tuple[int, list[str]]]] | None = None,
-                 leave: Callable[[], bool] | None = None, more_keys: bool = False):
+                 leave: Callable[[], bool] | None = None, more_keys: bool = False,
+                 fast: Callable[[], bool] = lambda: False):
         self.render, self.stop_prompt, self.pick, self.top, self.foot = render, stop_prompt, pick, top, foot
         # `leave`: asked at the second Ctrl+C; True when the screen's owner ends in order itself (no stop signal).
         # `more_keys`: the keys canvas.MORE names reach `pick` too
-        self.leave, self.more_keys = leave, more_keys
+        self.leave, self.more_keys, self.fast = leave, more_keys, fast
+        self._whole = -float("inf")  # when every row was last drawn (monotonic): once a tick
         self._notice: tuple[str, float] = ("", 0.0)
         self._pressed = -float("inf")  # when Ctrl+C was last pressed (monotonic)
         self._stop = threading.Event()
@@ -172,7 +180,7 @@ class Live:
             except Exception:  # a layout bug, a text the terminal can't take: the keys are still read
                 self._log_once()
             try:
-                name, self._first = keys.read_key(self.fd, TICK), True
+                name, self._first = keys.read_key(self.fd, FAST if self.fast() else TICK), True
                 while name is not None:  # all that was typed (a paste), then one frame
                     try:
                         if name in ("ctrl-c", "ctrl-z"):
@@ -208,7 +216,10 @@ class Live:
         with self._writing:
             # the screen is closing, or a flow is asked: never a frame over it
             if not self._stop.is_set() and (lines is not None or not canvas.up()):
-                canvas.show(lines or [], where="window")
+                now = time.monotonic()
+                whole = now - self._whole >= TICK
+                self._whole = now if whole else self._whole
+                canvas.show(lines or [], where="window", whole=whole)
         if failed is not None:
             raise failed
 

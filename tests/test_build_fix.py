@@ -17,6 +17,8 @@ from harmonify.ai.backend import BUILD_PROMPT, PROMPT
 from harmonify.ai.claude_code import ClaudeCode
 from harmonify.android import build, withhold
 from harmonify.migration import build_fix, layout, records, scaffold
+from harmonify.migration.activity import State
+from harmonify.migration.stream import StreamLog
 from harmonify.system import env as system_env
 from harmonify.system.box import claude_windows as cw
 from harmonify.toolchain import gradle_network
@@ -259,7 +261,11 @@ def test_notes_only_rounds_end_no_progress_and_a_planted_harmonify_link_is_unlin
     """Two notes-only rounds give the no-progress fallback; a link planted at build-copy/.harmonify is unlinked."""
     m, r, backend, plan, gradle_calls = step
     plan("plant", "note")
-    assert _step3(m, r, backend) is None
+    state, waits, seen = State(m), build_fix.Fixer._wait, []
+    with pytest.MonkeyPatch.context() as mp:  # each session is the screen's line while it runs
+        mp.setattr(build_fix.Fixer, "_wait", lambda self, *a: seen.append(state.ai) or waits(self, *a))
+        assert build.step3(m, Run(), state, backend, r) is None
+    assert len(seen) == 2 and all(isinstance(log, StreamLog) for log in seen) and state.ai is None
     ab = layout.open(m.folder)[1]["android_build"]
     assert (ab["outcome"], ab["why"]) == ("source-only", "no_progress")
     assert (tmp_path / "scratch/tmp").is_dir() and not (m.build_copy / ".harmonify").is_symlink()

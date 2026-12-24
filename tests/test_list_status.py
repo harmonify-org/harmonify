@@ -97,6 +97,27 @@ def test_list_and_status(tmp_path, capsys):
         assert "1 h 5 min" in out and str(done.work / "migrated") in out
         _, out, _ = say(capsys, "status")  # no name: the running one
         assert run.name in out and "running for" in out and messages.t("left.unknown") in out and "Claude (through Claude Code), m1, effort high" in out
+        assert "Working" not in out and "Waiting for the AI" not in out  # no AI session runs
+        # its round's AI session retries the service again: another window sees what the screen says, calmly
+        records.append(run, "session-start", sync=True, kind="round", stream="1.jsonl", n=1)
+        run.sessions.mkdir(exist_ok=True)
+        (run.sessions / "1.jsonl").write_text(json.dumps({"type": "system", "subtype": "api_retry", "attempt": 2,
+                                                          "max_retries": 10, "error_status": 529,
+                                                          "error": "overloaded"}) + "\n")
+        _, out, _ = say(capsys, "status")
+        assert "Retrying 2/10 · 529 overloaded" in out, out
+        (run.sessions / "1.jsonl").write_text(json.dumps({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": "./hmfy build"}}]}}) + "\n")
+        _, out, _ = say(capsys, "status")
+        assert "Building · " in out and "Working" not in out, out  # the open tool's word, as on the screen
+        records.append(run, "round", sync=True, n=1, stream="1.jsonl")
+        assert "Retrying" not in say(capsys, "status")[1]  # the session ended
+        records.append(run, "session-start", sync=True, kind="build-fix-round", stream="b1.jsonl", n=1)
+        (run.sessions / "b1.jsonl").write_text(json.dumps({"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "b", "name": "Bash", "input": {"command": "harmonify-build build"}}]}}) + "\n")
+        _, out, _ = say(capsys, "status")
+        assert "Building · " in out, out  # the build-fix session's words, as the live screen says them
+        records.append(run, "build-fix-round", sync=True, n=1, stream="b1.jsonl")
 
         _, out, _ = say(capsys, "list", lang="zh")
         rows = out.splitlines()[:10]

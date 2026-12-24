@@ -111,15 +111,16 @@ def test_merge_once_and_a_resumed_pass_starts_again(tmp_path, monkeypatch):
             envs.append(popen["env"].get("EFFORT"))
             return super().start(name, argv, **popen)
 
-    inv = _inventory(m, Run)
+    state = State(m)
+    inv = Inventory(m, Run(), "claude", "m", "medium", state=state)
     inv.tick(False)
     assert starts == []  # never outside a round boundary
     inv.tick(True)
-    assert starts == ["maker"]
+    assert starts == ["maker"] and state.ai is inv.current.streamlog  # the screen's status line follows the pass
     _until(inv, lambda: starts == ["maker", "missing"])  # merged, and the missing pass starts at once
     assert inv.running()
-    inv.wait(State(m))  # returns once the missing pass has ended too: the list settled before a round
-    assert features.load(m.data)["rows"] and not inv.running()
+    inv.wait(state)  # returns once the missing pass has ended too: the list settled before a round
+    assert features.load(m.data)["rows"] and not inv.running() and state.ai is None
     assert features.load(m.data)["list"]["missing"]["state"] == "done"  # its `{"rows": []}`: nothing missing
     inv.wait(State(m))  # settled: at once, nothing started
     assert starts == ["maker", "missing"] and envs == ["medium", "medium"]  # the command's effort

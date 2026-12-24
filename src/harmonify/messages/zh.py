@@ -901,11 +901,13 @@ TEXT: dict[str, str] = {
     # harmonify migrate given an .ipa instead of a project
     "migrate.ipa_alone": "{path} 是 iOS 应用安装包：harmonify 需要应用的源代码。请指定 Xcode 项目文件夹，并用 --app 提供该应用。",
     # harmonify migrate --app FILE on an iOS project: not an iOS app
-    "migrate.ios_app_bad": "{path} 不是 iOS 应用（.ipa、.app 或压缩的 .app）",
-    # harmonify migrate --app FILE: an APK given for an iOS project
-    "migrate.apk_android_on_ios": "{path} 是 Android 应用：本项目是 iOS 应用，请提供它的 .ipa 或 .app",
+    "migrate.ios_app_bad": "{path} 不是 iOS 应用：.ipa、.app 或 Xcode 归档（.xcarchive），或它们之一的 ZIP 压缩包",
+    # harmonify migrate --app FILE: an Xcode archive holding no app (a framework's)
+    "migrate.ios_archive_no_app": "{path} 是不含应用的 Xcode 归档。请提供该应用本身的归档、它的 .ipa 或 .app，或不使用 --app。",
+    # harmonify migrate --app FILE: an Android app given for an iOS project
+    "migrate.apk_android_on_ios": "{path} 是 Android 应用：本项目是 iOS 应用，请提供它的 .ipa、.app 或 Xcode 归档（.xcarchive）",
     # harmonify migrate --app FILE: an iOS app given for an Android project
-    "migrate.ios_app_on_android": "{path} 是 iOS 应用：本项目是 Android 应用，请提供它的 APK",
+    "migrate.ios_app_on_android": "{path} 是 iOS 应用：本项目是 Android 应用，请提供它的 APK、App Bundle（.aab）或一组 APK（.apks、.xapk 或 .apkm）",
     # harmonify migrate --app FILE: the iOS app's bundle ID isn't this project's
     "migrate.ios_app_other": "该应用属于另一个应用：其 Bundle ID 为 {apk_id}，本项目的为 {app_id}。请提供本应用，或不使用 --app。",
     # harmonify migrate --app: the one scheme the iOS app matches
@@ -981,8 +983,14 @@ TEXT: dict[str, str] = {
     "migrate.variant_from_apk": "使用 {module}（{variant}）：它与 APK 的应用 ID {app_id} 一致",
     # harmonify migrate --app FILE: the file isn't there
     "migrate.apk_missing": "文件不存在：{path}",
-    # harmonify migrate --app FILE: not an APK
-    "migrate.apk_bad": "{path} 不是 Android 应用安装包（APK）",
+    # harmonify migrate --app FILE: not an APK, an App Bundle nor a split APK set
+    "migrate.apk_bad": "{path} 不是 Android 应用：APK、App Bundle（.aab）或一组 APK（.apks、.xapk 或 .apkm）",
+    # harmonify migrate --app FILE.aab: the user said no to downloading bundletool
+    "migrate.aab_declined": "harmonify 需要 bundletool 才能从 {path} 生成 APK。请改为提供应用的 APK，或不使用 --app。",
+    # harmonify migrate --app FILE.aab: bundletool couldn't make the APK; {why} is its own (English) line
+    "migrate.aab_failed": "harmonify 无法从 {path} 生成 APK：{why}。请改为提供应用的 APK，或不使用 --app。",
+    # harmonify migrate --app FILE: a split APK set (.xapk) that also holds expansion files (OBB)
+    "migrate.apk_set_obb": "{path} 还包含扩展文件（OBB），harmonify 无法将其放到手机上。请不使用 --app，由 harmonify 从您的项目构建应用。",
     # harmonify migrate --app FILE: the APK's app ID isn't this project's
     "migrate.apk_other_app": "该 APK 属于另一个应用：其应用 ID 为 {apk_id}，本项目的为 {app_id}。请提供本应用的 APK，或不使用 --app。",
     # harmonify migrate --app FILE: the menu's title when several variants match (timed)
@@ -1244,17 +1252,25 @@ TEXT: dict[str, str] = {
     # harmonify list/status: the state of a running migration whose migrate window asks a question nobody answered yet
     "state.answer": "等待您的回答",
     # a wait's cause: the Claude usage limit; {time} the reset, "14:05" today, else a date and the time
-    "pause.usage_limit": "已达到用量上限；将于 {time} 重置",
-    # a wait's cause: the Claude usage limit without a usable reset time; {time} harmonify's next try, "14:05" today, else a date and the time
-    "pause.usage_limit_retry": "已达到用量上限；将于 {time} 再次尝试",
+    "pause.usage_limit": "{ai} 使用额度已用完 · {time} 重置",
+    "pause.usage_limit_plain": "使用额度已用完 · {time} 重置",
+    "ai.shown.claude": "Claude",
+    "ai.shown.gpt": "GPT",
+    # a wait's cause: a usage limit without a usable reset time; {time} harmonify's next try, "14:05" today, else a date and the time
+    "pause.usage_limit_retry": "使用额度已用完 · {time} 再次尝试",
     # the migrate screen and harmonify status: under a usage-limit wait, what ends it
     "pause.usage_limit.then": "重置后 harmonify 会自动继续。",
     # a wait's cause: the AI service can't be reached
-    "pause.network": "正在等待网络连接（无法连接 AI）",
+    "pause.network": "正在重新连接… 等待网络",
     # a wait's cause: the AI service answered busy or down (an overload, a server error)
-    "pause.ai_busy": "等待 AI 服务（繁忙或不可用）",
+    "pause.ai_busy": "服务器繁忙，正在重新连接",
     # a wait's cause: a round failed with an error and changed nothing; the next one starts after a growing wait
     "pause.retry": "AI 工具因错误而停止",
+    # that wait's cause from the AI tool's own words ({text}), the retries it ran out of, or none it gave
+    "pause.retry_error": "错误：{text}",
+    "pause.retry_attempts": "重试 {n} 次后仍失败",
+    "pause.retry_attempts_one": "重试 1 次后仍失败",
+    "pause.retry_silent": "AI 工具已停止，没有给出错误信息",
     # the migrate screen: under that wait, when the next round starts; {time} like "1 min"
     "pause.retry.then": "harmonify 会自动重试（{time} 后）。",
     # the migrate screen: under a network wait, when it checks again; {time} like "1 min"
@@ -1627,6 +1643,8 @@ TEXT: dict[str, str] = {
     "download.ask": "将 {what}（{size}）下载到 {folder}？",
     # under download.ask for Java
     "download.why_java": "harmonify 需要它来运行 HarmonyOS 工具。",
+    # under download.ask for bundletool
+    "download.why_bundletool": "harmonify 需要它从您的 App Bundle 生成 APK。",
     # instead of download.ask when auto_download is on
     "download.auto": "正在下载 {what}（{size}）…",
     # the download's progress line, redrawn in place
@@ -1663,6 +1681,8 @@ TEXT: dict[str, str] = {
     # a download's name: Huawei's DevEco CLI, which makes signing files
     "tool.deveco_cli": "华为 DevEco CLI {version}",
     "tool.gradle": "Gradle {version}",
+    # a download's name: Google's bundletool, which makes an APK from an App Bundle
+    "tool.bundletool": "Google 的 bundletool {version}",
     # harmonify migrate, before it offers to download Java
     "java.no_fit": "此电脑上没有适合 HarmonyOS 工具 {tools} 的 Java（需要 Java {need}）。",
     # harmonify migrate, after the Java download was declined
@@ -4036,8 +4056,24 @@ TEXT: dict[str, str] = {
     "screen.place.simulator": "iOS 模拟器",
     "screen.place.iphone": "您的 iPhone",
     "screen.place.android": "Android 手机 {serial}",
-    "screen.waiting_ai": "正在等待 AI 回复，已 {time}",
-    "screen.waiting_ai.note": "没有受阻",
+    "screen.ai.starting": "正在启动…",
+    "screen.ai.waiting": "正在等待 AI 回复",
+    "screen.ai.thinking": "正在思考…",
+    "screen.ai.working": "正在工作",
+    "screen.ai.exploring": "正在探索",
+    "screen.ai.coding": "正在编码",
+    "screen.ai.building": "正在构建",
+    "screen.ai.testing": "正在测试",
+    "screen.ai.planning": "正在规划",
+    "screen.ai.background": "后台运行 {n} 个",
+    "screen.ai.compacting": "正在压缩上下文",
+    "screen.ai.compacting_why": "正在腾出空间，以便继续。",
+    "screen.ai.compacted": "上下文已压缩",
+    "screen.ai.retrying": "正在重试 {n}/{limit}",
+    "screen.ai.retrying_plain": "正在重试",
+    "screen.ai.rate_limit": "速率受限，正在重试 {n}/{limit}",
+    "screen.ai.rate_limit_plain": "速率受限，正在重试",
+    "screen.ai.network": "正在重新连接… 等待网络",
     "screen.paused": "已暂停 {time}",
     "screen.key.pages": "运行、时间、token",
     "screen.key.features": "功能",
@@ -4048,6 +4084,7 @@ TEXT: dict[str, str] = {
     "screen.key.clear": "清除",
     "screen.key.close": "关闭",
     "screen.key.say": "告诉 AI",
+    "screen.key.details": "详情",
     "screen.tell.hint": "输入文字，告诉 AI 您的要求",
     "screen.tell.hint_next": "输入文字，告诉 AI 您的要求。它会在下一轮开始时收到。",
     "screen.tell.waiting": "等待 AI 读取",

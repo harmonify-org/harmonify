@@ -448,26 +448,33 @@ def src_burst(prefix: str, action: list[str]) -> None:
         src_gestures(prefix, gestures.one_gesture(action, SRC_BURST_USAGE), label="src-screenshot")
 
 
-def src_install(apk: str, replace: str = "", fresh: bool = False) -> None:
-    """harmonify's install of the original app (installed over the one there). `replace`: its app ID, which harmonify
-    may replace (its emulator, or the user said yes): one with another signature or a newer version is uninstalled
-    first, its data with it. `fresh` (a confirmed migration phone): `replace` is uninstalled first whatever
-    is there, its data with it. Exits 1 unless the install itself printed Success."""
+def src_install(apk: str, replace: str = "", fresh: bool = False, parts: str = "") -> None:
+    """harmonify's install of the original app (installed over the one there), with the APKs in a split set's `parts`
+    folder as one app.
+    `replace`: its app ID, which harmonify may replace (its emulator, or the user said yes): one with another signature
+    or a newer version is uninstalled first, its data with it. `fresh` (a confirmed migration phone): `replace` is
+    uninstalled first whatever is there, its data with it. Exits 1 unless the install itself printed Success."""
     if os.environ.get("HARMONIFY_SETUP") != "1":  # harmonify's own install of the original app only: never the agent
         sys.exit("src-install is for setup (scaffold) only")
     valid = bool(re.fullmatch(r"[A-Za-z0-9_.]+", replace))
     if fresh and not valid:
         sys.exit("src-install --fresh needs the app ID")
-    path = str(Path(apk).resolve())
+    apk = str(Path(apk).resolve())
+    names: list[str] = []
+    if parts:  # by name in their own folder: a set's hundreds fit Windows' 32,767-character command line
+        os.chdir(parts)
+        names = sorted(n for n in os.listdir(".") if n.endswith(".apk"))
+    # every part, whatever processor it is for: Android installs the native code of the best one the device runs
+    install = ("install-multiple", "-r", apk, *names) if names else ("install", "-r", apk)
     with lock(src_lock(), "src-install"):
         if fresh:  # whatever it says: an app that isn't there is fine
             print("uninstall: " + " / ".join(adb("uninstall", replace, timeout=120).split()[-20:]))
-        out = adb("install", "-r", path, timeout=600)
+        out = adb(*install, timeout=600)
         if replace and valid and any(
                 code in out for code in ("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "INSTALL_FAILED_VERSION_DOWNGRADE")):
             # prefixed: the uninstall's own "Success" never reads as the install's
             print("uninstall: " + " / ".join(adb("uninstall", replace, timeout=120).split()[-20:]))
-            out = adb("install", "-r", path, timeout=600)
+            out = adb(*install, timeout=600)
         print(out.strip()[-500:])
     if "Success" not in [line.strip() for line in out.splitlines()]:  # the install itself didn't say it worked
         sys.exit(1)
