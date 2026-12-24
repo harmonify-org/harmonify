@@ -33,6 +33,12 @@ MARKERS = ("[fail]", "install failed", "installation failed", "failed to install
 NOT_LISTED = "9568423"
 SIGNING_CODES = ("9568322", "9568257", NOT_LISTED)
 STORAGE = ("9568288", "insufficient disk memory")  # bm's "install failed due to insufficient disk memory"
+# the phone refuses what the project's own files say, whatever the phone's state (Huawei's bm tool guide): a permission
+# the profile lacks; a module.json5 or app.json5 it can't take; data proxies; the device types, system capabilities
+# and process isolation; the modules; native libraries for another processor
+PROJECT_CODES = ("9568289", "9568259", "9568340", "9568341", "9568342", "9568344", "9568345", "9568315", "9568316",
+                 "9568304", "9568413", "9568287", "9568305", "9568333", "9568334", "9568317", "9568347", "9568348", "9568407",
+                 "9568409")
 UNREADABLE = "the built .hap can't be read (not a valid app package): build again"
 SIGN_FAILED = "signing failed (harmonify's signing setup, not the app): "
 NO_ROOM = "the app is too big for the folder harmonify signs it in, which is full"
@@ -50,7 +56,8 @@ NOT_CLEARED = ("The app's data was NOT cleared: harmonify uninstalls first only 
 
 
 class Outcome(NamedTuple):
-    """`why` is "not_ours", "storage", "missing" (the phone didn't answer), "signing" or "other". `replaced` and
+    """`why` is "not_ours", "storage", "missing" (the phone didn't answer), "signing", "project" (what the project's
+    files say, for the AI to change) or "other". `replaced` and
     `removed` are set on a failure too when the uninstall happened before it: the app is gone though the install
     failed."""
 
@@ -195,11 +202,11 @@ def install(hap: Path, *, root: Path, signer: Signer, bundle: str, serial: str, 
         if (level := held_to.min_api) is not None and guards.hap_min_api(unsigned) != level:  # the build's level
             return Outcome(False, f"the app's lowest version must stay API {level}: restore "
                                   f"{guards.level_text(level)} in migrated/build-profile.json5, "
-                                  "then build again", "other")
+                                  "then build again", "project")
         if old != bundle:
             return Outcome(False, f"the app's bundle name must be {bundle} (it comes from the signing profile): "
                                   f"replace {old} with {bundle} everywhere in migrated/ (e.g. AppScope/app.json5, "
-                                  "module.json5, utd.json5, shortcut files), then build again", "other")
+                                  "module.json5, utd.json5, shortcut files), then build again", "project")
         try:
             with lock(lock_path, "install", wait=lock_wait, stop=stop):
                 out = _install(request, unsigned, d / "signed.hap", signer, bundle, serial, hdc, choice, log,
@@ -272,7 +279,8 @@ def _install(request: str, unsigned: Path, signed: Path, signer: Signer, bundle:
                    if NOT_LISTED in printed else Trouble("install_refused", {"why": refusal}))
         return Outcome(False, refusal, "signing", trouble, removed, removed)
     if refusal is not None:
-        why = "storage" if any(s in printed.lower() for s in STORAGE) else "other"
+        why = "storage" if any(s in printed.lower() for s in STORAGE) else \
+            "project" if any(code in printed for code in PROJECT_CODES) else "other"
         return Outcome(False, refusal, why, replaced=removed, removed=removed)
     if "install bundle successfully" not in printed.lower():  # never record or claim what hdc didn't say
         return Outcome(False, "the phone gave no clear install result: " + printed.strip()[:300], "other",

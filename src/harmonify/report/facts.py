@@ -802,6 +802,7 @@ RESULT_CHIPS = {"works": ("ok", "Seen on the phone"), "your_way": ("better", "Do
                 "differs": ("bad", "Still differs"), "plan": ("code", "A plan waits for you"),
                 "left": ("na", "Left as it is"), "undone": ("na", "Taken back"), "open": ("na", "Still open"),
                 "builds": ("ok", "The app builds again"), "no_build": ("bad", "The app still does not build"),
+                "installs": ("ok", "The app installs again"),
                 "answered": ("code", "Answered")}
 
 
@@ -850,6 +851,7 @@ def follow_up(m: Migration) -> tuple[Sitting, ...]:
             ids = set(work[-1].get("states") or {}) if work else set()
             key = "undone" if last == "undone" else "left" if last == "closed" else \
                 ("builds" if work[-1].get("builds") is True else "no_build") if work and issue.build else \
+                ("installs" if issues.went_in(issue) else "open") if work and issue.install and not issue.rows else \
                 "your_way" if work and states <= {"works", "platform"} and ids & agreed_rows else \
                 "works" if states == {"works"} else "platform" if states and states <= {"works", "platform"} else \
                 "blocked" if "blocked" in states else "differs" if work else \
@@ -866,7 +868,7 @@ def follow_up(m: Migration) -> tuple[Sitting, ...]:
             used = [by_round[r["round"]] for r in steps if r.get("type") == "step-start" and r.get("round") in by_round]
             rows.append(Followed(
                 name=issue.name + (tr(" ({n} features)").format(n=len(issue.rows)) if len(issue.rows) > 1 else ""),
-                by=tr("You") if issue.typed or any(r.get("type") == "message" for r in issue.thread[:1]) else tr("The migration"),
+                by=tr("You") if not issue.install and (issue.typed or any(r.get("type") == "message" for r in issue.thread[:1])) else tr("The migration"),
                 agreed=agreed, chip=RESULT_CHIPS[key],
                 note=" ".join(x for x in (summary, tr("Before: {states}.").format(states=tr(", ").join(was)) if was else "") if x),
                 seconds=sum(r.seconds or 0 for r in used),

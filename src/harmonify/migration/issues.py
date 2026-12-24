@@ -29,6 +29,7 @@ class Issue:
     asked: dict | None = None  # what the customer asked for that hasn't started
     order: int = 0  # where that record stands in the file: the queue's order
     build: bool = False  # "The app does not build": nothing else is worked on until it is settled
+    install: str = ""  # why harmonify's final install was refused: harmonify's own issue, not the customer's
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,7 @@ def issues(data: dict, recs: list[dict]) -> list[Issue]:
         kind, key = r.get("type"), str(r.get("issue") or r.get("id") or "")
         if kind == "issue":
             found[key] = Issue(key, [], _first_line(str(r.get("name") or r.get("text") or "")), typed=r.get("typed") is True,
-                               recorded=True, build=r.get("build") is True)
+                               recorded=True, build=r.get("build") is True, install=str(r.get("install") or ""))
         if kind in ("issue", "rows") and key in found:
             for row in r.get("rows") or []:
                 if row in by_id:
@@ -149,7 +150,7 @@ def _state(issue: Issue, by_id: dict[str, dict]) -> None:
                 state = "plan" if issue.plan else "rows"
             if issue.asked is not None:  # what was asked meanwhile comes next
                 before, state = state, "queued"
-        elif kind == "closed":
+        elif kind in ("closed", "install-over"):
             state = "settled"
         elif kind == "undone":
             state = "rows"
@@ -208,6 +209,32 @@ def build_failed(m: Migration, text: str) -> str | None:
     key = _next_id(m)
     append(m, "issue", id=key, typed=True, build=True, text=text, rows=[])
     return key
+
+
+def install_refused(m: Migration, text: str, why: str, at: float) -> None:
+    """The issue for a final install refused at `at` for what the project says, in place of one that names another
+    reason. Not made again while it is open, nor when one was made since `at` (its fix waits for the next install)."""
+    recs = read(m)
+    if any(r.get("install") and records.seconds(r.get("t")) >= at for r in recs) or \
+            any(i.install == why and i.state != "settled" for i in issues(features.load(m.data), recs)):
+        return
+    install_over(m, ok=False)
+    append(m, "issue", id=_next_id(m), typed=True, install=why, text=text, rows=[])
+
+
+def install_over(m: Migration, ok: bool) -> None:
+    """The final install went in (`ok`), or was refused for something else: settles an issue about the old refusal, but not
+    one the customer asked work on, nor one that has features, which say how it stands."""
+    recs = read(m)
+    if any(r.get("install") for r in recs):
+        for i in issues(features.load(m.data), recs):
+            if i.install and not i.rows and i.state in ("open", "plan"):
+                append(m, "install-over", issue=i.id, ok=ok)
+
+
+def went_in(issue: Issue) -> bool:
+    """An install issue settled by a final install that went in."""
+    return issue.state == "settled" and any(r.get("type") == "install-over" and r.get("ok") is True for r in issue.thread)
 
 
 def take(m: Migration, rows: list[str]) -> str:

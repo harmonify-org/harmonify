@@ -1158,3 +1158,22 @@ def test_wda_restart_starts_a_lost_webdriveragent_again_and_only_when_the_run_ga
     assert not reply["ok"] and "FAILED" in logs[-1]
     plain, _ = make_relay(tmp_path, work, Hdc())
     assert ask(plain, "wda-restart") == ""
+
+
+@pytest.mark.parametrize("said, why", [
+    ("code:9568289 error: install failed due to grant request permissions failed.\nPermissionName: "
+     "ohos.permission.READ_CONTACTS", "project"),
+    ("code:9568304 error: device type is not supported.", "project"),
+    ("code:9568260 error: install internal error.", "other"),  # the phone's own trouble: never the AI's to fix
+    ("code:9568288 error: install failed due to insufficient disk memory.", "storage")])
+def test_a_refusal_for_what_the_project_says_is_told_apart_from_the_phones_trouble(tmp_path, work, said, why):
+    hdc = Hdc(shell=listing(), install=f"[Info]App install path:/data/x.hap msg:error: failed to install bundle. {said}")
+    out = make_relay(tmp_path, work, hdc)[0].install_now()
+    assert (out.ok, out.why) == (False, why) and said.partition(" ")[0] in out.text
+
+
+def test_harmonifys_own_checks_of_the_project_are_the_projects_too(tmp_path, work):
+    """The wrong bundle name and a raised lowest API level, found before the phone is asked."""
+    assert make_relay(tmp_path, work, Hdc(), bundle="com.other")[0].install_now().why == "project"
+    make_hap(work.work / "migrated/entry/build/default/outputs/default/entry-default-unsigned.hap", "com.x", 60101024)
+    assert make_relay(tmp_path, work, Hdc())[0].install_now().why == "project"

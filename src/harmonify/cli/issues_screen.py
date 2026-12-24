@@ -22,7 +22,7 @@ from harmonify.android import withhold
 from harmonify.cli import live, migrations
 from harmonify.cli.live import MARKS, _lr, _reverse, _safe
 from harmonify.messages import t
-from harmonify.migration import features, fix, interactive, issues, pause, records, talk, translation
+from harmonify.migration import features, finish, fix, interactive, issues, pause, records, talk, translation
 from harmonify.migration import secrets as account_store
 from harmonify.migration.activity import Activity, State, _sdk
 from harmonify.migration.issues import Issue
@@ -562,12 +562,13 @@ class View:
                     "", *said(row)]
         assert issue is not None
         mark, colour = self._issue_mark(issue, by_id)
-        who = t("issues.from_you") if issue.typed else issue.rows[0] if len(issue.rows) == 1 else \
+        who = "" if issue.install else t("issues.from_you") if issue.typed else issue.rows[0] if len(issue.rows) == 1 else \
             t("issues.n_features", n=len(issue.rows))
         state = {"plan": t("issues.state.plan"), "queued": t("issues.state.queued"),
                  "working": t("issues.state.working" if self.running() else "issues.state.queued")}.get(
             issue.state) or (self._state_words(by_id[issue.rows[0]]) if issue.rows else t(f"issues.state.{issue.state}"))
-        out = [*wrap(zh(issue.name), "bold"), _lr(P(who, "grey"), P(f"{mark} {state}", colour), width), ""]
+        out = [*wrap(zh(issue.name), "bold"), _lr(P(who, "grey"), P(f"{mark} {state}", colour), width), "",
+               *([*wrap(issue.install), ""] if issue.install else [])]  # whole: the name is cut
         if issue.rows:
             out += said(by_id[issue.rows[0]])
         said_ = {x.key: x for x in talk.messages(self.m)} if any(r.get("said") for r in issue.thread) else {}
@@ -672,6 +673,8 @@ class View:
             agreed = any(by_id.get(i, {}).get("agreed") for i in states)
             title, colour = (t("issues.result.builds"), "green") if issue.build and r.get("builds") is True else \
                 (t("issues.result.no_build"), "red") if issue.build else \
+                (t("issues.result.installs"), "green") if issue.install and not issue.rows and issues.went_in(issue) else \
+                (t("issues.result.not_installed"), "yellow") if issue.install and not issue.rows else \
                 (t("issues.result.your_way"), "blue") if got <= {"platform", "works"} and agreed else \
                 (t("issues.result.works"), "green") if got == {"works"} else \
                 (t("issues.result.platform"), "blue") if got and got <= {"platform", "works"} else \
@@ -985,8 +988,9 @@ def _side(view: View, width: int, rows: int) -> list[str]:
 
 def note_build(m: Migration) -> None:
     """A migration whose newest final build failed gets "The app does not build" as an issue, once, which every other
-    issue waits for."""
-    builds = [r for r in records.read(m) if r.get("type") == "final-build"]
+    issue waits for; one whose newest final install was refused for what its project says gets that as an issue."""
+    runs = records.read(m)
+    builds = [r for r in runs if r.get("type") == "final-build"]
     recs = issues.read(m)
     about = {r.get("id") for r in recs if r.get("type") == "issue" and r.get("build") is True}
     # a fix of it that built since that final build: the build is repaired, whether or not a final build ran after
@@ -996,6 +1000,12 @@ def note_build(m: Migration) -> None:
     if builds and builds[-1].get("ok") is False and not repaired:
         try:
             issues.build_failed(m, t("issues.build_name"))
+        except OSError:
+            pass
+    if why := finish.refusal(m):
+        at = next(r.get("t") for r in reversed(runs) if r.get("type") == "final-install")
+        try:
+            issues.install_refused(m, t("issues.install_refused", why=why), why, records.seconds(at))
         except OSError:
             pass
 

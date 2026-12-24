@@ -3493,6 +3493,11 @@ TEXT: dict[str, str] = {
     "final.back_once": "最终构建失败；AI 会拿到错误信息，再尝试一次。",
     # the live screen's notice: a continue that only finished the run rebuilt, and the build failed; the next continue lets the AI fix it
     "final.back_later": "最终构建失败；继续此迁移时，AI 会拿到错误信息。",
+    # the live screen's notice: the phone refused the app harmonify installed at the end, for something in the app's project; the AI goes on; {why} is the
+    # phone's own words (English)
+    "final.refused": "应用项目中的问题导致无法安装应用：{why}。AI 会拿到原因并继续。",
+    # the same after the AI stopped making progress; it gets one more try
+    "final.refused_once": "应用项目中的问题导致无法安装应用：{why}。AI 会拿到原因，再尝试一次。",
     # harmonify list and status: the state of a migration that finished with a failed final build
     "state.done_build_failed": "已完成（最终构建失败）",
     # the end screen and status after a failed final build (Linux): how to fix and install it
@@ -4202,6 +4207,8 @@ TEXT: dict[str, str] = {
     "issues.result.differs": "● 仍然不同",
     "issues.result.builds": "✓ 应用又能构建了",
     "issues.result.no_build": "✗ 应用仍然无法构建",
+    "issues.result.installs": "✓ 应用又能安装了",
+    "issues.result.not_installed": "● 应用还需要重新安装",
     "issues.changed": "修改了 {n} 个文件：",
     "issues.also_checked": "还检查了：",
     "issues.taken_back": "AI 在不允许修改代码的步骤里改了代码。harmonify 已撤回这些改动。",
@@ -4278,6 +4285,10 @@ TEXT: dict[str, str] = {
     "issues.ctrl_c": "5 秒内再按一次 Ctrl+C 即可离开。您的工作已保存。",
     "issues.end.build_failed": "最终构建失败，所以项目留在迁移文件夹里。下次打开时，构建是第一个问题。",
     "issues.build_name": "应用无法构建",
+    # the end screen of `harmonify chat`; {why} is the phone's own words (English)
+    "issues.end.install_refused": "应用项目中的问题导致无法安装应用：{why}。项目留在迁移文件夹里，下次打开时，这会列在问题中。",
+    # an issue's name in the list; {why} is the phone's own words (English)
+    "issues.install_refused": "应用无法安装：{why}",
     "issues.end.this_time": "本次：已处理 {settled} · 等您审阅的方案 {plans} · 仍未解决 {open}",
     "issues.starting": "正在为您要求的工作准备手机和 AI。",
     "issues.nothing_changed": "没有任何改动。",

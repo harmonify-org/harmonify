@@ -1371,6 +1371,8 @@ TEXT: dict[str, str] = {
         "已撤回",
     "Still open":
         "仍未解决",
+    "The app installs again":
+        "应用又能安装了",
     "The app builds again":
         "应用又能构建了",
     "The app still does not build":

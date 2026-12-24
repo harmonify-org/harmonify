@@ -335,7 +335,8 @@ def refused(m: Migration, interactive: bool = False) -> config.ConfigError | Non
     if finish.pending(m) is not None:
         return config.ConfigError.keyed("migrate.fix_finish_first", name=m.name)
     if not interactive and not anything(data):
-        return config.ConfigError.keyed("migrate.fix_nothing", name=m.name)
+        return config.ConfigError.keyed("migrate.fix_finish_first" if finish.refusal(m) else "migrate.fix_nothing",
+                                        name=m.name)
     if hidden := kept_out(m):  # said before any question; fix.start checks again right before the copy
         return _kept_out_error(m, hidden)
     return None

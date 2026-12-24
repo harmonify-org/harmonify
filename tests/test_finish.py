@@ -16,7 +16,7 @@ from harmonify import config, messages, signing
 from harmonify.ai import backend as ai
 from harmonify.cli import migrate
 from harmonify.cli import start as start_questions
-from harmonify.migration import (agent_loop, endings, features, finish, fix, hap_install, in_place, index, inspection,
+from harmonify.migration import (agent_loop, endings, features, finish, fix, hap_install, in_place, index, inspection, issues,
                                  layout, log, own_project, pause, project_signing, records, scaffold, translation)
 from harmonify.report import facts, render
 from harmonify.messages import t
@@ -396,7 +396,7 @@ def test_a_build_with_no_result_stops_once_then_goes_back_to_the_ai(monkeypatch)
     monkeypatch.setattr(finish, "build", ORIGINAL_BUILD)
     monkeypatch.setattr(finish, "_build_here", lambda run, project: hvigor.result_of(
         "PermissionError: [Errno 13] Permission denied: 'entry/src/main/ets/x.ts'", "PermissionError ..."))
-    lp.state.notices.append("The final build failed; the AI gets the errors and goes on.")
+    finish.notice(lp.state, "final.back")
     with pytest.raises(finish.FinishError) as stop:
         lp.run([f"echo DONE > JOURNAL.md; echo '{OK}'"])
     assert stop.value.build and not any("final build failed" in x for x in lp.state.notices)
@@ -1161,6 +1161,106 @@ def test_finishing_counts_blocked_reasons_once_from_this_runs_log(tmp_path):
     finish.finishing(m, "done")
     got = [r for r in records.read(m) if r["type"] == "blocked-reasons"]
     assert len(got) == 1 and got[0]["commands"] == {"put-file": 1} and got[0]["android_fingers_refused"] == 1
+
+
+REFUSED = hap_install.Outcome(False, "install failed due to grant request permissions failed.\nPermissionName: "
+                              "ohos.permission.READ_CONTACTS \nAppMod finish", "project")
+
+
+SAYS_DONE = f"echo DONE > JOURNAL.md; echo '{OK}'"
+
+
+def test_an_install_refused_for_the_project_goes_back_to_the_ai(monkeypatch):
+    """The phone refuses the final install for something in the project (a permission the profile lacks): the AI gets
+    the reason in the next round, as for a failed build, and the app it fixed is built and installed."""
+    lp = Loop(monkeypatch, [REFUSED])
+    (lp.m.work / "migrated/broken.ets").unlink()
+    with pytest.raises(agent_loop.Stopped):  # stopped as that round starts
+        lp.run([SAYS_DONE])
+    [said] = lp.state.notices
+    assert "PermissionName: ohos.permission.READ_CONTACTS. The AI gets" in said and finish.pending(lp.m) is None
+    with features.edit(lp.m.data) as data:
+        row = features.add(data, "Invite", "list", 1)
+        features.built(data, [row], 1)
+        features.verdict(data, [row], "works", "", {}, 1)
+    assert fix.refused(lp.m).key == "migrate.fix_finish_first"  # harmonify chat: not "nothing left to work on"
+    issues.install_refused(lp.m, "refused", finish.refusal(lp.m), 0)
+    assert lp.run([f"head -1 JOURNAL.md > ../seen.txt; echo x > migrated/fixed.ets; {SAYS_DONE}"]) == ("done", "")
+    assert [x.state for x in issues.issues(features.load(lp.m.data), issues.read(lp.m))] == ["settled"]
+    seen = (lp.m.data / "seen.txt").read_text(encoding="utf-8")
+    assert seen.startswith("NOT DONE: ") and "PermissionName: ohos.permission.READ_CONTACTS" in seen  # on one line
+    assert [r["ok"] for r in lp.recs("final-install")] == [False, True] and len(lp.builds) == 2
+    assert lp.state.notices == []  # the install that worked takes the line away
+
+
+def test_a_migration_stuck_on_a_refused_install_gets_a_round_again(monkeypatch):
+    """One an older harmonify left with only its install to do, refused for the project: the continue that is refused
+    again ends with the phone's words, never as the customer's stop, and the next one is the AI's."""
+    lp = Loop(monkeypatch, [REFUSED._replace(why="other"), REFUSED])
+    (lp.m.work / "migrated/broken.ets").unlink()
+    for left in (None, finish.Pending("install", "done")):
+        with pytest.raises(config.ConfigError, match="READ_CONTACTS"):
+            lp.run([SAYS_DONE], left)
+        assert finish.pending(lp.m) == (finish.Pending("install", "done") if left is None else None)
+    assert records.last_round(lp.m) == 1 and records.journal(lp.m.work)[0].startswith("NOT DONE: ")
+
+
+@pytest.mark.parametrize("rounds, installs", [([QUIET] * 4, 2), (
+    # DONE every round with a changed file, no row closed: no-progress comes, the DONE wins over it, one more try
+    [f"echo {n} > migrated/f.ets; {SAYS_DONE}" for n in range(12)], 6)])
+def test_an_install_refused_again_and_again_ends_the_run_saying_why(monkeypatch, rounds, installs):
+    """After no progress the AI gets one more try, as for a failed build; refused again, the run ends with the
+    phone's words, and a continue gives the AI a round."""
+    # each time another permission: the line with the last one goes away too
+    lp = Loop(monkeypatch, [REFUSED._replace(text=f"{REFUSED.text}_{n}") for n in range(12)])
+    monkeypatch.setattr(endings, "BACKSTOP", 3)
+    said, notice = [], finish.notice
+
+    def seen(state, *keys, **why):
+        notice(state, *keys, **why)
+        said.extend(keys)
+        assert len(state.notices) == len(keys)
+
+    monkeypatch.setattr(finish, "notice", seen)
+    (lp.m.work / "migrated/broken.ets").unlink()
+    with pytest.raises(config.ConfigError, match="READ_CONTACTS") as e:
+        lp.run(rounds)
+    assert e.value.key == "end.install_failed" and len(lp.installs) == installs
+    assert "final.refused_once" in said and lp.state.notices == [] and lp.recs("finishing") == []
+    assert finish.pending(lp.m) is None
+
+
+def test_the_phones_own_error_after_a_refusal_leaves_the_install_to_do(monkeypatch):
+    """The newest install decides: refused for the project it is the AI's; the phone's own error since, for the same
+    project, leaves the install to try again."""
+    lp = Loop(monkeypatch)
+    snap = endings.project_snapshot(lp.m.work / "migrated")
+    records.append(lp.m, "final-build", ok=True, after="done", errors=0, snapshot=snap)
+    for why, left in (("project", None), ("other", finish.Pending("install", "done"))):
+        records.append(lp.m, "final-install", ok=False, why=why, snapshot=snap)
+        assert finish.pending(lp.m) == left
+
+
+def test_a_refusal_the_ai_cant_be_told_ends_the_run(monkeypatch):
+    """JOURNAL.md can't be rewritten: its DONE would install the same app again at once, without a round, for ever."""
+    lp = Loop(monkeypatch, [REFUSED] * 3)
+    (lp.m.work / "migrated/broken.ets").unlink()
+    monkeypatch.setattr(agent_loop, "_first_line", lambda *a: (_ for _ in ()).throw(OSError(28, "full")))
+    with pytest.raises(config.ConfigError, match="READ_CONTACTS"):
+        lp.run([SAYS_DONE])
+    assert len(lp.installs) == 1
+
+
+def test_leaving_the_chat_on_a_refused_install_says_why(monkeypatch):
+    """No round follows by itself there: the project stays inside, and the end says what the phone refused."""
+    from harmonify.migration import interactive
+
+    lp = Loop(monkeypatch, [REFUSED])
+    (lp.m.work / "migrated/broken.ets").unlink()
+    steps = interactive.Steps(lp.m)
+    steps.leaving.set()
+    reason, text = lp.run([], steps=steps)
+    assert reason == "stopped" and "READ_CONTACTS" in text and lp.state.notices == []
 
 
 def test_no_signer_at_the_install_ends_the_run_with_the_signing_failure(monkeypatch):

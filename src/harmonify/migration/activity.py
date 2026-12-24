@@ -277,6 +277,7 @@ class State:
         self.shown = Steady()  # what the status line shows of it
         self.detail = False  # `?`: the line under it says the newest error the AI's tool retried
         self.notices: list[str] = []  # said before or during the run (the live screen's `!` lines)
+        self.sent_back: list[str] = []  # those of them finish.notice put there: its next call takes them away
         self._notices_lock = threading.Lock()  # say() from another thread vs change_notices()
         self.live: object = None  # the live screen showing this state (a terminal.screen.Live): its key hook
         self.pause: Paused | None = None  # the pause block while a wait runs

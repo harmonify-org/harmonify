@@ -736,6 +736,67 @@ def test_a_fix_names_the_files_it_changed_and_can_be_taken_back(m):
     assert sorted(x.state for x in found(m) if x.build) == ["open", "settled"]
 
 
+def test_an_install_refused_for_the_project_is_an_issue_until_one_goes_in(m, monkeypatch):
+    """Leaving the chat ended on an install the phone refused: the next opening lists it with the phone's words, so
+    the customer can have the AI fix it; once while it is refused for the same thing, and settled when one goes in."""
+    from harmonify.cli import issues_screen
+
+    def refused(second, why):
+        monkeypatch.setattr(records, "utc", lambda t=None: f"2099-01-01T00:00:{second:02d}Z")
+        records.append(m, "final-install", ok=False, why="project", text=why)
+        issues_screen.note_build(m)
+        return [(x.install, x.state) for x in found(m) if x.install]
+
+    contacts = "code:9568289 grant request permissions failed. READ_CONTACTS"
+    assert refused(1, contacts.replace(". ", ".\n")) == refused(2, contacts) == [(contacts, "open")]
+    assert refused(3, "WRITE_CALENDAR") == [(contacts, "settled"), ("WRITE_CALENDAR", "open")]  # the newest reason
+    [issue] = [x for x in found(m) if x.install and x.state == "open"]
+    issues.ask(m, issue.id, "plan")
+    [job] = issues.jobs(found(m))
+    told = interactive.issue_file(issue, job, features.load(m.data), {}, "en")
+    assert "install of the app failed: WRITE_CALENDAR" in told and "The customer's own problem" not in told
+    rows = features.load(m.data)["rows"]
+    step(m, interactive.Steps(m), {"found": "x", "ways": ["a"], "rows": []})
+    assert features.load(m.data)["rows"] == rows  # no feature of the app: never added to the list as the customer's
+    issues.ask(m, issue.id, "plan")
+    [job] = issues.jobs(found(m))
+    issues.install_over(m, ok=True)
+    assert issues.jobs(found(m)) == [job]  # what the customer asked for is never dropped
+    issues.append(m, "cancelled", issue=issue.id)
+    issues.install_over(m, ok=True)
+    assert [x.state for x in found(m) if x.install] == ["settled", "settled"]
+    issues_screen.note_build(m)  # settled since that refusal: not listed again before the next final install
+    assert len([x for x in found(m) if x.install]) == 2
+    assert refused(4, contacts)[2] == (contacts, "open")  # refused later on: a new issue
+
+
+@pytest.mark.parametrize("ok, card, chip", [(True, "✓ The app installs again", "The app installs again"),
+                                            (False, "● The app still has to be installed", "Still open")])
+def test_a_fixed_install_issue_says_installed_only_once_one_went_in(m, ok, card, chip):
+    """It has no feature to go by: its card and the report go by the final install after the fix, and one refused for
+    something else is no success."""
+    from harmonify.cli import issues_screen
+    from harmonify.migration.activity import State
+    from harmonify.report import facts
+
+    view = issues_screen.View(m, State(m))
+    records.append(m, "fix", interactive=True, round=0)
+    issues.install_refused(m, "The app can't be installed: READ_CONTACTS", "READ_CONTACTS", 0)
+    [issue] = [x for x in found(m) if x.install]
+    issues.append(m, "step-start", issue=issue.id, step="fix", round=1)
+    issues.append(m, "step-end", issue=issue.id, step="fix", round=1, ok=True, changed=["Invite.ets"], states={}, answer={})
+
+    def shown():
+        [x] = [x for x in found(m) if x.install]
+        lines = view._ended(x, x.thread[-1 if x.thread[-1]["type"] == "step-end" else -2], False, 78, lambda s, *c: [s], {}, "")
+        return x.state, "\n".join(lines)
+
+    assert shown()[0] == "open" and "● The app still has to be installed" in shown()[1]
+    issues.install_over(m, ok=ok)
+    assert shown()[0] == "settled" and card in shown()[1]
+    assert [(x.by, x.chip[1]) for s in facts.follow_up(m) for x in s.issues] == [("The migration", chip)]
+
+
 def test_a_step_killed_half_way_starts_again_from_the_project_as_it_was(m):
     """A step that was running starts again from its issue file; the half-made change is gone."""
     (m.work / "migrated/Index.ets").write_text("old", encoding="utf-8")

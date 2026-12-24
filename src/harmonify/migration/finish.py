@@ -24,8 +24,8 @@ from harmonify.agent.hmfy import verdicts
 from harmonify.agent.hmfy.settings import hm_lock
 from harmonify.devices import matching
 from harmonify.messages import t
-from harmonify.migration import (endings, features, hap_install, in_place, inspection, installs, layout, log, pause,
-                                 project_signing, records)
+from harmonify.migration import (endings, features, hap_install, in_place, inspection, installs, issues, layout, log,
+                                 pause, project_signing, records)
 from harmonify.migration.activity import State, Step
 from harmonify.migration.layout import Migration
 from harmonify.system import env as system_env
@@ -41,6 +41,10 @@ GENERATED = ("oh_modules", ".hvigor", "build")  # build output: deleted before t
 ENDINGS = ("done", "no-progress", "final-build-failed")  # the run-end reasons of a finished migration
 NOT_DONE = ("harmonify's final build failed. Run hmfy build and fix every error it shows; harmonify writes DONE "
             "again after your next round when every row is closed.")
+REFUSED = ("harmonify's final install of the app failed: {why}. If hmfy install still fails with it, fix the cause in "
+           "./migrated, then run hmfy build and hmfy install. A feature that used what you take out must work another way: "
+           "change its code too, check it again and give its row a new verdict. harmonify writes DONE again after your "
+           "next round when every row is closed.")
 BUILD_SECONDS = 3600  # the build lock's wait, ohpm and hvigor together
 STORAGE_GAPS = (30, 60, 120, 300)  # a full phone is tried again at the network wait's gaps, then every 5 minutes
 EMPTY = hashlib.sha256().hexdigest()  # the snapshot of a missing folder, or of one holding only build output
@@ -115,7 +119,7 @@ def pending(m: Migration) -> Pending | None:
     """What is left of steps 7 and 8, from the records: a `finishing` record, or the project at the top without a
     `finish` record, is step 8; a `final-install ok` for the project as it is now is the code check until it has a
     result, then step 8; a `final-build ok` alone, or a step 7 that ended finish-failed with no round since, is the
-    install. None: a round decides what comes next."""
+    install, unless the last one was refused for what the project says. None: a round decides what comes next."""
     recs = _since_done(records.read(m))
     if fin := [r for r in recs if r.get("type") == "finishing"]:
         return Pending("step8", str(fin[-1].get("ending") or "done"))
@@ -132,8 +136,10 @@ def pending(m: Migration) -> Pending | None:
         return _step7_failed(m, recs)
     snap = builds[-1]["snapshot"]
     ending = "no-progress" if builds[-1].get("after") == "no-progress" else "done"
-    installed = any(r.get("type") == "final-install" and r.get("ok") is True and r.get("snapshot") == snap
-                    for r in recs)
+    tries = [r for r in recs if r.get("type") == "final-install" and r.get("snapshot") == snap]
+    if tries and tries[-1].get("why") == "project":
+        return None
+    installed = any(r.get("ok") is True for r in tries)
     if installed and not inspection.checked(m, snap):
         return Pending("check", ending, snap)
     return Pending("step8" if installed else "install", ending)
@@ -271,24 +277,49 @@ def _hap(project: Path) -> Path | None:
     return max(haps, key=lambda p: p.stat().st_mtime) if haps else None
 
 
-def _journal_not_done(m: Migration) -> None:
-    """JOURNAL.md's first line says the final build failed: the agent reads it first."""
+def notice(state: State, *keys: str, why: str = "") -> None:
+    """Puts step 7's notices `keys` in place of its last ones; `why`: what the phone said about the app."""
+    old, state.sent_back = state.sent_back, [t(k, why=why) for k in keys]
+    state.change_notices(lambda notices: [x for x in notices if x not in old] + state.sent_back)
+
+
+def _journal_not_done(m: Migration, why: str = NOT_DONE) -> bool:
+    """JOURNAL.md's first line says why the app isn't finished: the agent reads it first. False when it couldn't be
+    written."""
     from harmonify.migration.agent_loop import _first_line  # the loop imports this module
 
     try:
-        _first_line(m.work, records.journal(m.work), f"NOT DONE: {NOT_DONE}")
+        _first_line(m.work, records.journal(m.work), f"NOT DONE: {why}")
     except OSError as e:  # a full disk: the build's own errors still say it
-        LOG.warning(f"JOURNAL.md not changed after the failed final build: {e}")
+        LOG.warning(f"JOURNAL.md not changed after the failed final build or install: {e}")
+        return False
+    return True
+
+
+def refusal(m: Migration) -> str:
+    """Why the newest final install was refused, on one line; "" when it wasn't for what the project says."""
+    last = next((r for r in reversed(records.read(m)) if r.get("type") == "final-install"), {})
+    said = " ".join(str(last.get("text") or "").split()).removesuffix("AppMod finish")  # hdc's own last line
+    return said.rstrip(" .") if last.get("why") == "project" else ""
+
+
+def _tried_again(recs: list[dict]) -> bool:
+    """The one more try after no-progress (or a DONE that won over it) is spent: that build failed or its install was
+    refused for what the project says."""
+    return any((r.get("after") == "no-progress" or r.get("once")) and
+               (r.get("type") == "final-build" and r.get("ok") is False or
+                r.get("type") == "final-install" and r.get("why") == "project") for r in recs)
 
 
 def final_build(run: Run, m: Migration, state: State, phones: Phones, signer: signing.Signer | None, bundle: str,
                 after: Literal["done", "no-progress"], once: bool = False, *,
                 inspect: Callable[[str], None] | None = None,
-                resumed: bool = False) -> Literal["installed", "back", "failed"]:
+                resumed: bool = False) -> Literal["installed", "back", "refused", "failed"]:
     """Step 7, once the loop decides the run is over (`after`): the clean final build (formatted and built again when
     it passes) and the install, each unless done for this snapshot, the code check (`inspect`, never blocking), then
-    `finishing`. "back": the build failed and the AI goes on; "failed": it failed again after no-progress or `once`
-    (a DONE that won over a no-progress). `resumed`: a killed check is recovered and recorded skipped."""
+    `finishing`. "back": the build failed and the AI goes on; "refused": the install failed for what the project says
+    and the AI goes on; "failed": the build failed again after no-progress or `once` (a DONE that won over a
+    no-progress), where a refused install ends the run with its reason, as in a `resumed` one. `resumed`: a killed check is recovered and recorded skipped."""
     if resumed:
         inspection.recover(m)
     project = m.work / "migrated"  # never project_dir: read before the check below, it could be the user's folder
@@ -296,12 +327,11 @@ def final_build(run: Run, m: Migration, state: State, phones: Phones, signer: si
     if state.steps["final"].status != "now":
         state.begin("final")
     builds = [r for r in recs if r.get("type") == "final-build"]
-    backs = (t("final.back"), t("final.back_once"))
     # an agent's link, or work/migrated removed by the agent, where the folder at the top may be the user's own:
     # nothing is deleted, hashed, built or read there; a failed build the AI can fix (it can make the project)
     refused = f"{project} is missing" if not os.path.lexists(project) else \
         f"{project} is a link" if files.is_link(project) else ""
-    linked = bool(refused)
+    linked, strict = bool(refused), after == "no-progress" or once
     snap = "" if linked else endings.project_snapshot(project)
     hap = None if linked else _hap(project)
     if not (builds and builds[-1].get("ok") is True and builds[-1].get("snapshot") == snap and hap):
@@ -333,29 +363,38 @@ def final_build(run: Run, m: Migration, state: State, phones: Phones, signer: si
         if result.ok and (hap is None or not hap.is_relative_to(project.resolve())):  # hvigorfile code can name any path
             result = hvigor.Result(False, errors=[f"the build named no app package inside {project}"])
         if not result.ok:
-            strict = after == "no-progress" or once
-            again = strict and any((r.get("after") == "no-progress" or r.get("once")) and r.get("ok") is False
-                                   for r in builds)
+            again = strict and _tried_again(recs)
             records.append(m, "final-build", ok=False, after=after, errors=len(result.errors) + len(result.api),
                            snapshot=snap, **({"once": True} if once else {}))
             LOG.warning(f"final build failed: {(result.errors or result.api or ['?'])[0][:300]}")
             _journal_not_done(m)
-            state.change_notices(lambda notices: [x for x in notices if x not in backs])
+            notice(state)
             if again:
                 finishing(m, "final-build-failed")
                 state.end("final")
                 return "failed"
-            state.notices.append(t("final.back_once" if strict else "final.back"))
+            notice(state, "final.back_once" if strict else "final.back")
             state.steps["final"] = Step()
             return "back"
         records.append(m, "final-build", ok=True, after=after, errors=0, snapshot=snap,
                        **({"unformatted": plain} if plain and plain != snap else {}))
-    state.change_notices(lambda notices: [x for x in notices if x not in backs])  # passed: no "it failed" line stays
+    notice(state)  # passed: no "it failed" line stays
     assert hap is not None
     if not any(r.get("type") == "final-install" and r.get("ok") is True and r.get("snapshot") == snap
                for r in _since_done(records.read(m))):
         state.activity.set("final_install")
-        _install(m, state, phones, signer, bundle, project, hap, snap)
+        out = _install(m, state, phones, signer, bundle, project, hap, snap,
+                       {"after": after, **({"once": True} if once else {})})
+        if not out.ok:
+            told = _journal_not_done(m, REFUSED.format(why=" ".join(out.text.split())[:300].rstrip(".")))
+            notice(state)
+            # no round follows here when the try is spent or this continue set up no AI, and one the AI isn't told
+            # the reason in would only install the same app again
+            if not told or resumed or strict and _tried_again(recs):
+                raise config.ConfigError.keyed("end.install_failed", serial=phones.hm, why=out.text)
+            notice(state, "final.refused_once" if strict else "final.refused", why=refusal(m))
+            state.steps["final"] = Step()
+            return "refused"
     if resumed:
         inspection.skipped(m, snap, inspection.STOPPED_BEFORE)
     check_installed(m, state, snap, after, None if resumed else inspect)
@@ -376,10 +415,11 @@ def check_installed(m: Migration, state: State, snap: str, after: str, inspect: 
 
 
 def _install(m: Migration, state: State, phones: Phones, signer: signing.Signer | None, bundle: str,
-             project: Path, hap: Path, snap: str) -> None:
+             project: Path, hap: Path, snap: str, ending: dict[str, object]) -> hap_install.Outcome:
     """Signs and installs `hap` on the run's HarmonyOS phone until it is there: a missing phone waits for one, a full
     phone and an app harmonify didn't install (on a phone that isn't a confirmed migration phone) wait for the user, a
-    signing problem it can name waits in the signing pause; each then tries again. Any other failure ends the run."""
+    signing problem it can name waits in the signing pause; each then tries again. Returns the install, or its failure
+    for what the project says, recorded with the `ending` step 7 was finishing. Any other failure ends the run."""
     event, tries = f"pause:final-{secrets.token_hex(4)}", 0
     while True:
         ready = phones.sign if phones.sign is not None and phones.sign.signer is not None else None
@@ -395,7 +435,11 @@ def _install(m: Migration, state: State, phones: Phones, signer: signing.Signer 
         out = hap_install.install(hap, root=project.resolve(), signer=signer_, bundle=bundle_, serial=serial,
                                   lock_path=hm_lock(serial), choice=choice, log=LOG.info, migration=m.name,
                                   replace_ok=seen is not None, seen=seen, held_to=baseline.read(m.data))
-        records.append(m, "final-install", ok=out.ok, serial=serial, why=out.why, snapshot=snap)
+        records.append(m, "final-install", ok=out.ok, serial=serial, why=out.why, snapshot=snap,
+                       **({**ending, "text": out.text[:300]} if out.why == "project" else {}))
+        if out.ok:
+            with contextlib.suppress(OSError):  # the issue stays open until the next one
+                issues.install_over(m, ok=True)
         if out.replaced:  # also when the install failed after the uninstall: the app is gone
             records.append(m, "replace", kind="harmonyos", serial=serial, app=bundle_,
                            **({} if seen is not None else {"auto": True}))
@@ -404,8 +448,8 @@ def _install(m: Migration, state: State, phones: Phones, signer: signing.Signer 
         if out.replaced or out.ok and seen is not None:  # the yes is spent, needed or not
             installs.used_up(m, "harmonyos", serial)
         LOG.info(f"final install on {serial}: " + ("installed" if out.ok else f"{out.why}: {out.text[:300]}"))
-        if out.ok:
-            return
+        if out.ok or out.why == "project":
+            return out
         if out.why == "missing" and not any(d.serial == serial and d.ready for d in matching.listed("harmonyos")):
             phones._wait_for("harmonyos")
         elif out.why == "storage":

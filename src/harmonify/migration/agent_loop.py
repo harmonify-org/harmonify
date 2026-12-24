@@ -607,10 +607,10 @@ def _until_finished(run: Run, m: Migration, model: str, agent: tuple[int, str, s
                     state: State, phones: Phones, relay: Relay, backend: Backend, effort: str,
                     signer: signing.Signer | None, bundle: str, left: finish.Pending | None,
                     inventory: Inventory | None = None, steps: Steps | None = None) -> tuple[str, str]:
-    """Rounds until the loop decides the run is over, then the final build: a failed one sends the work back to the
-    AI. A built and installed app, or a second failed build after no-progress, is the run's ending. In the
-    interactive fix mode a failed final build is never sent back by itself: it becomes the next opening's first
-    issue."""
+    """Rounds until the loop decides the run is over, then the final build and install: one that fails for what the
+    project says sends the work back to the AI. A built and installed app, or a second failed build after
+    no-progress, is the run's ending. In the interactive fix mode it is never sent back by itself: it becomes an
+    issue at the next opening."""
     progress = endings.Progress()
     after = left.ending if left is not None else ""
     resumed = left is not None
@@ -638,8 +638,7 @@ def _until_finished(run: Run, m: Migration, model: str, agent: tuple[int, str, s
                 got = finish.final_build(run, m, state, phones, signer, bundle, after, once,  # type: ignore[arg-type]
                                          inspect=inspect, resumed=resumed)
             except finish.FinishError as e:
-                backs = (t("final.back"), t("final.back_once"))
-                state.change_notices(lambda notices: [x for x in notices if x not in backs])
+                finish.notice(state)
                 if not (e.build and resumed and finish.build_stopped_before(m)):
                     e.after = after  # run-end keeps it: the continue finishes step 7 (finish.pending)
                     raise
@@ -647,8 +646,10 @@ def _until_finished(run: Run, m: Migration, model: str, agent: tuple[int, str, s
                 got = finish.build_back(m, state, after, e)
         left = None
         if steps is not None and got != "installed":
-            state.change_notices(lambda notices: [x for x in notices if x not in (t("final.back"), t("final.back_once"))]
-                                 + [t("issues.end.build_failed")])
+            if got == "refused":  # with the phone's words: the sitting's end says why it couldn't finish
+                finish.notice(state)
+                return "stopped", t("issues.end.install_refused", why=finish.refusal(m))
+            finish.notice(state, "issues.end.build_failed")
             return "stopped", ""
         if got in ("installed", "failed"):
             # the run is finished and its list final: the report's AI texts translated when its Chinese report needs
@@ -659,8 +660,7 @@ def _until_finished(run: Run, m: Migration, model: str, agent: tuple[int, str, s
                     state.recost()
             return (after, "") if got == "installed" else ("final-build-failed", "")
         if resumed:
-            backs = (t("final.back"), t("final.back_once"))
-            state.change_notices(lambda notices: [x for x in notices if x not in backs] + [t("final.back_later")])
+            finish.notice(state, "final.back_later")
             return "stopped", ""
         if after == "no-progress" or once:  # one more try with both counts reset
             progress = endings.Progress()

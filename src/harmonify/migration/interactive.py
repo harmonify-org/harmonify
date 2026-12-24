@@ -301,6 +301,8 @@ class Steps:
                                          "at": at})
                     r["state"], r["reason"] = "open", ""
             ids = [r["id"] for r in rows]
+            if not ids and issue.install:  # no feature of the app
+                return
             if not ids:
                 ids = [features.add(data, issue.name, "ai", n)]
                 features._row(data, ids[0])["raised"] = "customer"  # type: ignore[index]
@@ -606,7 +608,8 @@ def issue_file(issue: Issue, job: Job, data: dict, code: dict[str, tuple[str, st
                 "(where two disagree, the later one counts):", "", *(f"- {x}" for x in steered), ""]
     out += ["## The issue", ""]
     if issue.typed:
-        out += [f"The customer's own problem: {issue.name}", ""]
+        out += [f"harmonify's final install of the app failed: {issue.install}" if issue.install else
+                f"The customer's own problem: {issue.name}", ""]
     for i in issue.rows:
         r = by_id[i]
         result = r["state"] + (f": {r['reason']}" if r["reason"] else "")
