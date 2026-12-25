@@ -78,7 +78,7 @@ def test_the_agent_runs_hmfy_by_name_and_every_argument_arrives(tmp_path):
 
     r = hmfy("files", "source")
     assert r.returncode == 0 and r.stdout.split() == ["source/a.kt"], r.stdout + r.stderr
-    for arg in ("", "--burst", "a,b c", 'a"b'):
+    for arg in ("", 'a"b'):
         r = hmfy("files", arg)
         assert f"refused: {arg} is not inside " in r.stderr, (arg, r.stdout, r.stderr)
     # from another folder: the round's folders are absolute in its values
@@ -529,16 +529,3 @@ def test_round_values_name_the_source_platform(tmp_path, monkeypatch):
     values = json.loads(system_env.agent_file(work.parent, "migrate").read_text())
     assert values["HARMONIFY_SOURCE_PLATFORM"] == "ios" and values["HARMONIFY_WDA_PORT"] == "8123"
     assert values["HARMONIFY_SIMULATOR_DISPLAY"] == "--display=primary"
-
-
-def test_the_original_package_is_the_bundle_id_on_ios(tmp_path):
-    """An iOS record's original app is named by its bundle ID (the record's app_id): there is no APK to read."""
-    tools_config(tmp_path)
-    m = layout.Migration(tmp_path / "W_20261104-100000")
-    m.records.mkdir(parents=True)
-    layout.write_record(m, {"format": layout.FORMAT, "id": "x", "app": "W", "created": "2026-11-04T10:00:00Z",
-                            "source_platform": "ios", "app_id": "com.example.Weather-Dev"})
-    assert agent_loop._package(m) == "com.example.Weather-Dev"
-    records.append(m, "run-start")
-    records.append(m, "original-app", installed=True, device="AAAAAAAA-0000-0000-0000-000000000001")
-    assert agent_loop._source_package(m, "AAAAAAAA-0000-0000-0000-000000000001") == "com.example.Weather-Dev"

@@ -253,8 +253,8 @@ def test_warm_up_is_quiet(monkeypatch):
     errors = []
     monkeypatch.setattr(th, "excepthook", errors.append)
     monkeypatch.setattr(trust, "_warmed", [])
-    monkeypatch.setattr(trust, "ssl_context", lambda *a: (_ for _ in ()).throw(ssl.SSLError("no")))
-    trust.warm_up(("127.0.0.1", "nonexistent.invalid"))
+    monkeypatch.setattr("socket.create_connection", lambda *a: (_ for _ in ()).throw(ConnectionRefusedError()))
+    trust.warm_up(("127.0.0.1",))
     assert errors == []
 
 

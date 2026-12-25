@@ -442,7 +442,7 @@ PROBE = "https://ohpm.openharmony.cn"  # the registry the warm-up's libraries co
 
 
 class WarmFailed(Exception):
-    """The warm-up's build failed; `key` is huawei.warm_offline, or huawei.warm_failed or
+    """The warm-up's build failed; `key` is huawei.warm_offline, or huawei.warm_refused, huawei.warm_failed or
     huawei.warm_failed_deveco (with `detail`)."""
 
     def __init__(self, key: str, detail: str = ""):
@@ -510,6 +510,8 @@ def warm(tl: Tools, backend: object) -> None:
             # Under the build lock (a fresh descriptor: build() has let go of its own), so no other build loses pnpm
             with contextlib.suppress(OSError, SystemExit), locks.lock(hvigor.build_lock(), "build", wait=WARM_WAIT):
                 files.remove_tree(h, ".hvigor/wrapper")
+            if r.named:  # harmonify's own sandbox stopped it: other tools would be stopped the same way
+                raise WarmFailed("huawei.warm_refused", "; ".join(r.named.splitlines()))
             if not network.reachable(PROBE):
                 raise WarmFailed("huawei.warm_offline")
             errors = r.errors[1:] if r.errors[:1] == [hvigor.OHPM_FAILED] else r.errors or r.api

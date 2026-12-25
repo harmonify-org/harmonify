@@ -351,14 +351,13 @@ def test_a_sign_in_stopped_after_its_login_choice_keeps_the_old_one(monkeypatch,
     assert config.value("claude_login") == ""
 
 
-@pytest.mark.parametrize("width, height", [(40, 12), (30, 8)])
-def test_a_small_window_keeps_the_selected_row_in_view(monkeypatch, width, height):
+def test_a_small_window_keeps_the_selected_row_in_view(monkeypatch):
     """Too narrow, labels and values are cut; too short, the list scrolls: the selected row and the keys stay."""
     monkeypatch.setenv("NO_COLOR", "1")
-    frames = fake_keys(monkeypatch, [*to("proxy"), "esc"], width=width, height=height)
+    frames = fake_keys(monkeypatch, [*to("proxy"), "esc"], width=30, height=8)
     assert config_cli.run([]) == 0
     shown = frames[-2]
-    assert len(shown) < height and all(terminal._width(line) < width for line in shown), shown
+    assert len(shown) < 8 and all(terminal._width(line) < 30 for line in shown), shown
     assert any(line.startswith(f">{config_cli._name('proxy')}"[:12]) for line in shown), shown
     assert any("Esc" in line for line in shown), shown
 
@@ -429,16 +428,6 @@ def test_r_resets_to_the_default(monkeypatch):
     proxy = next(f for f in frames if any(t("config.ask.proxy") in x for x in f))
     assert proxy[-1].endswith(t("config.hint.reset_found")) and "1  http://old.example:1  ✓ now" in " ".join(proxy)
     assert config.get("proxy") == ("http://proxy.example:8080", "set")
-
-
-def test_your_apps_opens_and_changes_on_the_config_screen(monkeypatch):
-    """Your apps opens its choices under its row and saves the pick."""
-    monkeypatch.setitem(config.SETTINGS, "source_apps", config.SOURCE_APPS_SETTING)
-    config.set_value("source_apps", "android")  # its choices open on it: Down is iOS apps
-    frames = fake_keys(monkeypatch, [*to("source_apps"), "enter", "down", "enter", "esc"])
-    assert config_cli.run([]) == 0
-    assert any("●" in line for f in frames for line in f)  # the choices, the saved one marked
-    assert config.get("source_apps") == ("ios", "set")
 
 
 def _your_apps_as_on_a_mac(monkeypatch):

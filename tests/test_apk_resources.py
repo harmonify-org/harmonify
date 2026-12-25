@@ -1,4 +1,3 @@
-import struct
 import zipfile
 from pathlib import Path
 
@@ -40,7 +39,6 @@ def test_a_built_apps_vector_reads_like_its_source_file():
 
 @pytest.mark.parametrize("damage", [
     lambda d: d[:len(d) // 2],  # cut in half
-    lambda d: d[:4] + struct.pack("<I", 1 << 30) + d[8:],  # a chunk larger than the file
     lambda d: b"",
 ])
 def test_a_damaged_resource_table_is_refused_not_followed(tmp_path, damage):

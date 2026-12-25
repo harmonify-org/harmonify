@@ -5,6 +5,8 @@ import pytest
 from harmonify.system import macprefs
 from harmonify.system.macprefs import forced  # before `isolate` replaces it
 
+pytestmark = pytest.mark.posix  # a company's managed settings on a Mac; Linux runs these too, as the quicker check
+
 UNCONVERTIBLE = object()
 
 

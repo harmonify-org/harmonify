@@ -228,18 +228,20 @@ REAL_NAME = "Users without real-name verification are not supported.Complete rea
 
 @pytest.mark.parametrize("said, reason", [
     (REAL_NAME, "identity"),  # seen for real, 1.3.12, a mainland China account without it
-    ("Non-China accounts are not supported.", "region"),  # seen for real, 1.3.0-stable, an account elsewhere
-    ("This feature is only available for accounts registered in Chinese mainland.", "region"),
-    ("Failed to automatically generate signatures.Run devecocli auth login to sign in.", "signed_out"),
-    ("User session expired or token invalid. Please login again.", "signed_out"),
-    ("Unable to create the profile file due to missing devices.Connect a device through IP or USB, or manually add a "
-     "device in AppGallery Connect first.", "no_phone"),
-    ("Failed to obtain user team information.Check the network connection, HTTP proxy, and other configurations.",
-     "network"),
-    ("request failed, code: 205389872", "certificates"),
-    ("request failed, code: 205389859", "phones"),
-    ("request failed, code: 205389938", "profiles"),
-    ("Something nobody has seen yet", "other"),
+    *(pytest.param(*row, marks=pytest.mark.posix) for row in (  # the same words on every system
+        ("Non-China accounts are not supported.", "region"),  # seen for real, 1.3.0-stable, an account elsewhere
+        ("This feature is only available for accounts registered in Chinese mainland.", "region"),
+        ("Failed to automatically generate signatures.Run devecocli auth login to sign in.", "signed_out"),
+        ("User session expired or token invalid. Please login again.", "signed_out"),
+        ("Unable to create the profile file due to missing devices.Connect a device through IP or USB, or manually add a "
+         "device in AppGallery Connect first.", "no_phone"),
+        ("Failed to obtain user team information.Check the network connection, HTTP proxy, and other configurations.",
+         "network"),
+        ("request failed, code: 205389872", "certificates"),
+        ("request failed, code: 205389859", "phones"),
+        ("request failed, code: 205389938", "profiles"),
+        ("Something nobody has seen yet", "other"),
+    )),
 ])
 def test_a_refusal_keeps_the_tools_reason_and_saves_nothing(tool, said, reason):
     tool.say(generate=said)

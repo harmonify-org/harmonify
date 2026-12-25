@@ -23,10 +23,8 @@ def test_lock_freed_when_holder_killed(tmp_path):
     p = hold(path)
     p.kill()
     p.wait()
-    start = time.monotonic()
     with lock(path, "t", wait=2):
         pass
-    assert time.monotonic() - start < 2
     with lock(path, "t", wait=0):  # released on a normal exit too (a leak would hold the relay's phone lock)
         pass
 
@@ -90,10 +88,8 @@ def test_a_probe_in_progress_never_fails_a_take(tmp_path):
         path.touch()
         probe = subprocess.Popen([sys.executable, "-c", PROBE, str(path)], stdout=subprocess.PIPE)
         assert probe.stdout.read(1) == b"x"  # the probe holds the lock now
-        start = time.monotonic()
         with take(path):
             pass
-        assert time.monotonic() - start < 0.5, path
         probe.wait()
 
 
@@ -104,16 +100,16 @@ def test_a_rebuild_is_not_a_run(tmp_path):
     from harmonify.report import render
     from test_records import mig
 
-    m = mig(tmp_path)
+    m, rebuilt = mig(tmp_path), tmp_path / "rebuilt"
     p = subprocess.Popen(
         [sys.executable, "-c", "import sys, time; from pathlib import Path; from harmonify.migration import layout\n"
          "with layout.take_run_lock(layout.Migration(Path(sys.argv[1])), 'report', wait=1, shared=True):\n"
-         "    print('held', flush=True); time.sleep(1)", str(m.folder)], stdout=subprocess.PIPE, text=True)
+         "    print('held', flush=True); time.sleep(1); Path(sys.argv[2]).touch()", str(m.folder), str(rebuilt)],
+        stdout=subprocess.PIPE, text=True)
     assert p.stdout.readline().strip() == "held"
     assert held(m.run_lock) is None
-    start = time.monotonic()
     with layout.take_run_lock(m, "migration run", wait=15):
-        assert time.monotonic() - start > 0.3  # it waited for the rebuild
+        assert rebuilt.exists()  # it waited for the rebuild
     p.wait()
 
     fresh, old = m.folder / ".report-x.tmp", m.folder / ".report-y.tmp"

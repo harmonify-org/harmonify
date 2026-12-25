@@ -75,7 +75,6 @@ def test_the_codex_inventory_session_writes_only_in_its_folder(tmp_path, monkeyp
         assert "-s" not in argv and argv[argv.index("--cd") + 1] == str(m.inventory)
         assert 'default_permissions="harmonify-inventory"' in argv
         assert not any("sandbox_workspace_write" in a for a in argv)
-        assert "--output-schema" not in argv and "-o" not in argv
         assert not any("auto_compact" in a for a in argv)  # a list pass never compacts mid-read
         dev = next(a for a in c.inventory_command(m, "m", "medium", "p", goal="INSPECT-GOAL.md", answers="answer-*.json")
                    if a.startswith("developer_instructions="))

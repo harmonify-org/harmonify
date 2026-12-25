@@ -1004,7 +1004,7 @@ def test_the_fetch_proxy_tunnels_only_to_allowed_hosts_through_the_customers_pro
 
 def test_a_closed_proxy_leaves_no_thread_and_no_open_tunnel(upstream):
     """Each fetch box's proxy ends with its box: its listening thread joined, a tunnel still open closed."""
-    before = threading.active_count()
+    before = set(threading.enumerate())
     for _ in range(4):
         server = proxy.Server(("ohpm.openharmony.cn",)).start()
         with socket.create_connection(("127.0.0.1", server.address), timeout=10) as c:
@@ -1013,9 +1013,9 @@ def test_a_closed_proxy_leaves_no_thread_and_no_open_tunnel(upstream):
             server.close()
             assert c.recv(100) == b""  # the tunnel ended with the box
     end = time.monotonic() + 5
-    while threading.active_count() > before and time.monotonic() < end:  # handlers finish their last lines
+    while set(threading.enumerate()) - before and time.monotonic() < end:  # handlers finish their last lines
         time.sleep(0.05)
-    assert threading.active_count() == before
+    assert not set(threading.enumerate()) - before  # an earlier test's thread may end meanwhile
 
 
 def test_plain_http_reaches_only_an_http_repository_by_its_own_port_one_request_per_connection(monkeypatch):
@@ -1079,7 +1079,7 @@ def test_the_launcher_runs_claude_codes_invocation_inside_the_box(folders, monke
                   f"{victim} 2>/dev/null; true' < /dev/null && pwd -P >| {folders}/rw/cwd")
     script = launcher.script(folders / "claude", policy)
     r = subprocess.run([str(script), invocation], env={"SECRET_KEY": "k"}, capture_output=True,
-                       text=True, timeout=60)
+                       text=True, timeout=60, cwd=folders)  # not the checkout: a box may show it, and keep it
     assert (folders / "rw/here.txt").read_text() == "hi\n" and victim.read_text() == "original", r.stderr
     assert (folders / "rw/cwd").read_text().strip() == os.path.realpath(folders / "rw")
     (folders / "rw/sub").mkdir()  # the agent's `cd sub` is kept; nothing of the caller's environment gets in
@@ -1129,6 +1129,7 @@ def test_linux_with_claude_code_and_no_socat_says_how_to_install_it(monkeypatch)
     assert box.available("claude") == ok
 
 
+@pytest.mark.posix  # a faked Linux
 @pytest.mark.parametrize("setting,route", [("claude", "gpt"), ("gpt", "claude")])
 def test_the_socat_check_follows_the_migrations_own_ai_never_the_setting(monkeypatch, setting, route):
     """The socat check follows the migration's own AI, never the `ai` setting, at every place it runs."""

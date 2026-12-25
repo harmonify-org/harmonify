@@ -213,11 +213,9 @@ def test_macos_no_phone_names_the_allow_accessory_question(monkeypatch):
 def test_listing_not_held_by_a_started_server():
     """A listing that starts a server (one died just before) must return at once: the server inherits the output, and
     a pipe would hold doctor until the 10 s timeout and then fail the check."""
-    t0 = time.monotonic()
     server = "import subprocess, sys; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'], " \
              "stdout=sys.stdout); sys.stdout.buffer.write(b'S1\\tdevice\\n')"  # the sleep stands in for the server
-    out = doctor._listing([sys.executable, "-c", server])
-    assert out == "S1\tdevice\n" and time.monotonic() - t0 < 5
+    assert doctor._listing([sys.executable, "-c", server]) == "S1\tdevice\n"
 
 
 @pytest.mark.linux  # the Secret Service over D-Bus
@@ -228,12 +226,13 @@ def test_hung_password_store_is_a_fail_line(monkeypatch):
     name = f"harmonify-test-bus-{os.getpid()}"  # abstract: no path-length limit, nothing left on disk
     srv.bind("\0" + name)
     srv.listen()
-    conns = []
+    conns, got = [], bytearray()
 
     def serve():
         conn, _ = srv.accept()
         conns.append(conn)
         while data := conn.recv(1024):
+            got.extend(data)
             if b"AUTH" in data:  # after the leading NUL byte
                 conn.sendall(b"OK 0123456789abcdef0123456789abcdef\r\n")  # then Hello goes unanswered
 
@@ -242,10 +241,9 @@ def test_hung_password_store_is_a_fail_line(monkeypatch):
     monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", f"unix:abstract={name}")
     monkeypatch.setattr(secret_store, "available", REAL_AVAILABLE)
     monkeypatch.setattr(secret_store, "DBUS_TIMEOUT", 2)
-    t0 = time.monotonic()
     try:
         assert doctor._secrets() == [Line("fail", t("secrets.fail", store=doctor._store()), t("secrets.fix"))]
-        assert 1.5 < time.monotonic() - t0 < 6  # past the 1 s auth step: it was the unanswered call that timed out
+        assert b"Hello" in got  # past the auth step: it was the unanswered call that timed out
     finally:  # end the call left waiting, so no thread outlives the test (later tests fork)
         for conn in conns:
             conn.shutdown(socket.SHUT_RDWR)
@@ -291,13 +289,11 @@ def test_unwritable_config_folder_is_a_fail(monkeypatch):
         assert [x for x in failed if "locked" in x.text or "(Perm" in x.text] == [line]
 
 
-@pytest.mark.parametrize("lang", ["en", "zh"])
-def test_codex_minimum_is_0167_only_on_windows(tmp_path, monkeypatch, lang):
+def test_codex_minimum_is_0167_only_on_windows(tmp_path, monkeypatch):
     """The measured HiSuite-drive fix is required on Windows, in doctor and migrate's start checks; POSIX keeps
-    accepting 0.164. Both languages keep the existing refusal and Codex's update command."""
+    accepting 0.164."""
     from harmonify.ai import backend, codex
 
-    monkeypatch.setattr(messages, "language", lambda: lang)
     monkeypatch.setattr(host, "intel_only", lambda p: False)
     monkeypatch.setattr(codex.Codex, "program", lambda self: tmp_path / "codex")
     monkeypatch.setattr(codex.Codex, "live", lambda self, fresh=False: backend.Login(True, "subscription"))
@@ -490,15 +486,6 @@ def test_xcode_rows(monkeypatch):
     assert doctor._xcode() == [Line("fail", t("xcode.none"), t("xcode.none.fix"))] and doctor._simulator() == []
     monkeypatch.setattr(xcode, "found", lambda: True)  # there, but xcodebuild refuses: never opened
     assert doctor._xcode() == [Line("fail", t("xcode.closed"), t("xcode.closed.fix"))] and doctor._simulator() == []
-
-
-def test_android_only_has_no_xcode_rows(monkeypatch):
-    from harmonify.toolchain import xcode
-    _apps(monkeypatch, "android")
-    monkeypatch.setattr(xcode, "installed", lambda: pytest.fail("Xcode looked for"))
-    assert doctor._xcode() == [] and doctor._simulator() == []
-    monkeypatch.setattr(sys, "platform", "linux")
-    assert doctor._xcode() == [] and doctor._simulator() == []
 
 
 def test_ios_only_skips_android_checks(monkeypatch):

@@ -166,8 +166,6 @@ def test_a_script_decides_chinese_before_the_region():
 def test_a_shortened_text_keeps_a_start_and_says_it_was_cut():
     """Cut at a word where there is one; a text with no space early enough (Chinese, a long path) at a character."""
     assert messages.shortened("one two three", 300) == "one two three"
-    # no cache: every error and AI reason it cuts would stay until the process ends; render's own lookup keeps its own
-    assert not hasattr(messages.shortened, "cache_info") and hasattr(messages._shown_as_repr, "cache_info")
     text = "the library was removed" + " and mirror" * 40
     words = messages.shortened(text, 60)
     assert len(words) <= 60 and words.endswith("…") and text.startswith(words[:-1]) and text[len(words) - 1] == " "

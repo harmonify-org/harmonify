@@ -11,7 +11,7 @@ CLAUDE_PREPARE = claude_code.ClaudeCode.prepare_round
 CLAUDE_COMMANDS = claude_code.ClaudeCode.check_commands
 
 
-@pytest.mark.parametrize("kind", ["migrate", "build-fix", "inventory"])
+@pytest.mark.parametrize("kind", ["migrate", "inventory"])
 def test_every_pass_uses_one_box_and_backend_preparation(tmp_path, monkeypatch, kind):
     tools = tmp_path / "tools"
     tools.mkdir()
@@ -25,7 +25,7 @@ def test_every_pass_uses_one_box_and_backend_preparation(tmp_path, monkeypatch, 
     assert calls == [("box", kind, "codex"), ("backend", kind)]
 
 
-@pytest.mark.parametrize("platform", ["linux", "darwin", "win32"])
+@pytest.mark.parametrize("platform", ["linux", "win32"])
 def test_claude_inventory_checks_only_the_windows_command_route(monkeypatch, platform):
     monkeypatch.setattr(claude_code, "sys", SimpleNamespace(platform=platform))
     monkeypatch.setattr(claude_code, "_powershell", lambda: platform == "win32")

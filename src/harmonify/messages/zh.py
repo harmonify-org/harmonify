@@ -395,6 +395,9 @@ TEXT: dict[str, str] = {
     "huawei.warming": "正在准备 HarmonyOS 构建工具（仅首次）…",
     # harmonify migrate, the warm-up failed and the internet isn't reachable; migrate exits
     "huawei.warm_offline": "harmonify 在准备 HarmonyOS 构建工具时无法连接互联网。请检查网络连接，然后再次运行 harmonify migrate。",
+    # harmonify migrate, the warm-up's build was refused a file or a host; {detail} what was refused (English);
+    # migrate exits
+    "huawei.warm_refused": "harmonify 未能完成 HarmonyOS 构建工具的准备工作。请再次运行 harmonify migrate。如果仍在这里停止，请报告此消息并附上 harmonify doctor 的输出。详细信息：{detail}。",
     # harmonify migrate, the warm-up's build failed; {detail} its first error lines (English); migrate exits
     "huawei.warm_failed": "HarmonyOS 工具无法构建 harmonify 的测试应用：{detail}。请从华为的任一下载中心（{url} 或 {url_cn}）重新下载工具 zip 文件，然后运行 harmonify setup，并在“HarmonyOS 工具”步骤中选择“使用我下载的 zip 文件”。",
     # harmonify migrate, the warm-up's build failed with DevEco Studio's own tools (no zip was installed); {detail}

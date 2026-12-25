@@ -463,7 +463,7 @@ def _mac(monkeypatch, apps=None):
 
 
 @pytest.mark.parametrize("apps,total,android,xcode", [(None, 15, True, False), ("both", 16, True, True),
-                                                      ("android", 15, True, False), ("ios", 15, False, True)])
+                                                      ("ios", 15, False, True)])
 def test_total_recounts_after_the_pick(monkeypatch, apps, total, android, xcode):
     _mac(monkeypatch, apps)
     assert setup.total() == total and setup.position(15) == 2

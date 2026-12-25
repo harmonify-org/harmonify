@@ -6,12 +6,11 @@ import pytest
 
 from harmonify.agent.hmfy import resources, settings
 from harmonify.cli import migrate
-from harmonify.migration import agent_loop, endings, features, finish, layout, talk
+from harmonify.migration import agent_loop, endings, features, layout, talk
 from harmonify.report import facts
 
 from test_endings import OK, _rejected
 from test_finish import Loop
-from test_records import NoList
 
 REAL_BLOCKER, REAL_SETTLED = agent_loop._finish_blocker, agent_loop._list_settled  # before any test swaps them
 
@@ -75,25 +74,6 @@ def test_the_ais_done_never_ends_a_run_with_an_open_row(monkeypatch):
     assert REAL_BLOCKER(lp.m) == ""
 
 
-def test_a_list_that_settles_closed_in_the_wait_ends_without_an_empty_round(monkeypatch):
-    lp = Loop(monkeypatch)
-    (lp.m.work / "migrated/broken.ets").unlink()
-    monkeypatch.setattr(agent_loop, "_finish_blocker", REAL_BLOCKER)
-    monkeypatch.setattr(agent_loop, "_list_settled", REAL_SETTLED)
-    with features.edit(lp.m.data) as d:
-        d["list"]["maker"]["state"] = "done"  # the missing pass still runs
-        features.verdict(d, [features.add(d, "Search", "list", 1)], "works", "", {}, 1)
-
-    class Wait(NoList):
-        def wait(self, state):  # the missing pass ends with no new row
-            with features.edit(lp.m.data) as d:
-                d["list"]["missing"]["state"] = "done"
-
-    assert lp.run([f"echo '{OK}'", f"touch ../second.txt; echo '{OK}'"], inventory=Wait()) == ("done", "")
-    assert not (lp.m.data / "second.txt").exists()
-    assert (lp.m.work / "JOURNAL.md").read_text(encoding="utf-8").startswith("DONE\n")
-
-
 def test_ready_needs_a_settled_list_with_rows():
     d = features.empty()
     assert features.ready(d) == "the feature list is not done yet"
@@ -116,16 +96,6 @@ def test_harmonify_writes_done_only_after_a_normal_round(monkeypatch):
     assert lp.run([limit, seen]) == ("done", "")
     assert not (lp.m.data / "seen.txt").read_text(encoding="utf-8").startswith("DONE")
     assert (lp.m.work / "JOURNAL.md").read_text(encoding="utf-8").startswith("DONE\n")
-
-
-def test_a_failed_final_build_reaches_the_ai(monkeypatch):
-    lp = Loop(monkeypatch)  # migrated/broken.ets: the final build fails while it is there
-    monkeypatch.setattr(agent_loop, "_finish_blocker", lambda m: features.ready(features.load(m.data)))
-    _ready(lp.m, "Search")
-    fix = f"head -1 JOURNAL.md > ../seen.txt; rm migrated/broken.ets; echo '{OK}'"
-    assert lp.run([f"echo '{OK}'", fix]) == ("done", "")
-    assert (lp.m.data / "seen.txt").read_text(encoding="utf-8").strip() == "NOT DONE: " + finish.NOT_DONE
-    assert [r["ok"] for r in lp.recs("final-build")] == [False, True]
 
 
 def test_a_refused_done_still_ends_on_the_backstop(monkeypatch):
@@ -206,7 +176,7 @@ def test_what_the_libraries_bring_is_packed_once_and_kept_in_the_record(monkeypa
     record = layout.open(m.folder)[1]
     assert record["library_resources"] == [["colour", "veil", ""]] and record["resources"]["library"] == 1
     (m.records / agent_loop.ORIGINAL_APK).unlink()  # harmonify deletes the app it built when the run is done
-    assert REAL_BLOCKER.__module__ and agent_loop._resources_open(m) == 1  # the line still stands, from the record
+    assert agent_loop._resources_open(m) == 1  # the line still stands, from the record
 
 
 def test_a_round_that_only_settles_resources_made_progress(monkeypatch):

@@ -38,9 +38,9 @@ def _tomb(m):
 
 
 @pytest.mark.symlinks
-@pytest.mark.posix  # POSIX modes and a 3,000-level tree; Windows: test_windows_remove_in_use_then_finished
+@pytest.mark.posix  # POSIX modes and a 1,100-level tree; Windows: test_windows_remove_in_use_then_finished
 def test_deletes_all_of_it_only_it(tmp_path, monkeypatch, capsys):
-    """Removes the whole folder (read-only, unenterable, 3,000 levels, a non-UTF-8 name) and its entry, never link targets."""
+    """Removes the whole folder (read-only, unenterable, 1,100 levels, a non-UTF-8 name) and its entry, never link targets."""
     config.config_dir()
     m = make("Diäry_20261024-100000" if sys.platform == "darwin" else os.fsdecode(b"Di\xe4ry_20261024-100000"))  # APFS: UTF-8
     source = m.work / "source"
@@ -51,9 +51,9 @@ def test_deletes_all_of_it_only_it(tmp_path, monkeypatch, capsys):
     (source / "app").chmod(0o555)
     source.chmod(0o555)
     fd = os.open(m.work, os.O_RDONLY)
-    for _ in range(3000):  # deeper than PATH_MAX allows as one path
-        os.mkdir("d", dir_fd=fd)
-        fd, old = os.open("d", os.O_RDONLY, dir_fd=fd), fd
+    for _ in range(1100):  # deeper than Python recurses and, as one path, longer than PATH_MAX (4,096 on Linux)
+        os.mkdir("deep", dir_fd=fd)
+        fd, old = os.open("deep", os.O_RDONLY, dir_fd=fd), fd
         os.close(old)
     os.close(fd)
     odd_modes = []

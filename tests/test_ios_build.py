@@ -25,6 +25,8 @@ from harmonify.toolchain import xcode
 from test_android_build import Run, stand_in
 from test_wiring import tools_config
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 APP_ID = "com.niazoff.Weather"
 XCODEBUILD = f"""#!{sys.executable}
 import json, os, plistlib, sys
@@ -638,16 +640,6 @@ def _pods_of(m, phase=PODS_PHASE, manifest=CLENDAR_PODS, folders=ALL_PODS, modul
     for name in folders:
         (m.original / "Pods/Target Support Files" / name).mkdir()
     layout.write_record(m, layout.open(m.folder)[1] | {"module": module, "answers": {"build_fix": "allowed"}})
-
-
-def test_another_apps_pods_never_stop_the_selected_apps_repair(ios, monkeypatch):
-    """Another app's uninstalled pods beside the selected project never stop its build-fix round."""
-    m, plan, _ = ios
-    _pods_of(m, phase="/* no CocoaPods here */", manifest="")
-    monkeypatch.setattr(build_fix, "Fixer", Rounds)
-    plan("fail", "ok")
-    ios_build.step3(m, Run(), None, None, relay=object())
-    assert layout.open(m.folder)[1]["android_build"]["outcome"] == "built"
 
 
 @pytest.mark.parametrize("module", ["Weather.xcodeproj", "Weather.xcworkspace"])

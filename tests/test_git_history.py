@@ -124,7 +124,7 @@ def test_build_copy_answers_git_as_the_project_without_file_contents(tmp_path, m
         assert git_history.clone_history(proj, tmp_path / "setups") is None and (tmp_path / "setups/HEAD").is_file()
 
 
-@pytest.mark.parametrize("fmt", ["sha1", "sha256"])
+@pytest.mark.parametrize("fmt", [pytest.param("sha1", marks=pytest.mark.posix), "sha256"])
 def test_a_shallow_repository_gives_its_history_without_fetching_file_contents(tmp_path, monkeypatch, fmt):
     """A shallow clone (--depth=1, as CI checkouts are) gives its history as deep as the user has it, with its
     branches, quickly and without a file's contents: past its depth git would fetch the missing history."""
@@ -156,35 +156,27 @@ def test_a_shallow_repository_gives_its_history_without_fetching_file_contents(t
     assert "refs/heads/release" in history("for-each-ref", "--format=%(refname)")  # every branch, not HEAD's only
 
 
-@pytest.mark.parametrize("case", ["edited in a sub-folder project", "deleted before the migration", "git rm",
-                                  "git add", "git mv", "git add -f", "a sub-folder not committed yet", "staged edit",
-                                  "staged edit undone in the file", "git add -N", "edited beside the project",
-                                  "detached HEAD", "core.autocrlf", "core.filemode false", "core.autocrlf on",
-                                  "core.filemode off", "info/exclude", "core.excludesFile", "a sub-folder named project",
-                                  "global core.autocrlf", "global core.filemode false", "global core.excludesFile",
-                                  "info/exclude over the user's", "the user's under info/exclude",
-                                  "a committed daemon JVM file", "a committed daemon JVM file in a sub-folder project",
-                                  "a committed local.properties", "the user's edit of a committed daemon JVM file",
-                                  "a staged edit of a committed daemon JVM file",
-                                  "a staged edit of a committed local.properties in a sub-folder project",
-                                  "a vendor added to a committed daemon JVM file",
-                                  "an SDK path changed in a committed local.properties in a sub-folder project",
-                                  "remote-tracking ref", "core.abbrev", "clean filter", "clean filter in a sub-folder project",
-                                  "clean filter with a future file time", "clean filter with a hardlink",
-                                  "clean filter with a private cache",
-                                  "unstaged clean filter with a private cache",
-                                  "clean filter with a private cache in a sub-folder project",
-                                  "staged clean filter", "unstaged clean filter", "info attributes",
-                                  "info attributes in a sub-folder project", "configured attributes",
-                                  "configured attributes in a sub-folder project", "attribute precedence"])
+# each row takes a path of its own through git_history.py. Windows runs the first ones, where its paths, line ends,
+# executable bit or programs decide: a Git start takes about 60 ms there, and a row makes about 50
+EVERYWHERE = ("a sub-folder named project", "git add -f", "core.autocrlf on", "global core.filemode false",
+              "global core.excludesFile", "clean filter with a private cache in a sub-folder project",
+              "an SDK path changed in a committed local.properties in a sub-folder project", "attribute precedence")
+POSIX_ONLY = ("edited in a sub-folder project", "deleted before the migration", "git rm", "a sub-folder not committed yet",
+              "staged edit undone in the file", "git add -N", "edited beside the project", "detached HEAD",
+              "info/exclude over the user's", "a committed daemon JVM file in a sub-folder project",
+              "a committed local.properties", "a staged edit of a committed daemon JVM file", "remote-tracking ref",
+              "core.abbrev", "clean filter with a hardlink", "staged clean filter", "unstaged clean filter",
+              "configured attributes in a sub-folder project")
+
+
+@pytest.mark.parametrize("case", [*EVERYWHERE, *(pytest.param(c, marks=pytest.mark.posix) for c in POSIX_ONLY)])
 def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch, case):
     """git and JGit in build-copy/ read the project's own changes, clean or dirty, as the user's project does."""
     def git(where, *args, env=None):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(where), *args],
                               capture_output=True, text=True, check=True, env=env).stdout.strip()
 
-    if os.name != "nt" and ("private cache" in case or case in ("core.excludesFile", "global core.excludesFile",
-                                    "info/exclude over the user's", "the user's under info/exclude")):
+    if os.name != "nt" and ("private cache" in case or case in ("global core.excludesFile", "info/exclude over the user's")):
         monkeypatch.setattr(box, "popen", POPEN)
     home = tmp_path / "home"
     home.mkdir()
@@ -192,8 +184,7 @@ def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch,
         monkeypatch.setenv(name, str(home))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     if case.startswith("global "):  # the user's global setting, as their checkout reads it
-        (home / ".gitconfig").write_text({"global core.autocrlf": "[core]\n\tautocrlf = true\n",
-                                          "global core.filemode false": "[core]\n\tfilemode = false\n",
+        (home / ".gitconfig").write_text({"global core.filemode false": "[core]\n\tfilemode = false\n",
                                           "global core.excludesFile": f"[core]\n\texcludesFile = {home / 'ignore'}\n"
                                           }[case].replace("\\", "/"))
         (home / "ignore").write_text(".DS_Store\n")
@@ -215,44 +206,32 @@ def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch,
     project = {"edited in a sub-folder project": repo / "app", "a sub-folder not committed yet": repo / "next",
                "a sub-folder named project": repo / "project",
                "a committed daemon JVM file in a sub-folder project": repo / "app",
-               "a staged edit of a committed local.properties in a sub-folder project": repo / "app",
                "an SDK path changed in a committed local.properties in a sub-folder project": repo / "app",
-               "clean filter in a sub-folder project": repo / "app",
                "clean filter with a private cache in a sub-folder project": repo / "app",
-               "info attributes in a sub-folder project": repo / "app",
                "configured attributes in a sub-folder project": repo / "app",
                "edited beside the project": repo / "app"}.get(case, repo)
-    owned_edit = case.startswith(("the user's edit", "a staged edit", "a vendor added", "an SDK path changed"))
-    if case.startswith(("a committed", "the user's edit of a committed")) or owned_edit:  # a file
+    owned_edit = case.startswith(("a staged edit", "an SDK path changed"))
+    if case.startswith("a committed") or owned_edit:  # a file
         # harmonify rewrites before every build, committed (Kotlin's own); the user's edit of it, staged or not, stays
         # a change even where the rewrite takes it back out (a vendor line, an SDK path)
         sdk = f"sdk.dir={build._escape(str(tmp_path / 'sdk'))}\n"  # what the rewrite writes: no change of its own
         where = project / ("local.properties" if "local.properties" in case else "gradle/gradle-daemon-jvm.properties")
         where.parent.mkdir(exist_ok=True)
         where.write_text("keep=1\n" + (sdk if owned_edit else "sdk.dir=/opt/sdk\n") if "local.properties" in case else
-                         "toolchainVersion=17\n" if owned_edit and case != "the user's edit of a committed daemon JVM file"
-                         else "toolchainUrl.LINUX.X86_64=https\\://api.foojay.io/x\ntoolchainVendor=JETBRAINS\n"
+                         "toolchainVersion=17\n" if owned_edit else "toolchainUrl.LINUX.X86_64=https\\://api.foojay.io/x\ntoolchainVendor=JETBRAINS\n"
                          "toolchainVersion=17\n")
         git(repo, "add", "-f", ".")
         git(repo, "commit", "-q", "--amend", "--no-edit")
         git(repo, "tag", "-f", "v1.0")
-        if case == "the user's edit of a committed daemon JVM file":  # theirs before the migration: still a change
-            where.write_text("toolchainVersion=21\n")
-        elif case.startswith(("a vendor added", "a staged edit of a committed daemon")):  # the rewrite drops it
+        if case.startswith("a staged edit"):  # the rewrite drops it
             where.write_text("toolchainVendor=JETBRAINS\ntoolchainVersion=17\n")
+            git(repo, "add", "-f", str(where))
         elif owned_edit:  # local.properties: the rewrite puts the SDK path back
             where.write_text("keep=1\nsdk.dir=/somewhere/else\n")
-        if case.startswith("a staged edit"):
-            git(repo, "add", "-f", str(where))
     if case == "deleted before the migration":
         (repo / "app/src/Main.kt").unlink()
     elif case == "git rm":  # a staged deletion: no longer in the user's index either
         git(repo, "rm", "-q", "app/src/Main.kt")
-    elif case == "git add":  # a staged new file
-        (repo / "app/src/New.kt").write_text("class New")
-        git(repo, "add", "app/src/New.kt")
-    elif case == "git mv":  # a staged rename: the old name deleted, the new one staged
-        git(repo, "mv", "app/src/Main.kt", "app/src/App.kt")
     elif case == "git add -f":  # an ignored file, with a name git would read as an option or a pattern
         (repo / ".gitignore").write_text("*.local\n")
         (repo / "app/-x [1].local").write_text("forced")
@@ -261,11 +240,10 @@ def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch,
     elif case == "a sub-folder not committed yet":  # HEAD has no tree there: the history is kept all the same
         (repo / "next").mkdir()
         (repo / "next/build.gradle.kts").write_text("v1")
-    elif case.startswith("staged edit"):
+    elif case == "staged edit undone in the file":
         (repo / "app/build.gradle.kts").write_text("v2")
         git(repo, "add", "app/build.gradle.kts")
-        if case == "staged edit undone in the file":
-            (repo / "app/build.gradle.kts").write_text("v1")
+        (repo / "app/build.gradle.kts").write_text("v1")
     elif case == "git add -N":
         (repo / "app/src/New.kt").write_text("class New")
         git(repo, "add", "-N", "app/src/New.kt")
@@ -298,58 +276,39 @@ def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch,
         git(repo, "add", ".")
         git(repo, "commit", "-qm", "filtered source")
         git(repo, "tag", "-f", "v1.0")
-        if case == "clean filter with a future file time" or "private cache" in case:
+        if "private cache" in case:
             stamp = (repo / "app/source.txt").stat().st_mtime_ns + 60 * 10**9
             os.utime(repo / "app/source.txt", ns=(stamp, stamp))
         if case == "clean filter with a hardlink":
             os.link(repo / "app/source.txt", tmp_path / "another-name")
-        if case == "staged clean filter" or case.startswith("unstaged clean filter"):
+        if case in ("staged clean filter", "unstaged clean filter"):
             (repo / "app/source.txt").write_text("customer edit\n")
             if case == "staged clean filter":
                 git(repo, "add", "app/source.txt")
     elif "attributes" in case or case == "attribute precedence":
-        if case.startswith("configured") or case == "attribute precedence":
-            rules = home / "attributes"
-            rules.write_text("*.kt -text\n" if case == "attribute precedence" else "*.kt text eol=crlf\n")
-            (home / ".gitconfig").write_text(f"[core]\n\tattributesFile = {rules.as_posix()}\n")
-        if case.startswith("info") or case == "attribute precedence":
-            (repo / ".git/info/attributes").write_text("*.kt text eol=crlf\n")
+        rules = home / "attributes"
+        rules.write_text("*.kt -text\n" if case == "attribute precedence" else "*.kt text eol=crlf\n")
+        (home / ".gitconfig").write_text(f"[core]\n\tattributesFile = {rules.as_posix()}\n")
         if case == "attribute precedence":
+            (repo / ".git/info/attributes").write_text("*.kt text eol=crlf\n")
             (repo / ".gitattributes").write_text("*.kt -text\n")
         (repo / "app/src/Lines.kt").write_bytes(b"one\r\ntwo\r\n")
         git(repo, "add", ".")
         git(repo, "commit", "-qm", "normalized lines")
-    elif case in ("core.autocrlf", "global core.autocrlf"):  # CRLF in the work tree, LF in the blob:
-        if case == "core.autocrlf":  # clean in the user's checkout
-            git(repo, "config", "core.autocrlf", "true")
-        (repo / "app/src/Lines.kt").write_bytes(b"one\r\ntwo\r\n")
-        git(repo, "add", "app/src/Lines.kt")
-        git(repo, "commit", "-qm", "lines")
-    elif case in ("core.filemode false", "core.filemode off", "global core.filemode false"):  # an executable bit
-        if not case.startswith("global "):  # git is told to pass by: clean in the user's checkout too, whichever word
-            git(repo, "config", "core.filemode", case.split()[-1])  # says false
-        else:  # git init's own core.filemode left out, so the global one decides
-            git(repo, "config", "--unset", "core.filemode")
+    elif case == "global core.filemode false":  # an executable bit git is told to pass by: clean in the user's
+        git(repo, "config", "--unset", "core.filemode")  # checkout too. git init's own is left out: the global one decides
         (repo / "app/build.gradle.kts").chmod(0o755)
-    elif case == "core.autocrlf on":  # git's bool words (on, yes, 1) read as git reads them
+    elif case == "core.autocrlf on":  # git's bool words (on, yes, 1) read as git reads them. CRLF in the work tree, LF in
+        # the blob: clean in the user's checkout
         git(repo, "config", "core.autocrlf", "on")
         (repo / "app/src/Lines.kt").write_bytes(b"one\r\ntwo\r\n")
         git(repo, "add", "app/src/Lines.kt")
         git(repo, "commit", "-qm", "lines")
-    elif case == "info/exclude":  # the repository's own ignore rules, beyond .gitignore
-        (repo / ".git/info/exclude").write_text(".DS_Store\n")
-        (repo / "app/.DS_Store").write_text("finder")
-    elif case == "core.excludesFile":  # the user's own excludes file
-        (tmp_path / "ignore").write_text(".DS_Store\n")
-        git(repo, "config", "core.excludesFile", str(tmp_path / "ignore"))
-        (repo / "app/.DS_Store").write_text("finder")
     elif case == "global core.excludesFile":
         (repo / "app/.DS_Store").write_text("finder")
-    elif case in ("info/exclude over the user's", "the user's under info/exclude"):  # the repository's
-        ours, user = (".DS_Store", "!.DS_Store") if case == "info/exclude over the user's" else ("!.DS_Store",
-                                                                                                ".DS_Store")
-        (repo / ".git/info/exclude").write_text(ours + "\n")  # rule wins over the user's, as git reads them
-        (tmp_path / "ignore").write_text(user + "\n")
+    elif case == "info/exclude over the user's":  # the repository's rule wins over the user's, as git reads them
+        (repo / ".git/info/exclude").write_text(".DS_Store\n")
+        (tmp_path / "ignore").write_text("!.DS_Store\n")
         git(repo, "config", "core.excludesFile", str(tmp_path / "ignore"))
         (repo / "app/.DS_Store").write_text("finder")
     expected, theirs = git(project, "describe", "--tags", "--dirty"), git(project, "status", "--porcelain")
@@ -402,22 +361,18 @@ def test_build_copy_keeps_the_projects_own_changes_in_git(tmp_path, monkeypatch,
             assert built("describe", "--tags", "--dirty") == "v1.0-dirty"
         else:
             assert expected == "v1.0-dirty" and "app/source.txt" in theirs
-    elif case in ("core.abbrev", "core.autocrlf", "core.filemode false", "core.autocrlf on", "core.filemode off", "info/exclude",
-                  "core.excludesFile", "global core.autocrlf", "global core.filemode false", "global core.excludesFile",
-                  "info/exclude over the user's", "a committed daemon JVM file", "a committed local.properties",
+    elif case in ("core.abbrev", "core.autocrlf on", "global core.filemode false", "global core.excludesFile",
+                  "info/exclude over the user's", "a committed local.properties",
                   "a committed daemon JVM file in a sub-folder project"):  # clean as the user's: their setting, or
         # ignore rule, is the history's; a committed file harmonify rewrites is never a change
         assert expected.startswith("v1.0") and not expected.endswith("-dirty") and theirs == ""
-    elif case == "the user's under info/exclude":  # the repository's ! rule wins: untracked, as the user's
-        assert expected == "v1.0" and theirs == "?? app/.DS_Store"
     elif owned_edit:  # checked above
         pass
     elif "attributes" in case or case == "attribute precedence":
         assert theirs == "" and not expected.endswith("-dirty")
     else:
-        changed = {"git add": ["src/New.kt"], "git mv": ["src/Main.kt", "src/App.kt"], "git add -f": ["-x [1].local"],
-                   "git add -N": ["src/New.kt"], "edited beside the project": ["docs/readme.md"]}.get(
-            case, ["build.gradle.kts"] if case.startswith("staged edit") else ["src/Main.kt"])
+        changed = {"git add -f": ["-x [1].local"], "git add -N": ["src/New.kt"], "edited beside the project": ["docs/readme.md"],
+                   "staged edit undone in the file": ["build.gradle.kts"]}.get(case, ["src/Main.kt"])
         status = built("status", "--porcelain", "--ignored")
         assert expected == "v1.0-dirty" and all(name in status for name in changed), status
         assert not [line for line in status.splitlines() if line.startswith("!!") and any(n in line for n in changed)]
@@ -581,9 +536,12 @@ def test_tracked_repository_shaped_files_cannot_select_another_history(tmp_path)
     assert git(tmp_path, "--git-dir", str(tmp_path / "history"), "rev-parse", "HEAD") == git(outer, "rev-parse", "HEAD")
 
 
-@pytest.mark.parametrize("place", ["external", "ssh", "settings", "signing", "withheld", "git credentials"])
-@pytest.mark.parametrize("origin", ["configured", "default", "repository"])
-def test_ignore_sources_never_import_private_files(tmp_path, monkeypatch, place, origin):
+@pytest.mark.parametrize("origin, place", [
+    ("configured", "settings"), ("default", "ssh"), ("repository", "external"),
+    *(pytest.param(*row, marks=pytest.mark.posix) for row in (  # a Git start takes about 60 ms on Windows
+        ("configured", "external"), ("configured", "ssh"), ("configured", "signing"), ("configured", "withheld"),
+        ("configured", "git credentials"), ("default", "external"), ("repository", "withheld")))])
+def test_ignore_sources_never_import_private_files(tmp_path, monkeypatch, origin, place):
     from harmonify import config, signing
 
     repo = tmp_path / "repo"
@@ -620,9 +578,9 @@ def test_ignore_sources_never_import_private_files(tmp_path, monkeypatch, place,
     assert target.read_bytes() == content
 
 
-@pytest.mark.parametrize("where", ["at the top", "in a sub-folder project"])
-@pytest.mark.parametrize("case", ["clean", "changed in the submodule", "submodule's external excludesFile",
-                                  "parent replaced during the build"])
+@pytest.mark.parametrize("case, where", [
+    ("changed in the submodule", "at the top"), ("parent replaced during the build", "in a sub-folder project"),
+    pytest.param("submodule's external excludesFile", "in a sub-folder project", marks=pytest.mark.posix)])
 def test_a_submodule_reads_clean_or_changed_as_the_users_does(tmp_path, monkeypatch, where, case):
     """An initialized submodule gets a history of its own (without file contents, as the project's), so
     git and JGit both read a clean submodule as clean, and one with the user's edit inside it as changed."""
@@ -732,7 +690,7 @@ def test_a_build_whose_git_setup_fails_undoes_it_and_runs_without_the_history(tm
     assert not (m.data / git_history.AGENT_GIT).exists()
 
 
-@pytest.mark.parametrize("prefix", ["app", "harmonify-data/agent", "platform/harmonify-data/agent"])
+@pytest.mark.parametrize("prefix", ["app", "harmonify-data/agent"])
 def test_the_agents_own_repository_in_a_sub_folder_project_is_set_aside_for_a_build(tmp_path, prefix):
     """In a project in a sub-folder of its repository (repo/app, built in build-copy/app), the agent's own
     repository there is set aside for a build, which reads the user's history, and put back after, after a killed

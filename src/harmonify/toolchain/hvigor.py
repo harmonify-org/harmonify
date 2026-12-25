@@ -53,6 +53,9 @@ class Result:
     left: list[str] = field(default_factory=list)  # template values still in the app
     warnings: list[str] = field(default_factory=list)  # ArkTS warning lines
     min_api: int = guards.MIN_API  # the lowest API `api` was judged against
+    # what harmonify's box refused a failed step (_named, also in errors) outside the folders it only reads: its own
+    # rules, never a tool's own file that couldn't be opened or run
+    named: str = ""
 
 
 def build_lock() -> Path:
@@ -216,7 +219,7 @@ def build(app: Path, *, tools: Path | None = None, jdk: Path | None = None,
                 refused = sorted({line.split()[-1] for line in getattr(r, "refused", ()) if line.startswith("DENY")})
                 return Result(False, errors=[OHPM_FAILED, at.back(r.stdout + r.stderr)[-3000:] + (
                     f"\nThe build may reach only {', '.join(hosts)}; it was refused {', '.join(refused)}" if refused
-                    else "") + _named(r)])
+                    else "") + _named(r)], named=_own(r, at, readable))
             mods.mkdir(exist_ok=True)  # ohpm makes none when there are no dependencies
             _mark(app.parent, stamp.relative_to(app.parent))
         mark = scratch / "guard-mark"
@@ -236,6 +239,7 @@ def build(app: Path, *, tools: Path | None = None, jdk: Path | None = None,
         r = sh([str(paths.hvigorw(at(sdk))), "--no-daemon", "--no-incremental", *resolver, "assembleHap"], 900,
                cwd=at(app), env=strict, hold=fd, net=build_hosts, name="hvigor build", **box_)
         out = at.back(re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr))
+        named = _own(r, at, readable)
     if r.returncode == 0:
         haps = sorted(app.glob("entry/build/**/outputs/**/*-unsigned.hap"), key=lambda p: p.stat().st_mtime)
         level = held_to.min_api
@@ -248,10 +252,13 @@ def build(app: Path, *, tools: Path | None = None, jdk: Path | None = None,
         if haps and level is not None and guards.hap_min_api(haps[-1]) != level:
             problems.append(f"the app's lowest version must stay API {level}: restore {guards.level_text(level)} "
                             "in build-profile.json5 and change no SDK version")
-        if problems:
+        # not for a customer's own project as given; a HAP whose level can't be read is a problem already
+        libs = guards.emulator_only(haps[-1]) if haps and not first and not problems else []
+        if problems or libs:
             for h in haps:  # never installed: a rebuild replays the same warnings and fails again
                 h.unlink(missing_ok=True)
-            return Result(False, api=problems, min_api=level or guards.MIN_API)
+            return Result(False, errors=[guards.PHONES.format(libs=", ".join(libs))] if libs else [], api=problems,
+                          min_api=level or guards.MIN_API)
         return Result(True, hap=haps[-1] if haps else None, left=template_values_left(app),
                       warnings=[line for line in out.splitlines() if "WARN" in line and "ArkTS" in line])
     lines = out.splitlines()
@@ -259,7 +266,23 @@ def build(app: Path, *, tools: Path | None = None, jdk: Path | None = None,
     for i, line in enumerate(lines):
         if "ERROR" in line or "Error Message" in line or "error:" in line:
             keep.extend(lines[i : i + 4])
-    return Result(False, errors=(list(dict.fromkeys(keep)) or [out[-6000:]]) + ([_named(r).strip()] if _named(r) else []))
+    said = _named(r).strip()
+    return Result(False, errors=(list(dict.fromkeys(keep)) or [out[-6000:]]) + ([said] if said else []), named=named)
+
+
+def _own(r: subprocess.CompletedProcess, at: Any, readable: tuple[Path, ...]) -> str:
+    """_named(r), or "" when all it names are a tool's own errors ("said") about a path in a folder the box only reads
+    (`readable` as given, its real path when it is a link, or as the box sees it): a tool's own file failed there (a
+    damaged install, a file locked by another program). What the box recorded itself (Seatbelt's, the proxy's) is
+    always its own rules."""
+    shown = [Path(p) for f in readable for p in (f, f.resolve(), at(f))]
+    for entry in getattr(r, "named", [])[1:]:
+        op, _, target = entry.partition(" ")
+        # a tool's error is read up to a space (denials.PATH): one cut where a read-only folder's path has a space
+        if op != "said" or not any(Path(target) == f or Path(target).is_relative_to(f)
+                                   or str(f).startswith(f"{target} ") for f in shown):
+            return _named(r).strip()
+    return ""
 
 
 def _named(r: subprocess.CompletedProcess) -> str:
@@ -416,7 +439,7 @@ def result_of(out: str, failed: str) -> Result:
             denials.record(fields)
         return Result(bool(data["ok"]), Path(data["hap"]) if data.get("hap") else None, list(data["errors"]),
                       list(data["api"]), list(data["left"]), list(data["warnings"]),
-                      int(data.get("min_api", guards.MIN_API)))
+                      int(data.get("min_api", guards.MIN_API)), str(data.get("named", "")))
     except (ValueError, KeyError, TypeError):
         return Result(False, errors=[NO_RESULT, failed])
 

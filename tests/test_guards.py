@@ -8,7 +8,7 @@ import pytest
 
 from harmonify import config
 from harmonify.agent.hmfy import build
-from harmonify.toolchain import hvigor
+from harmonify.toolchain import baseline, hvigor
 
 WARN = ("> hvigor WARN: WARN: ArkTS:WARN File: {app}/entry/src/main/ets/pages/Index.ets:6:25\n"
         " The 'getBadgeNumber' API is supported since SDK version 22. However, the current compatible SDK version is "
@@ -34,7 +34,7 @@ def app(tmp_path, monkeypatch):
     return app
 
 
-def fake_hvigor(monkeypatch, app, out="", min_api=60001021, mark=True, strict=True):
+def fake_hvigor(monkeypatch, app, out="", min_api=60001021, mark=True, strict=True, libs=(), readable=True):
     def sh(argv, timeout=120, **kw):
         if Path(argv[0]).stem == "hvigorw":  # hvigorw.bat on Windows
             assert "--no-incremental" in argv
@@ -48,6 +48,10 @@ def fake_hvigor(monkeypatch, app, out="", min_api=60001021, mark=True, strict=Tr
             hap.parent.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(hap, "w") as zf:
                 zf.writestr("module.json", json.dumps({"app": {"bundleName": "com.x", "minAPIVersion": min_api}}))
+                for lib in libs:
+                    zf.writestr(f"libs/{lib}", b"")
+            if not readable:
+                hap.write_bytes(b"not a zip")
         return subprocess.CompletedProcess(argv, 0, out.format(app=app), "")
 
     monkeypatch.setattr(hvigor, "sh", sh)
@@ -111,6 +115,29 @@ def test_check_that_could_not_run_or_was_switched_off_fails(app, monkeypatch, ca
     out = capsys.readouterr().out
     assert "entry/src/main/ets/pages/Index.ets" in out and "@SuppressWarnings / @Available" in out
     assert "lowest version must stay API 21" in out
+
+
+def test_an_app_with_a_library_for_the_emulator_only_is_never_installable(app, monkeypatch, capsys):
+    """Such an app passes every check on an x86_64 emulator and crashes at start on a real phone."""
+    both = ["x86_64/libplayer.so", "arm64-v8a/libplayer.so"]  # a dependency's: hvigor packs them whatever abiFilters says
+    fake_hvigor(monkeypatch, app, libs=[*both, "x86_64/libentry.so"])
+    with pytest.raises(SystemExit):
+        build.build()
+    out = capsys.readouterr().out
+    assert "BUILD FAILED" in out and "libentry.so" in out and "arm64-v8a" in out and "libplayer.so" not in out
+    assert built(app) == []
+    # a customer's own project only has to compile as it is before the AI starts
+    fake_hvigor(monkeypatch, app, libs=["x86_64/libentry.so"], strict=False, mark=False)
+    assert hvigor.build(app, held_to=baseline.Baseline(None)).ok
+    # a phone's libraries alone, or an old dependency's for a processor nothing here runs, are fine
+    for libs in ([*both, "x86_64/libentry.so", "arm64-v8a/libentry.so"], ["arm64-v8a/libentry.so", "armeabi-v7a/libold.so"]):
+        fake_hvigor(monkeypatch, app, libs=libs)
+        build.build()
+        assert "BUILD OK" in capsys.readouterr().out
+    fake_hvigor(monkeypatch, app, readable=False)  # refused as any other, never an error of harmonify's own
+    with pytest.raises(SystemExit):
+        build.build()
+    assert "BUILD FAILED" in capsys.readouterr().out and built(app) == []
 
 
 

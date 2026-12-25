@@ -318,11 +318,9 @@ def test_the_round_argv(tmp_path, standin, monkeypatch, caplog):
 
 
 def test_codexs_fast_tier_is_what_codex_itself_lists(standin, monkeypatch):
-    """gpt_fast follows `codex features list`; a saved on is turned off once where Codex doesn't list it."""
+    """gpt_fast follows `codex features list`, and can't be turned on without Codex."""
     from harmonify.cli import config as config_cli
 
-    config.set_value("gpt_fast", "on")
-    assert codex.fast_supported() is False and config.get("gpt_fast")[0] == "off"  # the stand-in lists no fast_mode
     codex.fast_probe.cache_clear()
     (standin / "features").write_text("fast_mode  stable  true")
     config_cli._set("gpt_fast", "on")
@@ -416,22 +414,23 @@ def test_the_refusal_table(tmp_path, standin, monkeypatch):
     """Company policy blocking harmonify's settings refuses, naming each file and setting; loosening ones only warn."""
     bin_dir = standin
     needs, warn, cant = "ai.codex_needs_unsandboxed", "warn", "ai.codex_unrecognized"
+    on_request = ("requirements", 'allowed_approval_policies = ["on-request"]\n', needs)
+    hooks = ("managed", "[features]\nhooks = true\n", warn)
     rows = [  # layer, text, outcome
         ("requirements", 'allowed_sandbox_modes = ["read-only", "workspace-write"]\n', "ok"),
-        ("requirements", 'allowed_approval_policies = ["on-request"]\n', needs),
+        on_request,
         ("managed", 'sandbox_mode = "workspace-write"\n', "ok"),
         ("managed", 'approvals_reviewer = "auto_review"\n', needs),
         ("managed", '[apps._default]\napprovals_reviewer = "auto_review"\n', needs),
         ("requirements", 'allowed_approvals_reviewers = ["auto_review"]\n', needs),
         ("requirements", 'allowed_approval_policies = ["never", "on-request"]\n', "ok"),
-        ("requirements", '[allowed_permission_profiles]\nharmonify-migrate = true\n', "ok"),
         ("requirements", 'default_permissions = ":read-only"\n[allowed_permission_profiles]\n'
                          '":read-only" = true\nharmonify-migrate = true\n', "ok"),
         ("requirements", '[allowed_permission_profiles]\nharmonify-migrate = false\n', needs),
         # what only loosens harmonify's limits is warned, and the run goes on
         ("managed", "allow_login_shell = true\n", needs),  # the customer's startup files in every command
         ("requirements", "[features]\nplugins = true\n", warn),
-        ("managed", "[features]\nhooks = true\n", warn),
+        hooks,
         ("managed", "this = is not [toml\n", "ai.codex_config_unreadable"),
         ("requirements", 'allowed_sandbox_modes = ["read-only", "danger-full-access"]\n', needs),  # no writable confined mode
         ("managed", 'cli_auth_credentials_store = "keyring"\n[features]\nshell_tool = true\n', "ok"),
@@ -457,14 +456,14 @@ def test_the_refusal_table(tmp_path, standin, monkeypatch):
             return e.key
         return "warn" if lim.loosened else "ok"
 
-    for win in (False, True):
+    for win in (True,) if sys.platform == "win32" else (False, True):  # on Windows both are the same
         with monkeypatch.context() as mp:
             # a stand-in ProgramData in both rounds: on Windows the first one wrote this computer's own, which a
             # test running beside this one then read
             mp.setenv("ProgramData", str(tmp_path / "programdata"))
             if win:  # Codex's module as on Windows: its layer files under the stand-in ProgramData and the home
                 mp.setattr(codex, "sys", SimpleNamespace(platform="win32"))
-            for layer, text, want in rows:
+            for layer, text, want in (on_request, hooks) if win else rows:
                 path = codex.layer_paths()[layer][0]
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")

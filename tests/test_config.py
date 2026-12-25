@@ -238,9 +238,10 @@ WRITER = """
 import os, sys, time
 from harmonify import config
 key, a, b, go = sys.argv[1:]
+open(f"{go}-{key}", "w").close()
 while not os.path.exists(go):  # both start together, or the first may finish before the second starts
     time.sleep(0.001)
-for i in range(50):
+for i in range(10):  # few: a writer waits 10 s at most for the settings lock
     config.set_value(key, a if i % 2 else b)
     config.update(lambda data: data.update({f"{key}-{i}": i}))  # a lost update leaves a gap for good
 """
@@ -251,11 +252,13 @@ def test_two_writers_lose_nothing(tmp_path):
     go = tmp_path / "go"
     procs = [subprocess.Popen([sys.executable, "-c", WRITER, *args, str(go)])  # settings every OS can change
              for args in (("language", "zh", "en"), ("claude_effort", "high", "low"))]
-    time.sleep(1)
+    while not all((tmp_path / f"go-{key}").exists() for key in ("language", "claude_effort")):
+        assert all(p.poll() is None for p in procs)
+        time.sleep(0.01)
     go.touch()
     assert [p.wait(timeout=120) for p in procs] == [0, 0]
     data = json.loads(config.config_file().read_text())
-    rounds = {f"{k}-{i}": i for k in ("language", "claude_effort") for i in range(50)}
+    rounds = {f"{k}-{i}": i for k in ("language", "claude_effort") for i in range(10)}
     assert data == {"language": "zh", "claude_effort": "high"} | rounds
 
 
@@ -349,17 +352,6 @@ def test_a_childs_home_is_the_tests_own(tmp_path):
     home, migrations = r.stdout.splitlines()
     assert Path(home) == tmp_path / "home"
     assert Path(migrations).is_relative_to(SYSTEM_DRIVE if os.name == "nt" else tmp_path / "home")
-
-
-@pytest.mark.windows
-def test_a_childs_root_is_never_the_real_one():
-    """A child a test starts runs harmonify without the test's own root: conftest's %SystemDrive% gives it a
-    throwaway one, never this computer's %ProgramData%\\Harmonify (it would claim the real root, or be refused by it)."""
-    from conftest import SYSTEM_DRIVE
-
-    code = "from harmonify import config; print(config.windows_root())"
-    r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True)
-    assert r.stdout.strip() == os.path.join(SYSTEM_DRIVE, "ProgramData", "Harmonify")
 
 
 @pytest.mark.windows

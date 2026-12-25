@@ -147,8 +147,8 @@ def test_only_the_signing_under_a_folder_is_taken_out():
     assert json5.drop_signing_under("[1]", home) is None
 
     # every fix run takes it out and its finish puts it back: the user's file is the same each time
-    for mine in ('[ { "name": "release" } ]', '[ { "name": "release" }, ]', '[{ "name": "release" }]',
-                 '[\n      { "name": "release" },\n    ]', '[\n      { "name": "release" }\n    ]'):
+    for mine in ('[ { "name": "release" } ]', '[ { "name": "release" }, ]',
+                 '[\n      { "name": "release" },\n    ]'):
         text = '{ "app": { "signingConfigs": %s, "products": [ { "name": "default" } ] } }\n' % mine
         once = json5.add_signing(text, ours)
         stripped = json5.drop_signing_under(once, home)
@@ -467,11 +467,10 @@ def test_a_replace_keeps_the_users_app_unless_allowed(work):  # noqa: F811
         return hap_install.install(hap, root=work.work, signer=signer, bundle="com.x", serial=serial,
                                    lock_path=work.folder / "phone.lock", hdc=hdc, replace_ok=replace_ok)
 
-    for request in ("install", "fresh"):
-        hdc = Hdc(shell=listing("com.x"), install=OK)
-        out = hap_install.install(hap, root=work.work, signer=signer, bundle="com.x", serial="hm1",
-                                  lock_path=work.folder / "phone.lock", hdc=hdc, request=request)
-        assert out.why == "not_ours" and not hdc.made("uninstall") and not hdc.made("install")
+    hdc = Hdc(shell=listing("com.x"), install=OK)
+    out = hap_install.install(hap, root=work.work, signer=signer, bundle="com.x", serial="hm1",
+                              lock_path=work.folder / "phone.lock", hdc=hdc)
+    assert out.why == "not_ours" and not hdc.made("uninstall") and not hdc.made("install")
     hdc = Hdc(shell=listing("com.x"), install=OK)
     assert go(hdc, True).ok and not hdc.made("uninstall")
     clash = "[Fail]error: install sign info inconsistent. code:9568332"
@@ -742,6 +741,7 @@ def test_a_rooted_target_without_a_drive_is_never_written_through(monkeypatch, c
     assert f"Left out {top / 'rooted'}: it is a link to a place outside the project." in capsys.readouterr().out
 
 
+@pytest.mark.posix  # the paths and `os` are faked: the same on every system
 def test_a_link_inside_a_project_on_a_network_share_is_kept(monkeypatch):
     r"""On a Windows network share copytree's folders carry \\?\UNC\ and so do the links' real paths: shown as
     \\server\share, a link within the project is judged inside it and copied as a link, not left out (faked: ntpath

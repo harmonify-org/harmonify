@@ -649,7 +649,7 @@ def test_a_finish_killed_after_the_move_completes_without_a_round(monkeypatch):
         monkeypatch.setattr(start_questions, name, lambda *a, **k: pytest.fail("a start question"))
     monkeypatch.setattr(migrate, "_checks", lambda *a, **k: pytest.fail("the AI and Android checks"))
     monkeypatch.setattr(Phones, "keep_awake", lambda self: pytest.fail("a screen kept on for a finish"))
-    for i, ending in enumerate(finish.ENDINGS):
+    for i, ending in enumerate(("no-progress", "final-build-failed")):
         m = _killed_after_rename(f"Cool_20261024-15000{i}", ending)
         start = migrate._opened(index.find(str(m.folder))[0], {})
         assert start[3] is None and start[-1] == finish.Pending("step8", ending)

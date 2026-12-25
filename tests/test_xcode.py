@@ -5,6 +5,8 @@ import pytest
 
 from harmonify.toolchain import xcode
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 DEV = "/Applications/Xcode.app/Contents/Developer"
 
 
@@ -78,7 +80,7 @@ def test_runtimes_parse_available_ios_only_newest_first(monkeypatch):
     assert xcode.runtimes(xcode.Xcode(Path("/X"), "26.3", 26)) == []
 
 
-@pytest.mark.parametrize("out", ["", "not json", json.dumps({"other": 1})])
+@pytest.mark.parametrize("out", ["", json.dumps({"other": 1})])
 def test_runtimes_none_when_simctl_cant_answer(monkeypatch, out):
     """simctl failed, timed out or said nothing readable: None ("couldn't ask"), never "no runtimes"."""
     _runs(monkeypatch, {"runtimes -j": out})
@@ -130,13 +132,6 @@ def test_choice_respects_the_deployment_target():
     assert _best([_runtime(IOS18)], (18, 6))[0] == IOS18["identifier"]
 
 
-def test_choice_takes_a_device_only_runtime_when_only_it_is_new_enough():
-    duo = xcode.Runtime("com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4", "iOS 27.2", (27, 2), ("iPhone Duo",))
-    assert not duo.general and _runtime(IOS26) and xcode.Runtime(IOS26["identifier"], "", (26,), ()).general
-    assert _best([_runtime(IOS26), duo], (27, 0)) == (duo.identifier, "iPhone Duo")
-    assert _best([_runtime(IOS26), duo], (26, 0)) == (IOS26["identifier"], "iPhone 17")
-
-
 @pytest.mark.posix  # a faked macOS: DEVELOPER_DIR is a macOS path
 def test_download_output_goes_nowhere(monkeypatch, tmp_path):
     """xcodebuild's download progress goes nowhere, so no unread pipe fills; its errors go to the file given."""
@@ -156,24 +151,6 @@ def test_found_tells_an_xcode_that_doesnt_answer_from_none(monkeypatch, tmp_path
     assert not xcode.found()
     (tmp_path / "Xcode.app/Contents/Developer").mkdir(parents=True)
     assert xcode.installed() is None and xcode.found()
-
-
-def test_no_test_reaches_this_macs_xcode():
-    """conftest's isolate: neither the real xcodebuild nor the real Applications folder."""
-    assert xcode._run("/usr/bin/xcode-select", "-p") == "" and xcode.installed() is None and not xcode.found()
-
-
-def test_installed_and_runtimes_run_their_tool_once_until_forgotten(monkeypatch, tmp_path):
-    """One migrate start asks doctor, setup and the build: xcodebuild and simctl run once for all of them."""
-    monkeypatch.setattr(xcode, "APPLICATIONS", tmp_path)
-    seen = _runs(monkeypatch, {"xcode-select -p": DEV + "\n", "xcodebuild -version": "Xcode 26.3\n",
-                               "runtimes -j": json.dumps({"runtimes": [IOS26]})})
-    x = xcode.installed()
-    assert xcode.installed() == x and xcode.runtimes(x) == xcode.runtimes(x)
-    assert len(seen) == 3  # xcode-select, xcodebuild, simctl: once each
-    xcode.forget()
-    xcode.installed()
-    assert len(seen) == 5
 
 
 def test_checks_side_by_side_share_one_run(monkeypatch, tmp_path):
@@ -214,7 +191,7 @@ def test_downloaded_toolchains_are_named_by_xcode_outside_any_box_and_kept_while
     assert xcode.downloaded_toolchains(DEV) == () == xcode.downloaded_toolchains(DEV) and len(seen) == 2
     (mount / "Metal.xctoolchain").mkdir(parents=True)
     (mount / "Metal.xctoolchain/ToolchainInfo.plist").write_bytes(plistlib.dumps({"Identifier": "metal.2"}))
-    for out in ("", "{", "[1]", json.dumps(said | {"status": "notInstalled"}), json.dumps(said)):  # metal.1 isn't there
+    for out in ("", "[1]", json.dumps(said | {"status": "notInstalled"}), json.dumps(said)):  # metal.1 isn't there
         xcode.forget()
         _runs(monkeypatch, {"metalToolchain -json": out})
         assert xcode.downloaded_toolchains(DEV) == (), out

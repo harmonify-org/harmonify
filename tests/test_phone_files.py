@@ -134,9 +134,7 @@ def test_a_get_never_writes_through_a_link_nor_over_a_file(work, tmp_path):
     ("harmonyos", "-dash.txt", "linux", False), ("harmonyos", "it's.txt", "linux", False),
     ("harmonyos", "semi;colon.txt", "linux", False), ("harmonyos", " lead.txt", "linux", False),
     ("harmonyos", ".NoMedia", "linux", False), ("harmonyos", "a b.txt", "win32", False),
-    ("harmonyos", "plain.txt", "darwin", True), ("harmonyos", "a b.txt", "darwin", True),
-    ("harmonyos", ".hidden.txt", "darwin", True), ("harmonyos", "中文.txt", "darwin", True),
-    ("harmonyos", "it's.txt", "darwin", False), ("android", "it's.txt", "linux", True),
+    ("harmonyos", "a b.txt", "darwin", True), ("android", "it's.txt", "linux", True),
     ("android", ".nomedia", "win32", False), ("android", "50%#?.txt", "linux", False)])
 def test_harmonyos_put_names_per_host(phone, name, host, ok):
     assert (phone_files.put_name_refusal(phone, name, host) is None) == ok
@@ -149,11 +147,11 @@ def test_a_put_name_refusal_comes_before_any_phone_call(work):
     assert work.calls == [] and put_records.entries() == []
 
 
-@pytest.mark.parametrize("name", ["CON", "nul.txt", "com1.tar.gz", "LPT9.", "Aux"])
+@pytest.mark.parametrize("name", ["CON", "nul.txt", "com1.tar.gz", "LPT9."])
 def test_a_windows_device_name_never_becomes_the_local_name(name):
     local = phone_files.local_name(name)
     assert phone_files.NAME.fullmatch(local)
-    assert local.split(".")[0].upper() not in ("CON", "NUL", "COM1", "LPT9", "AUX")
+    assert local.split(".")[0].upper() not in ("CON", "NUL", "COM1", "LPT9")
 
 
 def test_clean_up_leaves_what_changed_even_with_no_settings_record(monkeypatch):

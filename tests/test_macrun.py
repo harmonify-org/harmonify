@@ -270,10 +270,6 @@ def test_the_listing_follows_a_restarted_units_new_processes(tmp_path):
     assert macrun._read(run._listing) == [(2, 2.0)]
 
 
-def test_the_supervision_check_follows_a_marked_child():
-    assert macrun.check() is None
-
-
 def test_the_supervision_check_waits_for_the_childs_own_environment(monkeypatch):
     """Read right after the start, the child's environment may still be the parent's: the check reads it again."""
     reads, environ = [], psutil.Process.environ
@@ -300,10 +296,9 @@ def test_a_close_after_a_failed_open_keeps_the_real_error(tmp_path, monkeypatch)
 
 
 @macos
-@pytest.mark.parametrize("answer", [None, ""])
-def test_no_user_temp_folder_is_an_error_not_tmp(monkeypatch, answer):
+def test_no_user_temp_folder_is_an_error_not_tmp(monkeypatch):
     """With no user temp folder from macOS it is an error, never a shared /tmp where another user could take the ports."""
-    monkeypatch.setattr(macrun.os, "confstr", lambda name: answer)
+    monkeypatch.setattr(macrun.os, "confstr", lambda name: "")
     macrun.ports_dir.cache_clear()
     try:
         with pytest.raises(OSError, match="temporary folder"):

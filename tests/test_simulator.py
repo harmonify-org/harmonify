@@ -1,7 +1,6 @@
 """The run's iOS Simulator, made and deleted with `xcrun simctl`, faked here: no real simctl runs."""
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,10 +15,10 @@ from harmonify.toolchain.xcode import Runtime, Xcode
 from test_index import make
 from test_records import FakeRun
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 XCODE = Xcode(Path("/Applications/Xcode.app"), "26.3", 26)
 RUNTIME = Runtime("com.apple.CoreSimulator.SimRuntime.iOS-26-3", "iOS 26.3", (26, 3), ("iPhone 17",))
-# a Simulator's lock is fcntl's, which Windows lacks (harmonify runs iOS originals on macOS only)
-windows_skip = pytest.mark.skipif(os.name == "nt", reason="the Simulator's lock: macOS only")
 USERS = "11111111-2222-3333-4444-555555555555"  # a Simulator the user made: never touched
 # Xcode 27.2's simctl: a screenshot of the two-screen iPhone Duo without --display fails
 DUO_SCREENSHOT = b"""Detected file type from extension: PNG
@@ -86,7 +85,6 @@ def simctl(monkeypatch):
     return fake
 
 
-@windows_skip
 def test_simulator_lifecycle_runs_simctl_with_developer_dir(monkeypatch):
     seen = []
 
@@ -109,7 +107,6 @@ def test_simulator_lifecycle_runs_simctl_with_developer_dir(monkeypatch):
         simulator.create(XCODE, RUNTIME, "iPhone 99")
 
 
-@windows_skip
 def test_a_screenshot_names_the_main_screen_only_for_a_device_that_refuses_without(simctl, tmp_path):
     """A screenshot names a display only for a device that refuses without one; each device's answer is kept."""
     older = simulator.create(XCODE, RUNTIME, "iPhone 16")
@@ -141,7 +138,6 @@ def test_a_simctl_failure_says_its_own_reason():
     assert simulator.why(failed(b"")) == "exit code 1"
 
 
-@windows_skip
 def test_sweep_deletes_only_harmonify_simulators(simctl):
     simctl.devices["BBBBBBBB-0000-0000-0000-000000000001"] = "harmonify-1a2b3c4d"  # a killed run's
     simctl.devices["BBBBBBBB-0000-0000-0000-000000000002"] = "harmonify-0badf00d"  # one that won't go
@@ -163,7 +159,6 @@ time.sleep(60)
 """
 
 
-@windows_skip
 def test_sweep_leaves_a_live_runs_simulator(simctl, tmp_path):
     """A start's sweep deletes only Simulators whose run is gone; a run holds its Simulator's lock from create to delete."""
     live, dead = "BBBBBBBB-0000-0000-0000-00000000000a", "BBBBBBBB-0000-0000-0000-00000000000b"
@@ -183,7 +178,6 @@ def test_sweep_leaves_a_live_runs_simulator(simctl, tmp_path):
     assert list(simctl.devices) == [USERS] and list((tmp_path / "user-temp").iterdir()) == []
 
 
-@windows_skip
 def test_simulator_deleted_at_run_end(simctl):
     m = make("Weather_20261104-100000")
     agent_loop._end(FakeRun(m.work), None, m, [], ("error", "x"))
@@ -198,7 +192,6 @@ def test_simulator_deleted_at_run_end(simctl):
     assert len(simctl.calls) == 2
 
 
-@windows_skip
 def test_run_end_deletes_every_simulator_it_can(simctl):
     first, second = simulator.create(XCODE, RUNTIME, "iPhone 17"), simulator.create(XCODE, RUNTIME, "iPhone 17")
     simctl.stuck.add(first)

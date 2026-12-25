@@ -629,14 +629,6 @@ def test_an_old_record_naming_no_app_keeps_its_kind_unasked(tmp_path, monkeypatc
     assert migrate(root, "--continue")[0] == 0 and t("migrate.which_app_ios", path=root) not in rows
     assert migrate.runs[-1][0] == old
 
-def test_a_watch_apps_migration_on_a_mac_set_up_for_ios_apps_is_refused_before_the_menu(tmp_path, monkeypatch, capsys):
-    """On a Mac set up for iOS apps, an Android project with only a watch app's migration is refused before the menu."""
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    monkeypatch.setattr(config, "source_apps", lambda: "ios")
-    root = _cool_with_wear(tmp_path / "Cool")
-    made("Cool_20261020-100000", project_dir=str(root), module=":wear", app_id="com.example.cool.wear")
-    code, _ = migrate(root, "--continue")
-    assert code != 0 and t("migrate.pick") not in migrate.asked and not migrate.runs
 
 def test_a_mac_apps_unfinished_migration_is_never_picked(tmp_path, monkeypatch, capsys):
     """An iOS project's Mac app migration is never continued; the iOS app is picked with no menu."""
@@ -652,6 +644,7 @@ def test_a_mac_apps_unfinished_migration_is_never_picked(tmp_path, monkeypatch, 
     assert migrate_cli._variant(nnw, tmp_path, None, "NetNewsWire") == app and menus == [] and old.folder.exists()
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 def test_a_tv_flavors_migration_never_keeps_the_kind_of_its_modules_phone_flavor(tmp_path, monkeypatch, capsys):
     """A module with a grey tv flavor still answers for its kind, so beside an iOS migration which app is asked."""
     migrate = Harness(tmp_path, monkeypatch, capsys)
@@ -862,22 +855,6 @@ def test_a_migrations_folder_inside_the_project_refuses_only_a_new_migration(tmp
     assert code == 1 and "migrate.contains_migrations" not in out and len(menus) == 1 and len(migrate.runs) == 2, out
     assert t("migrate.contains_migrations" + (".windows" if os.name == "nt" else ""),
              folder=os.path.realpath(two / "migrations"), path=os.path.realpath(two)) in out, out
-
-
-def test_a_continue_after_a_refused_model_says_only_what_it_keeps(tmp_path, monkeypatch, capsys):
-    """After a refused model, the continue's line never says it keeps the refused one."""
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    root = project(tmp_path / "Cool")
-    assert migrate(root)[0] == 0
-    [(m, _)] = migrate.runs
-    record = layout.open(m.folder)[1]
-    layout.write_record(m, record | {"run": record["run"] | {"model": "claude-retired-1"}})
-    records.append(m, "run-end", sync=True, reason="model-unavailable", n=1)
-    config.set_value("claude_model", "claude-next-2")
-    code, out = migrate(root, "--continue")
-    assert code == 0 and migrate.runs[-1][0] == m
-    assert "keeps the AI" not in out and "used the model claude-retired-1" in out and "claude-next-2" in out, out
-    assert layout.open(m.folder)[1]["run"]["model"] == "claude-next-2"
 
 
 AGC = "agc: Map Kit: error 1011900001"
@@ -1197,33 +1174,6 @@ def test_chat_marks_the_migration_as_this_versions_and_works_on_all_that_is_open
     code, out = migrate.chat(m.name)
     assert layout.open(m.folder)[1]["format"] == layout.CHAT_FORMAT
     assert len(migrate.runs) == 3 and fix.active(m).get("interactive") is not True, out  # the sitting, then the fix
-
-
-def test_the_interactive_fix_sorts_the_reasons_before_its_list_when_the_ai_was_agreed_to(tmp_path, monkeypatch, capsys):
-    """With the AI's company agreed to, the re-sort runs before the interactive list opens; else nothing runs."""
-    from harmonify import consent
-
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    root = project(tmp_path / "Cool")
-    assert migrate(root)[0] == 0
-    [(m, _)] = migrate.runs
-    records.append(m, "run-start", sync=True, ai="claude")
-    records.append(m, "run-end", sync=True, reason="done", n=1)
-    with features.edit(m.data) as d:
-        features.verdict(d, [features.add(d, "Ads", "list", 1)], "blocked", "account: Ads slot IDs aren't given", {}, 1)
-    migrate.sorts = {"account: Ads slot IDs aren't given": "account: key: Ads slot ID: not given"}
-    seen = []
-    monkeypatch.setattr(migrate_cli.issues_screen, "browse", lambda m, name, resumed=False: seen.append(
-        features.load(m.data)["rows"][0]["reason"]))  # None: nothing changed, the command ends
-    data = json.loads(consent._file().read_text(encoding="utf-8"))
-    agreed = data["providers"].pop(consent.provider_of("claude"))
-    consent._file().write_text(json.dumps(data), encoding="utf-8")
-    assert migrate.chat(m.name)[0] == 0
-    assert migrate.sorted == [] and seen == ["account: Ads slot IDs aren't given"]
-    data["providers"][consent.provider_of("claude")] = agreed
-    consent._file().write_text(json.dumps(data), encoding="utf-8")
-    assert migrate.chat(m.name)[0] == 0
-    assert migrate.sorted == [m] and seen[-1] == "account: key: Ads slot ID: not given"
 
 
 def test_the_sort_before_the_interactive_list_asks_nothing_and_never_keeps_the_list_shut(tmp_path, monkeypatch, capsys):

@@ -3,7 +3,6 @@ import os
 import plistlib
 import re
 import subprocess
-import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -12,6 +11,8 @@ import pytest
 from harmonify import config
 from harmonify.ios import signing
 from harmonify.toolchain import xcode
+
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
 
 TEAM, PHONE = "TEAM000001", "00000000-0000000000000001"
 CERT = b"a development certificate"
@@ -88,7 +89,6 @@ def test_requested_reads_entitlements_file_from_build_settings(tmp_path):
     assert signing.requested({"SRCROOT": str(tmp_path)}, tmp_path) == {}  # no entitlements file: asks for nothing
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="iOS builds run on a Mac")
 @pytest.mark.parametrize("name", ["/etc/hosts", "../outside.plist", "App/link.plist", "App/fifo"])
 def test_requested_reads_only_a_regular_file_in_the_build_copy(tmp_path, name):
     """An entitlements path outside the build copy, a link out of it or a FIFO is never read."""
@@ -130,7 +130,6 @@ def test_prepare_renames_bundle_and_groups_and_drops_extensions(tmp_path):
     assert info["UIFileSharingEnabled"] is True and info["LSSupportsOpeningDocumentsInPlace"] is True
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="iOS apps are signed on a Mac")
 @pytest.mark.parametrize("link", ["Info.plist", "Frameworks/tool.dylib", "Frameworks/Kit.framework"])
 def test_prepare_refuses_an_app_with_a_link_out_of_it(tmp_path, link):
     """An app with a link out of it is refused before anything is written or signed."""
@@ -145,7 +144,6 @@ def test_prepare_refuses_an_app_with_a_link_out_of_it(tmp_path, link):
     assert outside.read_bytes() == before
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="iOS apps are signed on a Mac")
 def test_sign_keeps_what_the_profile_allows(tools, tmp_path):
     """Signing keeps only what the profile allows; the keychain is the app's own group, never the real app's logins."""
     app = tmp_path / "Foo.app"

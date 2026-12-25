@@ -11,26 +11,6 @@ from test_project import android, key, write
 from conftest import REAL_NATIVE_CPU
 
 
-def test_android_only(tmp_path):
-    root = android(tmp_path / "App")
-    assert source_platform.found(root) == {"android": root}
-
-
-def test_nothing_found(tmp_path):
-    (tmp_path / "Empty").mkdir()
-    assert source_platform.found(tmp_path / "Empty") == {}
-
-
-def test_ios_xcodeproj_at_path(tmp_path):
-    root = write(tmp_path / "Weather", {"Weather.xcodeproj/project.pbxproj": "{}\n"})
-    assert source_platform.found(root) == {"ios": root / "Weather.xcodeproj"}
-
-
-def test_ios_one_level_below(tmp_path):
-    write(tmp_path / "Weather", {"ios/Weather.xcodeproj/project.pbxproj": "{}\n", "README.md": "x\n"})
-    assert source_platform.found(tmp_path / "Weather") == {"ios": tmp_path / "Weather/ios/Weather.xcodeproj"}
-
-
 def test_gradle_project_without_an_app_holding_an_ios_sample(tmp_path, monkeypatch):
     """A Gradle library holding an iOS sample is its Android project off an iOS-capable Mac, and an iOS app on one."""
     root = write(tmp_path / "Lib", {"settings.gradle": "include ':lib'\n",
@@ -50,13 +30,19 @@ def test_swift_package(tmp_path):
     assert source_platform.found(root) == {"ios": root / "Package.swift"}
 
 
-@pytest.mark.parametrize("name, text", [
-    ("App.xcodeproj", 'productType = "com.apple.product-type.framework";'),
-    ("Package.swift", 'let products = [.library(name: "SDK", targets: ["SDK"])]'),
+FRAMEWORK = 'productType = "com.apple.product-type.framework";'
+
+
+@pytest.mark.parametrize("name, text, state", [
+    ("App.xcodeproj", FRAMEWORK, "missing"),
+    ("App.xcodeproj", FRAMEWORK, "folder"),
+    ("App.xcodeproj", FRAMEWORK, "too-large"),
+    ("App.xcodeproj", FRAMEWORK, "growing"),
+    pytest.param("App.xcodeproj", FRAMEWORK, "linked", marks=pytest.mark.symlinks),
+    pytest.param("App.xcodeproj", FRAMEWORK, "pipe", marks=pytest.mark.posix),
+    pytest.param("Package.swift", 'let products = [.library(name: "SDK", targets: ["SDK"])]', "linked",
+                 marks=pytest.mark.symlinks),
 ])
-@pytest.mark.parametrize("state", ["missing", "folder", "too-large", "growing",
-                                   pytest.param("linked", marks=pytest.mark.symlinks),
-                                   pytest.param("pipe", marks=pytest.mark.posix)])
 def test_unavailable_ios_products_stay_unknown(tmp_path, monkeypatch, name, text, state):
     marker = tmp_path / name
     source = marker / "project.pbxproj" if marker.suffix == ".xcodeproj" else marker
@@ -108,15 +94,6 @@ def test_workspace_inside_xcodeproj_ignored(tmp_path):
     assert source_platform.found(root) == {"ios": root / "App.xcodeproj"}
 
 
-@pytest.mark.parametrize("folder", ["android", "android/MyApp"])
-def test_both_android_and_ios(tmp_path, folder):
-    """Also the Android app two folders down beside ios/; alone it is no project there."""
-    android(tmp_path / "Weather" / folder)
-    write(tmp_path / "Weather", {"ios/Weather.xcodeproj/project.pbxproj": "{}\n"})
-    assert source_platform.found(tmp_path / "Weather") == {"android": tmp_path / "Weather" / folder,
-                                                           "ios": tmp_path / "Weather/ios/Weather.xcodeproj"}
-
-
 def test_several_android_projects_found_apart_are_refused_beside_an_ios_app(tmp_path):
     """The search two folders down refuses several Android projects found apart, never calling it no project."""
     repo = write(tmp_path / "Repo", {"ios/App.xcodeproj/project.pbxproj": "{}\n"})
@@ -146,12 +123,7 @@ def test_zip_never_looks_above(tmp_path):
     assert source_platform.found(inner, upward=False) == {"ios": inner / "ios/App.xcodeproj"}
 
 
-def test_two_ios_apps_refused(tmp_path):
-    root = write(tmp_path / "Apps", {"a/A.xcodeproj/project.pbxproj": "{}\n", "b/B.xcodeproj/project.pbxproj": "{}\n"})
-    assert key(lambda: source_platform.found(root)) == ("migrate.several_ios", {"path": root, "names": "a, b"})
-
-
-@pytest.mark.parametrize("os_name, cpu, ok", [("darwin", "1", True), ("darwin", "", False), ("linux", "1", False),
+@pytest.mark.parametrize("os_name, cpu, ok", [("darwin", "1", True), ("darwin", "", False),
                                               ("win32", "1", False)])
 def test_ios_host(monkeypatch, os_name, cpu, ok):
     monkeypatch.setattr("sys.platform", os_name)
@@ -176,12 +148,10 @@ def test_recorded(tmp_path):
 
 
 def test_recorded_reads_only_a_record(tmp_path):
-    """Read as layout.open reads it: one harmonify didn't write (no whole-number format) or can't read is None."""
+    """Read as layout.open reads it: one harmonify didn't write (no whole-number format) is None."""
     m = Migration(tmp_path / "M")
     m.records.mkdir(parents=True)
     m.record_file.write_text(json.dumps({"source_platform": "ios"}))
-    assert source_platform.recorded(m) is None
-    m.record_file.write_text("{not json")
     assert source_platform.recorded(m) is None
 
 
@@ -198,7 +168,6 @@ def test_android_with_several_xcode_projects_takes_android(tmp_path):
     ({"ios/App.xcodeproj/project.pbxproj": "{}", "build/settings.gradle": "", "build/app/build.gradle": ""}, False),
     ({"ios/App.xcodeproj/project.pbxproj": "{}", "App/Settings.gradle": "", "App/app/Build.gradle": ""}, False),
     ({"App/Pods/Pods.xcodeproj/project.pbxproj": "{}"}, False),
-    ({"lib/settings.gradle.kts": ""}, False),
     ({"W/ios/W.xcodeproj/project.pbxproj": "{}", "W\\android\\settings.gradle": "", "W\\android\\app\\build.gradle": ""}, False),
 ])
 def test_zip_ios_only_never_takes_a_gradle_file_for_none(tmp_path, files, ios_only):

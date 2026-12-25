@@ -78,10 +78,7 @@ def test_own_listener_is_ours(listener):
     port, exe = listener
     assert servers.server_program(port, "adb") == Ours(exe)
     assert servers.program("adb", None, port) == exe
-
-
-def test_wrong_name_unknown(listener):
-    assert isinstance(servers.server_program(listener[0], "hdc"), Unknown)
+    assert isinstance(servers.server_program(port, "hdc"), Unknown)  # another program's name
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads /proc")

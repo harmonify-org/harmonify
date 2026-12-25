@@ -85,10 +85,10 @@ def test_a_completed_turn_keeps_a_slow_exit_but_cannot_hide_executor_death(tmp_p
               + ("; sys.stdin.read()" if executor_lives else ""))
     host = ("import os,json,time; from websockets.sync.client import connect; "
             "s=connect(os.environ['CODEX_EXEC_SERVER_URL']); "
-            "s.send(json.dumps({'id':1,'method':'initialize'})); s.recv(timeout=5); "
+            "s.send(json.dumps({'id':1,'method':'initialize'})); s.recv(timeout=60); "
             "print(json.dumps({'type':'turn.completed'}),flush=True); s.socket.close(); time.sleep(2)")
     with Bridge([sys.executable, "-I", "-u", "-c", server], {}, tmp_path) as bridge:
-        code = bridge.supervise([sys.executable, "-c", host], os.environ.copy(), timeout=5)
+        code = bridge.supervise([sys.executable, "-c", host], os.environ.copy(), timeout=60)
     assert code == (0 if executor_lives else REFUSED)
 
 

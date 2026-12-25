@@ -20,7 +20,7 @@ def strip(line: str) -> str:
     return OPERAND.sub("printf ''", line)
 
 
-HOSTILE = ["'; rm -rf / #", "$(id)", "`id`", 'say "hi"', "a\nb\n", "100%", "ünï 中", "trail "]
+HOSTILE = ["'; rm -rf / #", "$(id)", "`id`", 'say "hi"', "a\nb\n", "100%", "ünï 中"]
 
 
 @pytest.mark.parametrize("text", HOSTILE)

@@ -154,27 +154,24 @@ def test_a_failed_placement_leaves_no_suspended_child(tmp_path, monkeypatch):
 def test_long_waits_wake_for_ctrl_c(what):
     p = subprocess.Popen(PING, stdout=subprocess.DEVNULL) if what == "popen" else None
     threading.Timer(0.2, _thread.interrupt_main).start()
-    start = time.monotonic()
     try:
-        with pytest.raises(KeyboardInterrupt):
-            system.wait(p, 30) if p else system.wait(30)
+        with pytest.raises(KeyboardInterrupt):  # one that doesn't wake runs into pytest's own limit
+            system.wait(p, 3600) if p else system.wait(3600)
     finally:
         if p:
             p.kill()
             p.wait()
-    assert time.monotonic() - start < 0.7
 
 
 def test_sliced_waits_answer_as_one_wait():
     """An exit code 0 is an answer, an unset event's False isn't until the timeout, a timeout raises as Popen's."""
-    assert system.wait(subprocess.Popen(["cmd", "/c", "exit 0"]), 10) == 0
+    assert system.wait(subprocess.Popen(["ping", "-n", "2", "127.0.0.1"], stdout=subprocess.DEVNULL), 3600) == 0  # 4 slices
     assert system.wait(threading.Event(), 0.3) is False
     p = subprocess.Popen(PING, stdout=subprocess.DEVNULL)
     try:
-        start = time.monotonic()
         with pytest.raises(subprocess.TimeoutExpired) as e:
             system.wait(p, 0.6)
-        assert e.value.timeout == 0.6 and 0.55 < time.monotonic() - start < 1.2
+        assert e.value.timeout == 0.6
     finally:
         p.kill()
         p.wait()

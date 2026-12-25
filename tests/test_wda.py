@@ -19,6 +19,8 @@ from harmonify.toolchain.xcode import Xcode
 from test_index import make
 from test_records import FakeRun
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 XCODE = Xcode(Path("/Applications/Xcode.app"), "26.3", 26, "17C529")
 UDID = "AAAAAAAA-0000-0000-0000-000000000001"
 # a WDA stand-in: answers /status on the port of argv's USE_PORT=, as the runner does once it listens, with argv's

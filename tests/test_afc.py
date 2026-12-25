@@ -8,6 +8,8 @@ import pytest
 
 from harmonify.devices import afc
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 
 def _phone(answers):
     """The phone's end of an AFC connection: each request read and kept, each answered with the next of `answers`

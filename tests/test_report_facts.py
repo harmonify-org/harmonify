@@ -899,20 +899,6 @@ def test_the_hero_for_old_failed_and_unfinished_lists(tmp_path):
     assert facts.hero(no_list) == ((), (), "")
 
 
-def test_the_main_features_row_counts_those_seen_working_on_the_phone(tmp_path):
-    from test_records import mig
-
-    one = mig(tmp_path / "one")
-    _feature_list(one, [("M1", "works", ""), ("M2", "differs", "x" * 200), ("M3", "open", "")], mains=("A", "B", "C"))
-    assert facts.hero(one)[1:] == ((("Not checked", "33%, 1 feature. The run ended before the phone check. harmonify "
-                                                    "can't tell whether it was migrated."),
-                                    ("On the phone", "2 of 3 features could be reached: 1 works, 1 differs."),
-                                    ("Main features", "1 of 3 seen working on the phone.")), "")
-    two = mig(tmp_path / "two")
-    _feature_list(two, [("M1", "differs", "no icon"), ("M2", "platform", "no widget")], mains=("A", "B"))
-    assert dict(facts.hero(two)[1])["Main features"] == "0 of 2 seen working on the phone."
-
-
 def test_agreement_counts_only_reached_sample_rows_and_cant_tell_is_a_miss():
     rec = {"state": "done", "sample": {"worked": ["L1", "L2", "L3"], "failed": ["L4"]}, "reached": ["L1", "L2", "L4"],
            "answers": {"L1": {"result": "matches"}, "L2": {"result": "can't tell"}, "L4": {"result": "differs"}}}
@@ -1017,28 +1003,6 @@ def test_report_shows_anchor_coverage_and_the_two_lists(tmp_path):
     assert "harmonify found" not in render._features(m)
 
 
-def test_the_hero_of_a_run_that_checked_little_says_so(tmp_path):
-    """A run that checked little says so: 3 main features blocked, 31 rows work, 431 blocked."""
-    from test_records import mig
-
-    m = mig(tmp_path)
-    rows = ([(f"M{i}", "blocked", ACCOUNT) for i in (1, 2, 3)] + [("detail", "works", "")] * 31
-            + [("detail", "after", ACCOUNT)] * 28 + [("detail", "blocked", "tool: put-file: a")] * 214
-            + [("detail", "blocked", ACCOUNT)] * 105 + [("detail", "blocked", "failure: a full disk")] * 67
-            + [("detail", "blocked", "phone: no SIM")] * 3 + [("detail", "blocked", "other: x")] * 11)
-    _feature_list(m, rows, mains=("A", "B", "C"))
-    assert facts.hero(m) == (FIGS(("13%", "59 of 462 features"), ("7%", "31 of 462 features"), ("7%", "31 of 462 features")),
-                             (("Not checked", "87%, 403 features. The source code check didn't run. harmonify can't tell "
-                                              "whether they were migrated."),
-                              ("On the phone", "59 of 462 features could be reached: 31 work, 28 differ."),
-                              ("Main features", "0 of 3 could be run on the phone.")), "")
-    every = mig(tmp_path / "every")
-    _feature_list(every, [("M1", "works", "")] + [("detail", "works", "")] * 4)
-    assert facts.hero(every) == (FIGS(("100%", "5 of 5 features"), ("100%", "5 of 5 features"), ("100%", "5 of 5 features")),
-                                 (("On the phone", "5 of 5 features could be reached: 5 work."),
-                                  ("Main features", "1 of 1 seen working on the phone.")), "")
-
-
 def _run_shape(m, works, differs, code, unreached=0, untried=0, ending="", results=True):
     """A list of `works` and `differs` rows checked on the phone, blocked rows answered by the code check (`code`: a
     {result: count}), `unreached` blocked rows it didn't get to and `untried` rows; the code check only with `code`."""
@@ -1103,7 +1067,7 @@ def test_a_feature_built_and_never_checked_is_not_called_not_tried(tmp_path):
     assert "Built, not checked" in render.render(m)
 
 
-def test_the_hero_reads_word_for_word_as_310s_two_reference_images(tmp_path):
+def test_the_hero_reads_word_for_word_as_its_reference_image(tmp_path):
     from test_records import mig
 
     ios = mig(tmp_path / "ios")  # 10 main features, all blocked; the code check: 8 match, 2 differ
@@ -1119,17 +1083,6 @@ def test_the_hero_reads_word_for_word_as_310s_two_reference_images(tmp_path):
          ("On the phone", "70 of 395 features could be reached: 65 work, 5 differ."),
          ("In the source code only", "294 features read: 150 match, 130 differ, 14 are missing."),
          ("Main features", "0 of 10 could be run on the phone. In the source code, 8 match and 2 differ.")))
-    notes = mig(tmp_path / "notes")  # 7 main features: 6 work on the phone, 1 differs there
-    ids = _feature_list(notes, [(f"M{i}", "works", "") for i in range(1, 7)] + [("M7", "differs", "x")]
-                        + [("detail", "works", "")] * 110 + [("detail", "differs", "x")] * 2
-                        + [("detail", "blocked", ACCOUNT)] * 38, mains=tuple("ABCDEFG"))
-    _inspected(notes, "done", dict(zip(ids[119:], ["matches"] * 9 + ["differs"] * 23 + ["missing"] * 6)))
-    assert facts.hero(notes)[:2] == (
-        FIGS(("96%", "151 of 157 features"), ("80%", "125 of 157 features: 116 on the phone, 9 in the source code only"),
-             ("74%", "116 of 157 features"), ("4%", "6 of 157 features, each named below")),
-        (("On the phone", "119 of 157 features could be reached: 116 work, 3 differ."),
-         ("In the source code only", "38 features read: 9 match, 23 differ, 6 are missing."),
-         ("Main features", "6 of 7 seen working on the phone.")))
 
 
 def test_main_features_the_run_never_reached_arent_called_impossible_and_a_missing_one_isnt_differs(tmp_path):

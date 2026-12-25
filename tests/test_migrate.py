@@ -916,6 +916,7 @@ def test_both_apps_takes_android_off_apple_silicon(tmp_path, monkeypatch, capsys
     assert record["project"] == str(root / android)
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("android", ["android", "android/MyApp"])
 def test_both_apps_asks_which_on_a_mac(tmp_path, monkeypatch, capsys, android):
     migrate = Harness(tmp_path, monkeypatch, capsys)
@@ -933,6 +934,7 @@ def test_both_apps_asks_which_on_a_mac(tmp_path, monkeypatch, capsys, android):
     assert migrate(root)[0] == 1 and ios == [(root, root / "ios/Weather.xcodeproj")]  # the folder given is copied
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("apps", ["both", "android"])
 def test_monorepo_folder_holding_both_apps_is_the_both_case(tmp_path, monkeypatch, capsys, apps):
     """An app folder inside a Gradle project holding both apps is the both case, and its Gradle root is migrated."""
@@ -1033,18 +1035,7 @@ def test_an_app_bundle_is_made_into_the_apk_given(tmp_path, monkeypatch, capsys)
     assert code == 1 and "harmonify needs bundletool to make an APK from" in out and len(migrate.runs) == 1, out
 
 
-def test_zip_with_both_apps_asks_which(tmp_path, monkeypatch, capsys):
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    migrate.answer = True
-    monkeypatch.setattr(source_platform, "ios_host", lambda: True)
-    src = _weather(tmp_path / "src/Weather")
-    files = {f"Weather/{p.relative_to(src).as_posix()}": p.read_text() for p in src.rglob("*") if p.is_file()}
-    code, out = migrate(zipped(tmp_path / "Weather.zip", files))
-    assert code == 0 and any("holds an Android app and an iOS app" in q for q in migrate.asked), out
-    q = next(q for q in migrate.asked if "iOS app" in q)
-    assert q == _which(tmp_path / "Weather.zip")  # the zip, never the folder it is unpacked into
-
-
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("top", ["Weather/", ""])
 def test_a_zips_unfinished_ios_migration_keeps_its_kind_unasked(tmp_path, monkeypatch, capsys, top):
     """The same zip with --continue continues its unfinished iOS migration unasked, matched on the unpacked folder."""
@@ -1220,6 +1211,7 @@ def test_ios_app_given_with_apk(tmp_path, monkeypatch, capsys):
         assert len(migrate.runs) == i + 1
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("make, said", [
     (lambda tmp: Path(__file__).parent / "fixtures/minimal.apk",
      "is an Android app: this project is an iOS app, so give its .ipa, .app or Xcode archive (.xcarchive)"),
@@ -1455,17 +1447,6 @@ def test_a_built_ios_app_goes_at_done(tmp_path):
     assert not (m.records / "original-app.app").exists()
 
 
-def test_xcodeproj_given_copies_its_folder(tmp_path, monkeypatch, capsys):
-    """harmonify migrate ios/Weather.xcodeproj: the folder holding it is the app, never the bundle alone."""
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    root = _ios_app(monkeypatch, tmp_path)
-    code, out = migrate(root / "ios/Weather.xcodeproj")
-    assert code == 0, out
-    [(m, record)] = migrate.runs
-    assert (record["project"], record["module"]) == (str(root / "ios"), "Weather.xcodeproj")
-    assert (m.work / "source/Weather/App.swift").is_file()
-
-
 def test_named_xcodeproj_is_the_one_read(tmp_path, monkeypatch, capsys):
     """harmonify migrate ios/Widget.xcodeproj beside ios/Weather.xcodeproj: Widget is read, not the first by name."""
     migrate = Harness(tmp_path, monkeypatch, capsys)
@@ -1475,6 +1456,7 @@ def test_named_xcodeproj_is_the_one_read(tmp_path, monkeypatch, capsys):
     [(_, record)] = migrate.runs
     assert (record["project"], record["module"]) == (str(root / "ios"), "Widget.xcodeproj")
 
+@pytest.mark.posix  # a Mac, and once any other computer: Linux stands for those
 @pytest.mark.parametrize("named, read, ios", [("Widget.xcodeproj", "Widget.xcodeproj", True),
                                               ("Weather.xcodeproj", "Weather.xcworkspace", True),
                                               ("Widget.xcodeproj", ":app", False)])
@@ -1530,16 +1512,6 @@ def _kmp(root):
     return root
 
 
-def test_both_apps_at_the_root_names_it_dot(tmp_path, monkeypatch, capsys):
-    """The Android app is the folder given: its row says ./, never the folder's own name."""
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    monkeypatch.setattr(source_platform, "ios_host", lambda: True)
-    rows = []
-    monkeypatch.setattr(terminal, "menu", lambda title, options, **k: rows.append(options) or k["default"])
-    assert migrate(_kmp(tmp_path / "Kmp"))[0] == 0
-    assert rows == [["The Android app (./)", "The iOS app (iosApp/iosApp.xcodeproj)"]]
-
-
 @pytest.mark.parametrize("folder, marker", [("iosApp", "iosApp/iosApp.xcodeproj"), ("ios", "ios/Kmp/Kmp.xcodeproj"),
                                             ("app/ios/Weather", "app/ios/Weather/Weather.xcodeproj"),
                                             ("app/ios", "app/ios/Weather/Weather.xcodeproj")])
@@ -1556,6 +1528,7 @@ def test_ios_folder_inside_an_android_project_takes_ios(tmp_path, monkeypatch, c
     assert migrate.asked == [] and ios == [(root, root / marker)]  # the Gradle root copied, Xcode's project read
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("kind, cont, then, state", [("android", True, "both", "stopped"),
                                                      ("ios", True, "both", "stopped"),
                                                      ("android", False, "both", "stopped"),
@@ -1564,10 +1537,8 @@ def test_ios_folder_inside_an_android_project_takes_ios(tmp_path, monkeypatch, c
                                                      ("android", False, "both", "done"),
                                                      ("android", False, "both", "missing"),
                                                      ("android", True, "both", "newest-missing"),
-                                                     ("ios", True, "both", "newest-missing"),
                                                      ("android", True, "both", "old-missing"),
                                                      ("android", True, "both", "copy-missing"),
-                                                     ("ios", True, "both", "copy-missing"),
                                                      ("android", True, "both", "other-missing"),
                                                      ("android", True, "both", "unknown-id-missing"),
                                                      ("android", True, "both", "variant-missing"),
@@ -1652,6 +1623,7 @@ def test_a_continue_of_an_app_holding_both_keeps_its_kind_unasked(tmp_path, monk
     assert [r.get("source_platform", "android") for _, r in migrate.runs] == before + [chosen if then == "both" else then]
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("named", ["ZApp.xcodeproj", "ZApp.xcworkspace"])
 def test_an_xcode_project_named_beside_a_framework_project_is_the_ios_app(tmp_path, monkeypatch, capsys, named):
     """A named Xcode project beside a framework project is the iOS app judged, so the both question is asked."""
@@ -1677,6 +1649,7 @@ def test_an_xcode_project_named_beside_a_framework_project_is_the_ios_app(tmp_pa
     assert migrate(repo / named, "--continue")[0] == 0 and not rows and migrate.runs[-1][0] == m
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 def test_an_unfinished_ios_migration_is_matched_by_its_whole_path(tmp_path, monkeypatch, capsys):
     """An unfinished iOS migration is matched by its whole path, never the same file name at another depth."""
     migrate = Harness(tmp_path, monkeypatch, capsys)
@@ -1696,6 +1669,7 @@ def test_an_unfinished_ios_migration_is_matched_by_its_whole_path(tmp_path, monk
     assert migrate.runs[-1][1]["module"] == "apps/weather/ios/App.xcodeproj"
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("given", ["folder", "zip"])
 def test_an_ios_only_kmp_app_is_migrated_whole_on_a_mac(tmp_path, monkeypatch, capsys, given):
     """On a Mac an iOS-only KMP app's root is the iOS app, migrated whole with gradlew and the shared code."""
@@ -1734,6 +1708,7 @@ SDK = "// !$*UTF8*$!\n{ productType = \"com.apple.product-type.framework\"; }\n"
 LIBRARY = '// swift-tools-version:5.9\nlet package = Package(name: "Sdk", products: [.library(name: "Sdk", targets: ["Sdk"])])\n'
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("given, sdk, text, include", [
     ("app", "app/vendor/VendorSDK.xcodeproj/project.pbxproj", "{}\n", None),
     ("app", "app/VendorSDK.xcodeproj/project.pbxproj", "{}\n", None),
@@ -1846,6 +1821,7 @@ def test_both_apps_on_a_mac_set_up_for_one_kind_grey_out_the_other(tmp_path, mon
     assert (len(migrate.runs), ios) == ((1, []) if apps == "android" else (0, [root / "iosApp/iosApp.xcodeproj"]))
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("given", ["name", "folder", "zip", "moved, with --apk"])
 def test_a_continue_with_only_its_finish_left_is_not_refused(tmp_path, monkeypatch, capsys, given):
     """A migration with only its finish left continues on a Mac now set up for the other kind; a new one is refused."""
@@ -1878,6 +1854,7 @@ def test_a_continue_with_only_its_finish_left_is_not_refused(tmp_path, monkeypat
     assert code == 1 and len(migrate.runs) == 2 and "set up for iOS apps only" in out, out
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("given", ["name", "folder", "zip"])
 def test_an_ios_continue_with_only_its_finish_left_is_not_refused(tmp_path, monkeypatch, capsys, given):
     """An iOS migration with only its install left continues on an Android-only Mac; otherwise it is refused first."""
@@ -1908,6 +1885,7 @@ def test_an_ios_continue_with_only_its_finish_left_is_not_refused(tmp_path, monk
     assert code == 0 and len(migrate.runs) == 2 and "set up for Android apps only" not in out, out
 
 
+@pytest.mark.posix  # a Mac: only there does one folder offer an iOS app
 @pytest.mark.parametrize("kind, only", [("ios", "android"), ("android", "ios")])
 def test_a_folder_holding_both_apps_continues_the_one_whose_finish_alone_is_left(tmp_path, monkeypatch, capsys,
                                                                                  kind, only):

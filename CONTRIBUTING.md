@@ -94,8 +94,8 @@ against that, in this order:
   one workflow-level check.
 - Expected values come from an independent source (requirement, bug report, worked example), never from restating
   the implementation.
-- Write few tests. Cover core logic, edge cases that bit us, platform boundaries, and anything expensive to find
-  later. Skip trivial getters, wiring, and anything already covered end to end.
+- Add a test only for a bug nothing else would catch, and only when users would hit it badly enough to need a hotfix,
+  or when it guards security, someone's data, or a run that would get stuck. Most changes need no new test.
 - Tests never touch the real home folder, real AI logins, real phones or the network: use the fixtures in
   `tests/conftest.py`.
 
@@ -105,6 +105,9 @@ against that, in this order:
 - Change-detector: source/import scans, counts of things, markup snapshots, private-collaborator or call-shape
   assertions, constant-contains-substring checks.
 - Exact wording assertions, unless the wording is an approved requirement.
+- Speed: no assertion on elapsed time, CPU time or a ratio of them. It fails on a busy computer and passes on a fast
+  one. Measure the gain and put the numbers in the pull request. A test that hangs fails at pytest's own limit
+  (`faulthandler_timeout` in `pyproject.toml`), so it needs none of its own.
 - A new test for a bug that an existing test should have caught: fix or extend that test instead. A new one is for
   behavior nothing covers yet.
 
@@ -127,6 +130,8 @@ If any fail, delete it. Prefer deleting to rewriting. Extend or merge existing t
 - What proves a bug fix depends on the bug. A bug in logic, data, state or a protocol gets a test that fails before
   the fix. A purely visual terminal bug (spacing, alignment, colour) is proven by before and after captures, without
   a test. A fix nobody can see comes with its test and a short transcript of a run.
+- Windows is the slowest system to test on. A test that only fakes a Mac, or checks the same words, patterns or logic
+  on every system, is marked `@pytest.mark.posix` when it is slow: Linux and macOS run it.
 - Tests don't sleep or poll: they wait for the event, reply or record that shows the step happened. If a test only
   passes with a timeout, the test is wrong. A test that sometimes fails gets fixed, not run again until it passes.
 - Probes and experiments go under the checkout's `tests/`, where the autouse `isolate` fixture keeps config private.

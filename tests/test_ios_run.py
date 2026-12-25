@@ -19,7 +19,9 @@ from harmonify.toolchain import xcode
 from harmonify.toolchain.xcode import Runtime
 
 from test_index import make
-from test_simulator import USERS, XCODE, FakeSimctl, windows_skip
+from test_simulator import USERS, XCODE, FakeSimctl
+
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
 
 APP_ID = "com.niazoff.Weather"
 NEW = Runtime("com.apple.CoreSimulator.SimRuntime.iOS-26-3", "iOS 26.3", (26, 3), ("iPhone 16e", "iPhone 17"))
@@ -56,7 +58,6 @@ def state_now(seen):
     return state.activity.now if state is not None else ""
 
 
-@windows_skip
 def test_the_original_starts_in_a_new_simulator(ios):
     """A new Simulator on the newest fitting runtime's plain iPhone boots, gets the .app and WDA; the leftover goes."""
     m, fake, seen = ios
@@ -79,7 +80,6 @@ def test_the_original_starts_in_a_new_simulator(ios):
     assert records.devices(records.read(m))["source"] == "simulator"  # status names the Simulator
 
 
-@windows_skip
 def test_a_deployment_target_no_runtime_meets_is_said(ios, monkeypatch):
     m, fake, seen = ios
     monkeypatch.setattr(xcode, "runtimes", lambda x: [OLD])
@@ -93,7 +93,6 @@ def test_a_deployment_target_no_runtime_meets_is_said(ios, monkeypatch):
     assert e.value.key == "simulator.unknown" and "Xcode 26.3" in str(e.value)
 
 
-@windows_skip
 def test_a_simulator_failing_its_check_gives_way_to_the_next(ios, monkeypatch):
     """A Simulator that fails its boot or screenshot is deleted and the next tried; none left names each one's reason."""
     m, fake, seen = ios
@@ -138,7 +137,6 @@ def test_a_start_that_times_out_tries_no_other():
     assert tried == ["a"]
 
 
-@windows_skip
 def test_an_ipad_only_app_is_said_before_any_simulator(ios):
     """harmonify migrates phone apps: UIDeviceFamily [2] (iPad only) gets no Simulator; [1, 2] or none an iPhone."""
     m, fake, seen = ios
@@ -153,7 +151,6 @@ def test_an_ipad_only_app_is_said_before_any_simulator(ios):
     assert [c[2] for c in fake.calls if c[0] == "create"] == ["iPhone 17"]
 
 
-@windows_skip
 def test_the_first_run_on_an_xcode_build_says_it_builds_the_test_driver(ios):
     m, fake, seen = ios
     seen["built"] = False
@@ -192,7 +189,6 @@ def _run(m, monkeypatch, start, state=None):
     return phones, rounds, out
 
 
-@windows_skip  # the run start sweeps leftovers through the Simulator lock (fcntl)
 def test_the_rounds_run_on_the_simulator(ios, monkeypatch):
     """The rounds' source device is the Simulator's UDID, fixed: never polled, marked or woken through adb."""
     m, fake, seen = ios
@@ -211,7 +207,6 @@ def test_status_names_the_simulator_as_the_source():
         "status.phones", serial="4ZU02259", source=t("status.source.simulator"))
 
 
-@windows_skip  # the run start sweeps leftovers through the Simulator lock (fcntl)
 def test_a_simulator_that_cant_start_ends_the_run_resumably(ios, monkeypatch):
     """No traceback: the run ends on an error naming what failed, and the next continue tries again."""
     m, fake, seen = ios
@@ -345,7 +340,6 @@ def test_a_killed_runs_wda_results_go_at_every_continue(monkeypatch):
     assert not (m.logs / wda.RESULTS).exists()
 
 
-@windows_skip
 def test_every_ios_run_start_sweeps_a_killed_runs_simulator(ios, monkeypatch):
     """Every iOS run start deletes a killed run's Simulator, even a continue that starts none; a live run's stays."""
     m, fake, seen = ios
@@ -482,7 +476,6 @@ def iphone_run(monkeypatch, tmp_path):
     return m, seen
 
 
-@windows_skip
 def test_start_iphone_installs_signed_original_and_records_it(iphone_run):
     """The original is signed for the customer's team, installed on their iPhone, and recorded there, not clean."""
     m, seen = iphone_run
@@ -502,7 +495,6 @@ def test_start_iphone_installs_signed_original_and_records_it(iphone_run):
     device.end_iphone(m, d)
 
 
-@windows_skip
 def test_start_iphone_that_fails_after_the_install_leaves_none_of_its_apps(iphone_run, monkeypatch):
     """A start that fails after the install takes the original and WDA off again, leaving only harmonify's own app."""
     from harmonify.ios import signing
@@ -522,7 +514,6 @@ def test_start_iphone_that_fails_after_the_install_leaves_none_of_its_apps(iphon
     assert [b for b, _ in seen["apps"]] == []
 
 
-@windows_skip
 def test_start_iphone_refuses_when_slots_full(iphone_run):
     """With a free team's 3 app slots full, nothing is deleted and the run names the apps in the way."""
     m, seen = iphone_run
@@ -533,7 +524,6 @@ def test_start_iphone_refuses_when_slots_full(iphone_run):
     assert not [c for c in seen["calls"] if c[0] in ("install", "uninstall")]
 
 
-@windows_skip
 def test_end_iphone_wipes_keychain_uninstalls_and_sets_appearance_back(iphone_run):
     """At the end harmonify's stub clears the original's keychain, then the original and WDA go, the appearance back."""
     from harmonify.devices import iphone
@@ -557,7 +547,6 @@ def test_end_iphone_wipes_keychain_uninstalls_and_sets_appearance_back(iphone_ru
     assert facts.run_info(m).phones == ["Your iPhone, ID ending 0001"]
 
 
-@windows_skip
 def test_end_iphone_keeps_an_original_it_could_not_clear(iphone_run, monkeypatch):
     """When the keychain clear fails the original stays for the next start, WDA still goes, and the record says so."""
     from harmonify.ios import signing
@@ -580,7 +569,6 @@ def test_end_iphone_keeps_an_original_it_could_not_clear(iphone_run, monkeypatch
     assert (last["type"], last["wiped"], last["removed"]) == ("original-removed", False, False)
 
 
-@windows_skip
 def test_sweep_iphone_skips_live_run(iphone_run):
     """A killed run's original is cleared at the next start, never while a live run holds the phone; ours stays."""
     from harmonify.devices import iphone
@@ -603,7 +591,6 @@ def test_sweep_iphone_skips_live_run(iphone_run):
     device.end_iphone(m, d)
 
 
-@windows_skip
 def test_sweep_iphone_keeps_an_original_it_could_not_clear(iphone_run, monkeypatch):
     """An original whose keychain clear failed stays on the phone for the next start to try again."""
 
@@ -619,7 +606,6 @@ def test_sweep_iphone_keeps_an_original_it_could_not_clear(iphone_run, monkeypat
 
 
 
-@windows_skip
 def test_fresh_iphone_wipes_keychain_before_reinstall(iphone_run):
     """src-fresh on the iPhone clears the keychain first, then reinstalls the run's signed copy and starts it."""
     m, seen = iphone_run
@@ -630,7 +616,6 @@ def test_fresh_iphone_wipes_keychain_before_reinstall(iphone_run):
     assert seen["running"] == (ORIGINAL, str(m.records / "iphone" / "original-app.app"))  # the original, not the stub
 
 
-@windows_skip
 def test_forget_iphone_leaves_nothing_of_harmonify_on_it(iphone_run):
     """Forgetting the iPhone first clears a killed run's original and sets the appearance back."""
     from harmonify.devices import iphone

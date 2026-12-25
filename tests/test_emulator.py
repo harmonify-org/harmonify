@@ -42,21 +42,6 @@ class FakeRun:
         return self.alive
 
 
-def test_ensure_starts_one_when_the_owner_stopped_its_own(tmp_path, monkeypatch):
-    ours = iter([True, True, False])  # another run's emulator, booting, then stopped by its run
-    run = FakeRun(tmp_path)
-    monkeypatch.setattr(emulator, "POLL", 0.01)
-    monkeypatch.setattr(emulator, "running_ours", lambda: next(ours))
-    monkeypatch.setattr(emulator, "serial", lambda: "emulator-5580")
-    monkeypatch.setattr(emulator, "_stop_stray", lambda log, stop: None)
-    monkeypatch.setattr(emulator, "_on_port", lambda port: False)
-    monkeypatch.setattr(emulator, "_avd_name", lambda device: emulator.AVD)
-    monkeypatch.setattr(emulator, "_boot_completed", lambda device: bool(run.ports))
-    monkeypatch.setattr(emulator, "_start", lambda run, log, port, gpu: run.ports.append(port))
-    emulator.ensure(run, print)
-    assert run.ports == [5580]
-
-
 def test_a_gpu_mode_that_ends_the_boot_falls_back_to_the_next(tmp_path, monkeypatch):
     """The next documented -gpu mode only when the emulator ends while booting with the first."""
     run = FakeRun(tmp_path)

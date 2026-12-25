@@ -47,6 +47,7 @@ from harmonify.agent.hmfy import settings  # noqa: E402
 from harmonify.devices import emulator, phone_state, servers, simulator  # noqa: E402
 from harmonify.migration import agent_loop  # noqa: E402
 from harmonify import masking  # noqa: E402
+from harmonify.ios import pdf_image, sf_symbol  # noqa: E402
 from harmonify.system import admin, box, dbus, disk, files, host, macprefs, network, notify, power, secret_store, trust  # noqa: E402
 from harmonify.system.box import selfcheck  # noqa: E402
 from harmonify.system import env as system_env  # noqa: E402
@@ -55,6 +56,7 @@ from harmonify.toolchain import deveco_cli, formatter, huawei, java, paths, xcod
 if os.name == "nt":  # the children's root, made as every command's start makes it (cli._temp_folder): a reader refuses
     config.private_dir(Path(SYSTEM_DRIVE, "ProgramData", "Harmonify"))  # a missing one
 
+REAL_BYTECODE = ai_backend._bytecode  # stubbed below: its own test puts it back
 REAL_NATIVE_CPU = host.native_cpu  # PRETEND_X64 replaces it: the tests of the reading itself put it back
 
 # harmonify refuses ARM off macOS, and a CI runner may be ARM: there the CPU checks are told x64, so the tests behind them
@@ -124,7 +126,7 @@ def pasted(words, tmp_path, shells=("cmd", "powershell")):
              "bash": [str(git_bash()), "-c", f"'{sys.executable}' '{echo}' {words}"]}
     seen = {}
     for shell in shells:
-        out = subprocess.run(lines[shell], capture_output=True, text=True, timeout=60).stdout
+        out = subprocess.run(lines[shell], capture_output=True, text=True, timeout=180).stdout
         seen[shell] = json.loads(out) if out.startswith("[") else out
     return seen
 
@@ -194,6 +196,11 @@ def isolate(tmp_path, monkeypatch, request):
     monkeypatch.setattr(box, "popen", _no_box)
     # the formatter needs the HarmonyOS tools and, on Windows, the box's drive letters: its own tests stand in for it
     monkeypatch.setattr(formatter, "_run", lambda app, *joins: {})
+    # nor compile every installed Python package, once in each worker's first session (up to 30 s on Windows)
+    monkeypatch.setattr(ai_backend, "_bytecode", lambda: None)
+    # nor compile the Mac's two Swift helpers for each iOS migration a test makes (6 s each): as on a Mac without Xcode
+    monkeypatch.setattr(sf_symbol, "tracer", lambda folder: None)
+    monkeypatch.setattr(pdf_image, "renderer", lambda folder: None)
     # the tests' tool folder is in pytest's temp folder: it counts as outside one (the rule's own test puts it back)
     monkeypatch.setattr(files, "in_temp", lambda p: False)
     if os.name == "nt" or sys.platform == "darwin":  # a PowerShell script or osascript: failed as the bus is on Linux

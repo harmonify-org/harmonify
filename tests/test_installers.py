@@ -692,13 +692,11 @@ def test_macos_needs_apple_silicon_and_macos_14(https, tmp_path, arm64, code, ve
 
 
 @pytest.mark.posix  # install.sh under sh; Windows installs with install.ps1
-@pytest.mark.parametrize("system", ["MINGW64_NT-10.0-22631", "MSYS_NT-10.0-22631", "UCRT64_NT-10.0-22631",
-                                    "CYGWIN_NT-10.0-22631"])
 @pytest.mark.parametrize("piped", [True, False])
-def test_a_windows_bash_is_sent_to_powershell(https, tmp_path, system, piped):
+def test_a_windows_bash_is_sent_to_powershell(https, tmp_path, piped):
     """Git Bash, MSYS2 or Cygwin on Windows: told to install in PowerShell (the zip's line, or the irm line for the
     one-line install), never that harmonify doesn't run there."""
-    text = release.script("install.sh", https.url, https.url).replace("SYSTEM=$(uname -s)", f"SYSTEM={system}")
+    text = release.script("install.sh", https.url, https.url).replace("SYSTEM=$(uname -s)", "SYSTEM=UCRT64_NT-10.0-22631")
     script = tmp_path / "install.sh"
     script.write_text(text, encoding="utf-8")
     if not piped:

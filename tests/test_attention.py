@@ -35,6 +35,7 @@ def test_one_event_rings_once(tmp_path, monkeypatch):
     assert len(sent) == 1 and rung == [1]
 
 
+@pytest.mark.posix  # the same on every system, slow on Windows
 def test_back_to_back_limits_ring_once(tmp_path, monkeypatch):
     limited = f"echo '{_rejected(time.time() + 90)}'"
     for name, second, rings in (("quiet", limited, 1), ("progress", f"echo x > migrated/g.ets; {limited}", 2)):

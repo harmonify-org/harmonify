@@ -1,7 +1,6 @@
 import json
 import os
 import plistlib
-import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +9,8 @@ from harmonify import config
 from harmonify.android.project import HIDDEN, Project, Variant
 from harmonify.ios import project
 from harmonify.toolchain import xcode
+
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
 
 APP = {"PRODUCT_TYPE": "com.apple.product-type.application", "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
        "PRODUCT_BUNDLE_IDENTIFIER": "com.niazoff.Weather", "PRODUCT_NAME": "Weather", "FULL_PRODUCT_NAME": "Weather.app",
@@ -213,7 +214,6 @@ def test_the_mirror_holds_a_local_packages_targets(tmp_path):
     ('path: "Bin.xcframework.zip"', ["Bin.xcframework.zip"]),  # a local binary target's file
     # the package folder: all but NOT_THE_PROJECT
     ('path: "."', ["Bin.xcframework.zip", "Code/Foo/Foo.swift", "README.md"]),
-    ('path: ""', ["Bin.xcframework.zip", "Code/Foo/Foo.swift", "README.md"]),
     ('path: base + "/Foo"', ["Bin.xcframework.zip", "Code/Foo/Foo.swift", "README.md"]),  # not a plain string
     ('path: "Co" + "de/Foo"', ["Bin.xcframework.zip", "Code/Foo/Foo.swift", "README.md"]),
     ('path: "Linked"', []), ('path: "../outside"', []), ('path: "/Code"', []),  # never a link, up or absolute
@@ -345,7 +345,6 @@ def test_pod_schemes_are_never_read(monkeypatch, tmp_path):
     assert [a[a.index("-scheme") + 1] for a, _ in calls if "-scheme" in a] == ["App"]
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="a process group and a shell script: POSIX only")
 def test_a_timeout_ends_xcodebuilds_children_too(monkeypatch, tmp_path):
     """A read that times out ends xcodebuild's children, such as SwiftPM's git fetches, with it."""
     import select

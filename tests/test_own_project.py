@@ -87,8 +87,7 @@ def test_the_copy_loses_its_signing_settings_and_the_finished_project_gets_them_
     """The AI and builds never see the signing settings; the finished project gets them back unless the bundle changed."""
     given = harmony(tmp_path / "Notes", profile=SIGNED)
     name = json.dumps("com.mine.notes")
-    for n, (bundle, now) in enumerate(((None, "com.mine.notes"), ("com.mine.notes", "com.mine.notes"),
-                                       ("com.signed.notes", "com.signed.notes"))):
+    for n, (bundle, now) in enumerate(((None, "com.mine.notes"), ("com.signed.notes", "com.signed.notes"))):
         m = make(f"Notes_2026112{n}-100000")
         app = m.work / "migrated"
         shutil.copytree(given, app)

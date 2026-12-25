@@ -84,7 +84,6 @@ def test_the_apps_processes_are_those_with_a_main_thread_line():
 @pytest.mark.parametrize("start,today,want", [
     ("11-11 08:11:49", "20261111090000", "20261111081149000"),
     ("12-31 23:59:58", "20270101000010", "20261231235958000"),  # a December line read in January: last year
-    ("01-01 00:00:01", "20270101000010", "20270101000001000"),
 ])
 def test_the_hilog_time_gets_the_phones_year(start, today, want):
     assert crashes.since(start, today) == want

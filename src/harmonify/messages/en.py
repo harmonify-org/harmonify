@@ -228,6 +228,7 @@ TEXT: dict[str, str] = {
     "tools.passed_over.fix": "Run harmonify setup to choose the HarmonyOS tools again.",
     "huawei.warming": "Preparing the HarmonyOS build tools (first time only)…",
     "huawei.warm_offline": "harmonify couldn't reach the internet while preparing the HarmonyOS build tools. Check the connection, then run harmonify migrate again.",
+    "huawei.warm_refused": "harmonify couldn't finish preparing the HarmonyOS build tools. Run harmonify migrate again. If it stops here again, please report this message and the output of harmonify doctor. Details: {detail}.",
     "huawei.warm_failed": "The HarmonyOS tools couldn't build harmonify's test app: {detail}. Download the tools zip again from one of Huawei's Download Centers ({url} or {url_cn}), then run harmonify setup and, at the HarmonyOS tools step, choose \"Use a zip I downloaded\".",
     "huawei.warm_failed_deveco": "DevEco Studio's HarmonyOS tools couldn't build harmonify's test app: {detail}. Update DevEco Studio, or download Huawei's command-line tools zip from one of Huawei's Download Centers ({url} or {url_cn}), then run harmonify setup and, at the HarmonyOS tools step, choose \"Use a zip I downloaded\".",
     "huawei.unknown": "harmonify doesn't know {zip} yet. Continue only if you downloaded it from Huawei's Download Center.",

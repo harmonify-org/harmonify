@@ -21,14 +21,18 @@ def test_session_end_terms_before_kill(tmp_path, monkeypatch):
         def start(self, name, argv, **popen):
             self.calls.append(("start", name))
             self.env = popen["env"]
-            self.p = subprocess.Popen(sh(f"echo '{first}'; echo '{last}'; exec sleep 30"), **popen)
+            ready = tmp_path / "ready"
+            self.p = subprocess.Popen(sh(f"echo '{first}'; echo '{last}'; : > '{ready.as_posix()}'; exec sleep 30"), **popen)
+            while not ready.exists():
+                assert self.p.poll() is None
+                time.sleep(0.01)
             return self.p
 
         def stop(self, name, grace):
             self.calls.append(("stop", name, grace))
             end_tree(self.p)
 
-    monkeypatch.setattr(agent_loop, "SESSION_SECONDS", 3)  # after both results even on a slow machine's shell start
+    monkeypatch.setattr(agent_loop, "SESSION_SECONDS", 0.5)  # both results are printed by then: start() waits for them
     monkeypatch.setattr(agent_loop, "_before_session", lambda *a: None)
     monkeypatch.setattr(agent_loop, "write_agent_files", lambda *a, **k: {})
     one_round(monkeypatch)  # the hang guard ends it
@@ -99,22 +103,6 @@ def test_second_signal_doesnt_cut_finally(tmp_path):
     assert out.split() == ["refuse", "session", "wait", "emulator", "close", "stopped"]
 
 
-def test_drop_tmp_removes_read_only_folders(tmp_path):
-    # the agent copied the read-only source into its temp folder (cp keeps modes)
-    ro = tmp_path / ".harmonify/tmp/x"
-    (ro / "locked").mkdir(parents=True)
-    (ro / "f").write_text("x")
-    (ro / "locked").chmod(0o000)
-    ro.chmod(0o555)
-    try:
-        agent_loop._drop_tmp(tmp_path)
-        assert not (tmp_path / ".harmonify/tmp").exists()
-    finally:  # a failed run must not leave folders pytest can't delete (/tmp is a small RAM disk here)
-        for d in (ro, ro / "locked"):
-            if d.exists():
-                d.chmod(0o700)
-
-
 @pytest.mark.posix  # SIGHUP and nohup are POSIX's
 def test_nohup_keeps_sighup_ignored():
     saved = {s: signal.getsignal(s) for s in agent_loop.SIGNALS}
@@ -133,7 +121,8 @@ def test_a_stopped_rounds_record_keeps_its_timing(tmp_path, monkeypatch):
     from harmonify.migration import records
 
     _loop_fakes(monkeypatch)
-    monkeypatch.setattr(agent_loop, "_before_session", lambda *a: time.sleep(1.5))  # an emulator boot
+    booted = []
+    monkeypatch.setattr(agent_loop, "_before_session", lambda *a: (time.sleep(0.05), booted.append(time.monotonic())))  # an emulator boot
     monkeypatch.setattr(agent_loop.network, "connect_ms", lambda url: 183)
 
     def signal_arrives(*a, **k):
@@ -149,5 +138,5 @@ def test_a_stopped_rounds_record_keeps_its_timing(tmp_path, monkeypatch):
     rec = [r for r in records.read(m) if r["type"] == "round"][-1]
     assert (rec["exit"], rec["tools_s"], rec["connect_ms"], rec["connect_host"]) == ("stopped", 0, 183,
                                                                                     "api.anthropic.com")
-    assert 0 <= rec["span_s"] < 1.5
+    assert rec["span_s"] >= 0 and current[3].began >= booted[0]  # the boot isn't the round's
     assert "cleanup failed" not in (m.logs / "harmonify-001.log").read_text()  # its backend, never the reader

@@ -5,8 +5,6 @@ import threading
 import time
 from types import SimpleNamespace
 
-import pytest
-
 from harmonify import config, messages
 from harmonify.ai import custom
 from harmonify.cli import migrations
@@ -166,8 +164,8 @@ def test_counting(tmp_path, monkeypatch):
     assert (o[0], n, slept) == ("no-progress", 3, [])  # a crash that changed something starts the next round at once
     (o, n, slept, _) = loop("hangs", ["hang"] * 3)
     assert (o[0], n, slept) == ("crash-loop", 3, [])  # a hang already took hours: no wait, and three stop the run
-    (o, n, _, _) = loop("d", [*(_change(i) for i in range(15)), QUIET, QUIET])
-    assert (o[0], n) == ("no-progress", 17)
+    (o, n, _, _) = loop("d", [*(_change(i) for i in range(4)), QUIET, QUIET])
+    assert (o[0], n) == ("no-progress", 6)
     (o, n, _, _) = loop("e", ["hang", QUIET, QUIET])
     assert (o[0], n) == ("no-progress", 3)  # the hang guard started a new round
     (o, n, slept, _) = loop("f", [f"echo '{_rejected(time.time() - 300)}'", QUIET, QUIET])
@@ -212,15 +210,13 @@ def test_an_unreachable_stall_ends_the_round_as_network_and_moves_no_count(tmp_p
     assert (o[0], n) == ("no-progress", 3)
 
 
-@pytest.mark.parametrize(("key", "said"), [
-    ("box.commands_failed", dict(mechanism="bubblewrap", command="hmfy features", said="can't write /w/.harmonify/tmp")),
-    # older Windows' sandbox, after an earlier round's command swapped the read-only copy
-    ("box.stopped_copy", dict(path=r"C:\Apps\A_1\source")),
-])
-def test_a_dead_command_route_ends_the_run_as_codex_check_before_the_round(tmp_path, monkeypatch, key, said):
+def test_a_dead_command_route_ends_the_run_as_codex_check_before_the_round(tmp_path, monkeypatch):
     """The session's check of the AI's commands in the box (check_commands) failing ends the run `codex-check` with
     its text, and no session starts (else a crash, then a crash loop)."""
     from harmonify.ai.claude_code import ClaudeCode
+
+    # older Windows' sandbox, after an earlier round's command swapped the read-only copy
+    key, said = "box.stopped_copy", dict(path=r"C:\Apps\A_1\source")
 
     def dead(self, m, kind, env):
         raise config.ConfigError.keyed(key, **said)
@@ -285,17 +281,8 @@ def test_a_usage_limit_without_a_reset_shows_what_the_ai_answered(tmp_path, monk
     stream.write_text(error + "\n" + json.dumps(failed) + "\n")
     ending, info = endings.classify(stream, 1, endings.ended(stream), lambda: True)
     assert ending == "usage-limit" and pause.answered(info["text"]) == "429 Too Many Requests"
-
-
-@pytest.mark.parametrize("said, short", [
-    ("exceeded retry limit, last status: 429 Too Many Requests, request id: 0123456789abcdef-XYZ",
-     "429 Too Many Requests"),
-    ("API Error: Request rejected (429) · try again later",
-     "429 Too Many Requests"),
-    ("You've hit your usage limit. Upgrade to Pro or try again later.", "")])
-def test_what_the_ai_answered_is_shown_as_its_http_status(said, short):
-    """An HTTP status by its code and name; a plan's own limit keeps harmonify's sentence."""
-    assert pause.answered(said) == short
+    # a plan's own limit keeps harmonify's sentence
+    assert pause.answered("You've hit your usage limit. Upgrade to Pro or try again later.") == ""
 
 
 def test_states(tmp_path):

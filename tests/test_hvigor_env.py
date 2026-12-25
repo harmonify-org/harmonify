@@ -1,4 +1,6 @@
 import json
+import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -168,12 +170,48 @@ def test_two_warm_ups_at_once_never_delete_each_others_build(tools, monkeypatch)
     assert not errors and second == [] and huawei.warmed(tl, b)  # the second built nothing
 
 
-def test_a_failed_warm_up_with_deveco_studios_tools_never_says_download_the_zip_again(tools, monkeypatch):
-    """DevEco Studio's tools came with the IDE: no zip was ever installed to download "again"."""
-    monkeypatch.setattr(hvigor, "build", lambda *a, **k: hvigor.Result(False, errors=["ERROR: x"]))
-    monkeypatch.setattr(network, "reachable", lambda url: True)
-    b = migrate_cli.ai_backend.get("claude")
-    for kind, key in (("clt", "huawei.warm_failed"), ("deveco", "huawei.warm_failed_deveco")):
+def test_a_failed_warm_up_says_download_the_zip_again_only_when_the_tools_failed(tools, monkeypatch):
+    """DevEco Studio's tools came with the IDE: no zip was ever installed to download "again". A build harmonify's
+    sandbox refused says so instead, with what it refused: other tools wouldn't build there either."""
+    from harmonify.system.box import denials
+
+    def ohpm_home(kw):  # where ohpm writes first: the box's own home, as the box sees it
+        return str(Path(kw["env"]["USERPROFILE" if sys.platform == "win32" else "HOME"]) / ".ohpm")
+
+    def a_tool(kw):  # one of the tools' own programs, which the box only reads (a damaged install can't run it)
+        return str(tools / "sdk" / "default" / "openharmony" / "toolchains" / "restool.exe")
+
+    def warm(kind: str, step: str, refused=None, root: Path = tools) -> huawei.WarmFailed:
+        def sh(argv, timeout=120, **kw):
+            if Path(argv[0]).stem != step:
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            r = subprocess.CompletedProcess(argv, 1, "ERROR: x", "")
+            # what the box refused this step, as hvigor.sh reports it
+            r.named = [denials.blocked(["write"]), f"said {refused(kw)}"] if refused else []
+            return r
+
+        monkeypatch.setattr(hvigor, "sh", sh)
         with pytest.raises(huawei.WarmFailed) as e:
-            huawei.warm(huawei.Tools(tools, kind, "6.1.1.280"), b)
-        assert e.value.key == key and e.value.detail == "ERROR: x"
+            huawei.warm(huawei.Tools(root, kind, "6.1.1.280"), migrate_cli.ai_backend.get("claude"))
+        return e.value
+
+    monkeypatch.setattr(network, "reachable", lambda url: True)
+    for kind, key in (("clt", "huawei.warm_failed"), ("deveco", "huawei.warm_failed_deveco")):
+        assert (e := warm(kind, "ohpm")).key == key and e.detail == "ERROR: x"
+    assert warm("clt", "hvigorw", a_tool).key == "huawei.warm_failed"  # the tools' own fault: new tools help
+    # tools in a folder with a space: a refusal's path is read up to the space (denials.PATH)
+    spaced = shutil.copytree(tools, tools.parent / "my tools", symlinks=True)
+    assert warm("clt", "hvigorw", lambda kw: str(spaced).partition(" ")[0], spaced).key == "huawei.warm_failed"
+    # tools set as a folder link (harmonify config saves the link as given): node names the tool's real path
+    linked = tools.parent / "linked-tools"
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(tools), str(linked))  # no privilege needed, and resolve() follows it too
+    else:
+        linked.symlink_to(tools, target_is_directory=True)
+    assert warm("clt", "hvigorw", a_tool, linked).key == "huawei.warm_failed"
+    for kind in ("clt", "deveco"):
+        for step in ("ohpm", "hvigorw"):
+            e = warm(kind, step, ohpm_home)
+            assert e.key == "huawei.warm_refused" and ".ohpm" in e.detail, (kind, step, e.key, e.detail)

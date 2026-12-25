@@ -96,13 +96,13 @@ def test_new_writer_continues_never_truncates(tmp_path, monkeypatch):
 def test_stream_copy_never_blocks_a_session(tmp_path, monkeypatch):
     """A log bug must never block Claude Code's stdout (a full pipe stalls the session) or change its stream copy."""
     _loop_fakes(monkeypatch)
-    monkeypatch.setattr(agent_loop, "SESSION_SECONDS", 10)
+    monkeypatch.setattr(agent_loop, "SESSION_SECONDS", 120)  # only a hang guard: the script ends by itself
     m = mig(tmp_path)
     lines = [json.dumps({"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": f"t{i}", "name": "Bash", "input": {"command": f"echo {i} " + "x" * 60}}]}})
-        for i in range(4998)]  # about 500 KB: far more than a pipe holds
-    printed = ("\n".join(lines[:2000]) + "\n").encode() + b"\xff\xfe not UTF-8\n" + \
-        ("\n".join(lines[2000:]) + "\n").encode()
+        for i in range(1000)]  # about 195 KB, half after the broken line: more than a pipe holds
+    printed = ("\n".join(lines[:500]) + "\n").encode() + b"\xff\xfe not UTF-8\n" + \
+        ("\n".join(lines[500:]) + "\n").encode()
     (tmp_path / "payload").write_bytes(printed)
     script = f'cat "{(tmp_path / "payload").as_posix()}"; echo "Error: plain stderr line" >&2'
     printed += b"Error: plain stderr line\n"

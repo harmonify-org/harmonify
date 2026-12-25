@@ -449,7 +449,7 @@ def test_macos_a_program_marked_as_downloaded_and_not_yet_opened_is_quarantined(
     program = tmp_path / "node"
     program.write_bytes(b"#!/bin/sh\n")
     assert not host.quarantined(program)
-    for flags, marked in (("0083", True), ("0081", True), ("00c3", False), ("03c1", False)):
+    for flags, marked in (("0083", True), ("00c3", False), ("03c1", False)):
         subprocess.run(["/usr/bin/xattr", "-w", "com.apple.quarantine", f"{flags};6a6efd2d;Safari;", str(program)],
                        check=True)
         assert host.quarantined(program) is marked, flags

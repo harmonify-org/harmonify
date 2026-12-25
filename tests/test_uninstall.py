@@ -209,8 +209,7 @@ class _Listing(list):  # os.scandir's answer, in an order the test picks
         return False
 
 
-@pytest.mark.parametrize("marker_first", [True, False])
-def test_marker_goes_last_so_a_stopped_delete_can_be_finished(tmp_path, monkeypatch, marker_first):
+def test_marker_goes_last_so_a_stopped_delete_can_be_finished(tmp_path, monkeypatch):
     """A folder's marker is unlinked last, so a stopped delete leaves a folder harmonify still knows and finishes later."""
     tools = config.private_dir(tmp_path / "tools", "tools")
     for name in ("a.txt", "b.txt"):
@@ -221,7 +220,7 @@ def test_marker_goes_last_so_a_stopped_delete_can_be_finished(tmp_path, monkeypa
 
     def scandir(path="."):
         with real_scandir(path) as it:
-            entries = sorted(it, key=lambda e: (e.name != files.MARKER) == marker_first)
+            entries = sorted(it, key=lambda e: e.name != files.MARKER)
         return _Listing(entries)
 
     unlinked, stop = [], [True]

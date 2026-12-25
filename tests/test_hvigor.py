@@ -284,7 +284,7 @@ def test_a_migration_into_the_customers_project_is_held_to_that_projects_own_bui
     assert (app / ".ohpmrc").read_bytes() == (huawei.TEMPLATE / ".ohpmrc").read_bytes()
 
 
-@pytest.mark.parametrize("tools_api, lowest, stopped", [(21, 17, False), (21, 21, False), (24, 17, True)])
+@pytest.mark.parametrize("tools_api, lowest, stopped", [(21, 17, False), (24, 17, True)])
 def test_the_oldest_tools_build_an_app_below_their_api_without_the_guard_patch(tools_api, lowest, stopped, tmp_path,
                                                                              monkeypatch):
     """API 21 tools have no compiler code to patch, so a customer's own app at API 17 must

@@ -4,8 +4,6 @@ import json
 import subprocess
 from pathlib import Path
 
-import pytest
-
 from harmonify import agent, masking
 from harmonify.agent.hmfy import android, harmonyos
 
@@ -87,9 +85,8 @@ def test_plain_ui_makes_no_label_call(monkeypatch, capsys):
     assert shells == [] and "originalText" not in out and "accessibility" not in out
 
 
-@pytest.mark.parametrize("dump", ["", subprocess.TimeoutExpired("hdc", 60)])
-def test_ui_says_when_the_settings_couldnt_be_read(monkeypatch, capsys, dump):
-    out, _ = run_ui(monkeypatch, capsys, dump)
+def test_ui_says_when_the_settings_couldnt_be_read(monkeypatch, capsys):
+    out, _ = run_ui(monkeypatch, capsys, subprocess.TimeoutExpired("hdc", 60))
     assert "Image clickable" in out and out.rstrip().endswith("are missing above)")
 
 

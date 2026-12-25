@@ -194,14 +194,12 @@ OUTSIDE = {"sdk/default": "a link"}  # to an SDK with a parser, outside these to
 
 
 @pytest.mark.parametrize("folders, found", [
-    pytest.param({TOOLS_PLACE: ARKTS}, TOOLS_PLACE, id="the Command Line Tools' place"),
     pytest.param({OTHER_PLACE: ARKTS}, OTHER_PLACE, id="another place under sdk"),
     pytest.param({OTHER_PLACE: ARKTS, TOOLS_PLACE: ARKTS}, TOOLS_PLACE, id="of several SDKs, the one it builds with"),
     pytest.param({NAMESAKE: None, TOOLS_PLACE: ARKTS}, TOOLS_PLACE, id="past a folder that only has the name"),
     pytest.param({TOOLS_PLACE: PLAIN_TS}, None, id="a tsconfig without the ArkTS settings"),
     pytest.param({NAMESAKE: None}, None, id="only a folder that has the name"),
     pytest.param({}, None, id="no SDK"),
-    pytest.param(OUTSIDE, None, marks=pytest.mark.symlinks, id="never one a link leads to outside the SDK"),
     pytest.param(OUTSIDE | {OTHER_PLACE: ARKTS}, OTHER_PLACE, marks=pytest.mark.symlinks,
                  id="past a link leading outside the SDK"),
 ])

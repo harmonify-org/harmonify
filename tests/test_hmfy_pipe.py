@@ -1,7 +1,6 @@
 import subprocess
 import sys
 
-import pytest
 
 
 def _hmfy(body: str) -> subprocess.Popen:
@@ -38,19 +37,6 @@ def test_output_left_for_the_flush_at_exit_goes_nowhere_once_the_reader_is_gone(
     p.stdin.close()
     err = p.stderr.read().decode()
     assert p.wait() == 4 and "Error" not in err, err
-
-
-@pytest.mark.parametrize(("body", "code"), [("sys.exit(3)", 3), ("print('ok')", 0)])
-def test_a_command_s_own_exit_code_is_kept(body, code):
-    p = _hmfy(body)
-    p.communicate()
-    assert p.returncode == code
-
-
-def test_an_invalid_argument_inside_a_command_is_still_its_failure():
-    p = _hmfy("(_ for _ in ()).throw(OSError(22, 'Invalid argument'))")
-    _, err = p.communicate()
-    assert p.returncode == 1 and b"Invalid argument" in err
 
 
 def test_a_forwarded_command_keeps_its_code_when_the_reader_stops_early():

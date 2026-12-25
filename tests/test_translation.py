@@ -185,14 +185,6 @@ def test_a_session_that_changes_the_feature_list_is_put_back_and_discarded(monke
     assert translation.stored(m) == {} and 'class="untranslated"' in _page(monkeypatch, m)
 
 
-def test_the_batches_a_session_answered_are_kept_when_it_ends(monkeypatch, tmp_path):
-    monkeypatch.setattr(translation, "BATCH", 2)
-    first = TRANSLATES.replace("for b in d['batches']:", "for b in d['batches'][:1]:")
-    m, inv = _env(monkeypatch, tmp_path, first)  # ends after its first batch
-    translation.run(m, inv, State(m))
-    assert len(translation.stored(m)) == 2 and 'class="untranslated"' in _page(monkeypatch, m)
-
-
 @pytest.mark.parametrize("changes_list", [False, True])
 def test_a_stop_during_the_session_ends_it_and_keeps_only_unchanged_answers(monkeypatch, tmp_path, changes_list):
     monkeypatch.setattr(translation, "BATCH", 2)

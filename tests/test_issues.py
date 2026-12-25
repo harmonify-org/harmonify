@@ -46,33 +46,6 @@ def test_the_list_groups_blocked_features_by_their_reason_and_leaves_working_one
         [("Start a download", ["L002"]), ("Pause a download", ["L003"])]
 
 
-def test_an_issue_goes_plan_review_fix_and_every_step_is_a_record(m):
-    """Nothing comes from the AI unasked; a plan waits for the customer; a passing fix settles; typing reopens."""
-    i = issues.new(m, "The back gesture closes the app on Settings")
-    assert by_name(m, "The back gesture").state == "open" and not issues.jobs(found(m))
-    issues.ask(m, i, "plan")
-    [job] = issues.jobs(found(m))
-    assert (job.issue, job.step) == (i, "plan") and by_name(m, "The back").state == "queued"
-    issues.append(m, "step-start", issue=i, step="plan", round=3)
-    assert by_name(m, "The back").state == "working" and not issues.jobs(found(m))
-    issues.append(m, "step-end", issue=i, step="plan", round=3, ok=True,
-                  answer={"found": "Settings has no back handler", "ways": ["Add one"]})
-    waiting = by_name(m, "The back")
-    assert waiting.state == "plan" and waiting.plan["ways"] == ["Add one"]
-    with features.edit(m.data) as d:
-        row = features.add(d, "The back gesture closes the app on Settings", "ai", 3)
-    issues.append(m, "rows", issue=i, rows=[row])
-    issues.ask(m, i, "fix", way=1)
-    issues.append(m, "step-start", issue=i, step="fix", round=4)
-    with features.edit(m.data) as d:
-        features.verdict(d, [row], "works", "", {}, 4)
-    issues.append(m, "step-end", issue=i, step="fix", round=4, ok=True, answer={})
-    assert by_name(m, "The back").state == "settled"
-    issues.say(m, i, "It still closes the app from the About page")
-    again = by_name(m, "The back")
-    assert again.state == "queued" and issues.jobs(found(m))[0].words == "It still closes the app from the About page"
-
-
 def test_a_fix_that_fails_its_check_goes_back_to_the_customer_and_a_question_changes_nothing(m):
     """A fix that fails its check goes back to the customer after one try; a message the AI only answers leaves the
     issue where it was."""
@@ -1186,22 +1159,25 @@ def test_a_sittings_time_is_never_the_migrations(m):
     # the code check a sitting runs when the customer leaves is that sitting's, never the migration's
     from harmonify.report import facts
 
-    def started(stream):
-        return {"type": "session-start", "kind": "inspect", "stream": stream}
+    def started(stream, kind="inspect"):
+        return {"type": "session-start", "kind": kind, "stream": stream}
 
     def fixed(n, minutes):  # a build-fix round's record
         return {"type": "build-fix-round", "n": n, "stream": f"build-{n}.jsonl", "start": "2026-11-29T08:00:00Z",
                 "end": f"2026-11-29T08:0{minutes}:00Z"}
 
-    for r in [*own[:2], started("inspect-1.jsonl"), started("build-1.jsonl"), fixed(1, 1), own[2], *left[:2],
-              started("build-2.jsonl"), fixed(2, 2), started("inspect-2.jsonl"), *left[2:]]:
+    # each session that counts has its end: one without gets the real clock's, so a slow machine would add seconds
+    checked = {"type": "inspect", "stream": "inspect-2.jsonl", "start": "2026-11-29T11:20:00Z", "end": "2026-11-29T11:23:00Z"}
+    for r in [*own[:2], started("inspect-1.jsonl"), started("build-1.jsonl", "build-fix-round"), fixed(1, 1), own[2],
+              *left[:2], started("build-2.jsonl", "build-fix-round"), fixed(2, 2), started("inspect-2.jsonl"), checked,
+              *left[2:]]:
         records.append(m, r["type"], **{k: v for k, v in r.items() if k not in ("type", "t")})
     for name in ("inspect-1.jsonl", "inspect-2.jsonl", "build-1.jsonl", "build-2.jsonl"):
         (m.sessions / name).write_text("{}\n")
     key = issues.take(m, ["L005"])  # something done in the sitting, so the report has its block
     issues.append(m, "step-start", issue=key, step="plan", round=9)
     issues.append(m, "step-end", issue=key, step="plan", round=9, ok=True, answer={"found": "x", "ways": ["a"]})
-    assert facts.build_usage(m).seconds == 60 and [s.check_seconds for s in facts.follow_up(m)] == [120]
+    assert facts.build_usage(m).seconds == 60 and [s.check_seconds for s in facts.follow_up(m)] == [120 + 180]
     assert facts._in_sitting(m) == {"inspect-2.jsonl", "build-2.jsonl"}  # its rebuild of the original too
     assert [p.name for p in m.sessions.glob("inspect-*.jsonl") if p.name not in facts._in_sitting(m)] == ["inspect-1.jsonl"]
 

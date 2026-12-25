@@ -221,20 +221,17 @@ def test_downloads(tmp_path, monkeypatch, no_proxy, child_root):
         stall = toolchain.STALL
         monkeypatch.setattr(toolchain, "STALL", 2)
         routes["/jdk"] = (body, True)
-        started = time.monotonic()
         with pytest.raises(SystemExit, match="no data for 60 s"):
             toolchain.install(tool(base + "/jdk", body), ask=lambda q: True)
-        # 25 s, not the real 60: far past a 2 s stall on a busy runner (10 s was reached there: 10.9 s)
-        assert time.monotonic() - started < 25 and leftovers(root) == [".downloads", "java"]
+        assert leftovers(root) == [".downloads", "java"]
         # the parent held up after the last bytes (a busy machine, a paused terminal): the child's own timer ends
-        # the download first, and the user still reads the stall, never the socket's raw English. The parent's own
-        # timer is 30 s here, so only the child's exit can end it within 25 s
+        # the download first, and the user still reads the stall, never the socket's raw English. The parent has no
+        # timer here, so only the child's exit can end it
         real = toolchain._next
-        monkeypatch.setattr(toolchain, "_next", lambda lines: lines.get(timeout=30))
-        started = time.monotonic()
+        monkeypatch.setattr(toolchain, "_next", lambda lines: lines.get())
         with pytest.raises(SystemExit, match="no data for 60 s"):
             toolchain.install(tool(base + "/jdk", body), ask=lambda q: True)
-        assert time.monotonic() - started < 25 and leftovers(root) == [".downloads", "java"]
+        assert leftovers(root) == [".downloads", "java"]
         monkeypatch.setattr(toolchain, "_next", real)
         monkeypatch.setattr(toolchain, "STALL", stall)
         routes["/jdk"] = (body, False)
@@ -706,17 +703,16 @@ def test_a_record_that_never_comes_is_said_in_the_users_language(no_proxy, monke
         with pytest.raises(SystemExit) as e:
             toolchain.get(base + "/record", "the record", timeout=1)
         assert translated(e)
-    # the child's 15 s socket timer cut to half a second, the parent's left at 30 s: a server that never answers the handshake
+    # the child's 15 s socket timer cut to half a second, the parent's far past pytest's own limit: a server that never answers the handshake
     quick = ("from harmonify.toolchain import fetch; o = fetch._open; "
              "fetch._open = lambda url, timeout, *method: o(url, 0.5, *method); fetch.main()")
     real = subprocess.run
     monkeypatch.setattr(toolchain.subprocess, "run", lambda argv, **kw: real([*argv[:4], "-c", quick, *argv[6:]], **kw))
     with socket.create_server(("127.0.0.1", 0)) as silent:
         for call in (toolchain.get, toolchain.size_of):
-            started = time.monotonic()
             with pytest.raises(SystemExit) as e:
-                call(f"https://127.0.0.1:{silent.getsockname()[1]}/record", "the record", timeout=30)
-            assert translated(e) and time.monotonic() - started < 15, call
+                call(f"https://127.0.0.1:{silent.getsockname()[1]}/record", "the record", timeout=3600)
+            assert translated(e), call
 
 
 def test_a_zip_made_on_a_mac_unpacks_without_its_metadata_folder(tmp_path):

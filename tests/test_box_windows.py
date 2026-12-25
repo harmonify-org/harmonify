@@ -2145,8 +2145,6 @@ except OSError as e:
 @pytest.mark.windows
 def test_a_program_file_that_refuses_the_box_entry_is_walked_for_once_and_said(tmp_path, monkeypatch, caplog):
     """A program file that refuses the box's entry is walked for once and named; one a box needs stops it, said."""
-    import time
-
     from harmonify.system import win32
     from harmonify.system.box import windows
 
@@ -2166,13 +2164,10 @@ def test_a_program_file_that_refuses_the_box_entry_is_walked_for_once_and_said(t
     walks, down = [], windows._down
     monkeypatch.setattr(windows, "_down", lambda *a, **kw: (walks.append(a[1]), down(*a, **kw))[1])
     with caplog.at_level("WARNING", logger="harmonify.system"):
-        windows._ensure(tree, cap, "RX", needs=(stuck,))
-        t = time.monotonic()
-        windows._ensure(tree, cap, "RX", needs=(stuck,))
-        again = time.monotonic() - t
+        for _ in range(2):
+            windows._ensure(tree, cap, "RX", needs=(stuck,))
     walked = [w for w in walks if w.rstrip("\\").lower().endswith("\\program")]  # its own walks, not the ones below
-    print(f"ENSURE-ONCE| walks {len(walked)}, again {again:.3f} s")
-    assert len(walked) == 1 and again < 0.3
+    assert len(walked) == 1
     assert [r.message for r in caplog.records if "z.pth" in r.message and "entry" in r.message], caplog.text
     with pytest.raises(windows.EntryRefused, match="core.py") as refused:
         windows._ensure(tree, cap, "RX", needs=(core,))

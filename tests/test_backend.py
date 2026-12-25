@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import REAL_BYTECODE
 
 from harmonify import config
 from harmonify.ai.backend import Background, Block
@@ -164,15 +165,12 @@ def test_harmonifys_python_is_compiled_outside_the_box_before_a_session(tmp_path
     """harmonify compiles its own Python before a session, since a box can't write the bytecode."""
     import sysconfig
 
-    from harmonify.ai import backend as backend_mod
-
     lib = tmp_path / "site-packages"
     (lib / "somelib").mkdir(parents=True)
     (lib / "somelib/__init__.py").write_text("X = 1\n")
     paths = sysconfig.get_paths()
     monkeypatch.setattr(sysconfig, "get_paths", lambda: paths | {"purelib": str(lib)})
-    backend_mod._bytecode.cache_clear()  # once a run: an earlier test may have been it
-    backend_mod._bytecode()
+    REAL_BYTECODE()
     assert list((lib / "somelib/__pycache__").glob("__init__.*.pyc"))
 
 

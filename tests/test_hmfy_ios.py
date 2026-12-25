@@ -22,6 +22,8 @@ from harmonify.toolchain.xcode import Xcode
 
 from test_simulator import DUO_SCREENSHOT
 
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
+
 XCODE = Xcode(Path("/Applications/Xcode.app"), "26.3", 26)
 UDID = "AAAAAAAA-0000-0000-0000-000000000001"
 BUNDLE = "com.example.Weather-Dev"  # a bundle ID may hold "-", an Android package can't
@@ -414,8 +416,6 @@ def test_ios_fresh_installs_the_original_again(sim, tmp_path, monkeypatch, capsy
     assert sim.calls == [("uninstall", UDID, BUNDLE), ("install", UDID, str(data / "records/original-app.app")),
                          ("launch", UDID, BUNDLE)]
     assert "a first start" in capsys.readouterr().out
-    ios.commands([])["src-device"]()
-    assert capsys.readouterr().out == f"iOS Simulator {UDID}\n"
 
 
 def test_ios_simctl_commands(sim, tmp_path, monkeypatch, capsys):
@@ -695,13 +695,11 @@ def test_ios_rm_folder_deletes_a_folder_of_this_run(files_sim, capsys):
         ios.commands(["Download/Backups"])["src-rm-folder"]()
 
 
-def test_ios_settings_and_boot_answer(sim, capsys):
-    """src-settings lists what src-setting changes on iOS; src-boot says the Simulator runs."""
+def test_ios_settings_answer(sim, capsys):
+    """src-settings lists what src-setting changes on iOS."""
     ios.commands([])["src-settings"]()
     out = capsys.readouterr().out
     assert "appearance dark" in out and "locale en-US" in out
-    ios.commands([])["src-boot"]()
-    assert "iOS Simulator" in capsys.readouterr().out
 
 
 def test_ios_burst_after_a_gesture(sim, capsys, monkeypatch):

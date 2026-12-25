@@ -75,6 +75,7 @@ def _kind(b):
     return (login.how, login.source) if login.ok else "signed out"
 
 
+@pytest.mark.posix  # the same rule on every system, slow on Windows
 def test_the_login_rule_claude(tmp_path, monkeypatch):
     """Claude Code: a subscription wins over an environment key, a key login is a key, else "can't check"."""
     config.config_dir()

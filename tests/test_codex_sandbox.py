@@ -140,10 +140,10 @@ def test_windows_selects_its_required_box_without_an_unboxed_fallback(monkeypatc
         {"decoy": "deny", "work": "write"} if mxc_present else {":root": "write"})
 
 
-@pytest.mark.parametrize("layout", ["standalone", "npm-direct", "npm-nested", "npm-hoisted"])
-@pytest.mark.parametrize("triple", ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"])
-@pytest.mark.parametrize("kind", ["migrate", "build-fix", "inventory"])
-def test_commands_keep_codexs_bundled_path_without_overwriting_it(tmp_path, monkeypatch, layout, triple, kind):
+@pytest.mark.parametrize("layout,triple", [
+    *((layout, "x86_64-pc-windows-msvc") for layout in ("standalone", "npm-direct", "npm-nested", "npm-hoisted")),
+    ("npm-nested", "aarch64-pc-windows-msvc")])
+def test_commands_keep_codexs_bundled_path_without_overwriting_it(tmp_path, monkeypatch, layout, triple):
     program = tmp_path / "codex.exe" if layout == "standalone" else tmp_path / "codex.cmd"
     program.touch()
     package = tmp_path / "node_modules/@openai/codex"
@@ -160,7 +160,7 @@ def test_commands_keep_codexs_bundled_path_without_overwriting_it(tmp_path, monk
     backend = codex.Codex()
     monkeypatch.setattr(backend, "program", lambda: program)
     monkeypatch.setattr(backend, "network_env", lambda: ({}, {}))
-    table = backend._set_table(tmp_path / "round", kind)
+    table = backend._set_table(tmp_path / "round", "migrate")
     assert codex.command_path(program) == commands
     cfg = settings(codex.command_environment(table))
     assert cfg["shell_environment_policy.inherit"] == "all"
@@ -202,9 +202,8 @@ def test_npm_commands_are_found_on_linux_and_macos(tmp_path, monkeypatch, platfo
 
 
 @pytest.mark.parametrize("platform", ["linux", "darwin", "win32"])
-@pytest.mark.parametrize("route", ["migrate", "build-fix", "inventory", "inspection"])
-def test_command_environment_matches_main_except_the_written_private_changes(tmp_path, monkeypatch, platform, route):
-    kind = "inventory" if route == "inspection" else route
+@pytest.mark.parametrize("kind", ["migrate", "build-fix", "inventory"])
+def test_command_environment_matches_main_except_the_written_private_changes(tmp_path, monkeypatch, platform, kind):
     if platform == "darwin":
         # Simulate the Mac environment on Windows too, where importing the real macrun needs unavailable fcntl.
         from harmonify import system
@@ -231,7 +230,7 @@ def test_command_environment_matches_main_except_the_written_private_changes(tmp
     backend.current = codex.Limits([], [], {kind: table}, permissions={kind: {}})
     monkeypatch.setattr(sandbox, "launch", lambda program, *args: [str(program)])
     m = migration(tmp_path)
-    argv = (backend.inventory_command(m, "model", "high", route) if kind == "inventory"
+    argv = (backend.inventory_command(m, "model", "high", kind) if kind == "inventory"
             else backend.command(m, "model", "high", kind))
     cfg = settings(argv)
     # Commands inherit the host launch PATH, then Codex's own bundled commands. The Windows exclusion must
@@ -338,13 +337,12 @@ def test_real_macos_plain_compilers_compile_and_link_with_the_round_table(tmp_pa
 
 
 @pytest.mark.parametrize("platform", ["linux", "darwin", "win32"])
-@pytest.mark.parametrize("route", ["migrate", "build-fix", "inventory", "inspection"])
-def test_every_codex_pass_restores_private_setup_after_temp_recreation(tmp_path, monkeypatch, platform, route):
+@pytest.mark.parametrize("kind", ["migrate", "build-fix", "inventory"])
+def test_every_codex_pass_restores_private_setup_after_temp_recreation(tmp_path, monkeypatch, platform, kind):
     from harmonify.migration.inventory import Inventory
     from test_inventory import _Run, _inventory_env
 
     m, _ = _inventory_env(tmp_path, monkeypatch, [])
-    kind = "inventory" if route == "inspection" else route
     root = {"migrate": m.work, "build-fix": m.build_copy, "inventory": m.inventory}[kind]
     root.mkdir(exist_ok=True)
     account = tmp_path / "account-temp"
@@ -384,11 +382,11 @@ def test_every_codex_pass_restores_private_setup_after_temp_recreation(tmp_path,
 
     if kind == "inventory":
         inv = Inventory(m, CheckedRun(), "gpt", "model", "medium")
-        inv.current = inv._launch("inspect" if route == "inspection" else "maker", 1, "probe",
+        inv.current = inv._launch("maker", 1, "probe",
                                   lambda *args: "inventory-probe", 30)
         inv.stop()
     else:
-        agent_loop.prepare_round(m, backend, None, "", route, kind)
+        agent_loop.prepare_round(m, backend, None, "", kind, kind)
         files.remove_tree(root, ".harmonify/tmp")
         files.make_beneath(root, ".harmonify/tmp")
         backend.check_commands(m, kind, backend.env(m, kind))

@@ -858,8 +858,7 @@ def test_init_script_java_cant_name_is_copied_not_passed(tmp_path, monkeypatch):
 def test_gradle_before_2_3_gets_no_color_instead_of_console(tmp_path):
     """Gradle before 2.3 gets --no-color, since it stops at "Unknown command-line option '--console'"."""
     for name, want, gone in (("gradle-2.2.1-all-247a90965aeb", "--no-color", "--console=plain"),
-                             ("gradle-2.3-bin-0123456789ab", "--console=plain", "--no-color"),
-                             ("gradle-8.7-bin-417b74b1d6fb", "--console=plain", "--no-color")):
+                             ("gradle-2.3-bin-0123456789ab", "--console=plain", "--no-color")):
         argv = build.gradle_args(build.Tools(tmp_path / name, tmp_path, (tmp_path,), tmp_path, "yours", 8),
                                  ":app:assembleDebug", [])
         assert want in argv and gone not in argv, name

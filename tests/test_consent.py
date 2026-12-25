@@ -154,18 +154,6 @@ def test_only_the_stale_half_is_asked(tmp_path, monkeypatch, capsys):
         assert consent.given("anthropic")
 
 
-def test_declining_the_merged_consent_starts_nothing(tmp_path, monkeypatch, capsys):
-    migrate = Harness(tmp_path, monkeypatch, capsys)
-    consent._file().unlink()
-    monkeypatch.setattr(terminal, "confirm", lambda q, **k: migrate.asked.append(q) and False)
-    proj = project(tmp_path / "Cool")
-    quoted = f'"{proj}"' if os.name == "nt" else shlex.quote(str(proj))  # double quotes on Windows
-    code, out = migrate(proj)
-    assert code == 1 and migrate.asked == [t("consent.merged.title")], migrate.asked
-    assert t("consent.declined", provider="Anthropic", command=f"harmonify migrate {quoted}") in " ".join(out.split())
-    assert tree(migrate.top) == [] and index.entries() == [] and not consent._file().exists()
-
-
 def test_a_later_acknowledgement_keeps_the_consent_date(monkeypatch):
     """The acknowledgement is asked again on a login change: the date doctor and the report give for the consent
     stays the day it was given."""

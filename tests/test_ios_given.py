@@ -3,13 +3,14 @@ import plistlib
 import shutil
 import stat
 import struct
-import sys
 import zipfile
 
 import pytest
 
 from harmonify import config
 from harmonify.ios import given
+
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
 
 
 def macho(cryptid=None, fat=False):
@@ -79,7 +80,6 @@ def test_an_app_store_download_is_refused(tmp_path):
     assert not given.read(ios_app(tmp_path / "dev", platform="iphoneos", cryptid=0)).encrypted
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
 def test_keep_unpacks_with_modes_and_links(tmp_path, monkeypatch):
     monkeypatch.setattr(given, "entitlements", lambda app: {"aps-environment": "development"})
     app = ios_app(tmp_path / "build", platform="iphoneos")
@@ -104,7 +104,6 @@ def test_keep_unpacks_with_modes_and_links(tmp_path, monkeypatch):
     assert e.value.key == "migrate.zip_unsafe" and (data / "records/original-app.app/Weather").is_file()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
 def test_keep_keeps_what_the_app_asks_for_not_what_its_profile_added(tmp_path, monkeypatch):
     """A team-signed .ipa's signature holds its profile's keys too: harmonify's own profile decides those, so only
     the capabilities the app asks for are kept (a push app's environment, as an Xcode project names it)."""
@@ -121,7 +120,6 @@ def test_keep_keeps_what_the_app_asks_for_not_what_its_profile_added(tmp_path, m
         "com.apple.security.application-groups": ["group.com.niazoff.Weather"]}
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="ios.build's .app copy is POSIX only, as xcodebuild is macOS's")
 def test_a_damaged_app_is_not_an_ios_app(tmp_path):
     app = ios_app(tmp_path / "xml")
     (app / "Info.plist").write_bytes(b"<?xml version='1.0'?><plist>")

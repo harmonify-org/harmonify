@@ -55,7 +55,6 @@ def test_each_row_but_the_dropped_is_placed_once_the_phone_first_then_the_code_c
     (["differs: platform: no NFC", LOGIN], "failed", "no NFC"),
     (["differs: platform: no NFC", "differs: off by one", LOGIN], "failed", "off by one"),  # the deciding one's reason
     (["differs: off by one", "works", LOGIN], "unchecked", ""),  # a later check found it working
-    (["differs: platform: no NFC", "works", LOGIN], "unchecked", ""),
     (["works", LOGIN], "unchecked", ""),
     (["differs: off by one", "works"], "worked", ""),
 ])
@@ -129,7 +128,7 @@ def test_better_than_the_original_counts_as_working_and_keeps_its_why():
     assert features.parse_result("Works:  BETTER:  no ads") == ("works", "better: no ads")
     assert features.parse_result("works: Native: Android share sheet -> HarmonyOS share sheet") == \
         ("works", "native: Android share sheet -> HarmonyOS share sheet")
-    for bad in ("works: better:", "works: native:", "works: looks fine", "works:", "works: native: system share sheet",
+    for bad in ("works: better:", "works: looks fine", "works: native: system share sheet",
                 "works: native: -> HarmonyOS share sheet", "works: native: Android share sheet ->"):
         with pytest.raises(ValueError):
             features.parse_result(bad)

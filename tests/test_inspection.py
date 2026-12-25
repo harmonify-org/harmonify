@@ -190,11 +190,11 @@ CLAUDE_READ_LIST = json.dumps({"type": "assistant", "message": {"content": [
     {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "cat ../features.json"}}]}})
 
 
-def _pass_env(monkeypatch, script, name="Cool_20261031-100000", *, gpt=False, blocked=12):
-    """A migration after a final build (a run-start an hour back, the no-answer limit cut to 2 s), its list holding `blocked`
+def _pass_env(monkeypatch, script, name="Cool_20261031-100000", *, gpt=False, blocked=12, limit=60):
+    """A migration after a final build (a run-start an hour back, the no-answer limit cut to `limit` s), its list holding `blocked`
     blocked list rows and one that works, and a stand-in AI tool whose code check session runs `script` (Python) in
     m.inventory, with work/migrated as argv[1]. Returns (m, its Inventory, the final build's snapshot, the list)."""
-    monkeypatch.setattr(inspection, "STALL_SECONDS", 2)
+    monkeypatch.setattr(inspection, "STALL_SECONDS", limit)
     m = make(name)
     m.sessions.mkdir()
     (m.records / records.RECORDS).write_text(json.dumps({"t": records.utc(time.time() - 3600),
@@ -253,14 +253,14 @@ def test_the_check_reads_the_source_in_its_own_words(monkeypatch, platform, lang
 
 def test_a_session_still_answering_is_never_cut(monkeypatch):
     """A session that keeps writing batches runs past the limit until every batch is answered; the limit only
-    ends one that stopped answering. 4 batches, one each 0.6 s: 2.4 s in all, past the 2 s limit."""
+    ends one that stopped answering. 4 batches, one each 1.5 s: 6 s in all, past the 5 s limit."""
     every = ("import json, pathlib, time\n"
              "for b in json.loads(pathlib.Path('INSPECT-ROWS.json').read_text())['batches']:\n"
-             "    time.sleep(0.6)\n"
+             "    time.sleep(1.5)\n"
              "    pathlib.Path(f\"answer-{b['batch']}.json\").write_text(json.dumps({'rows': [{'id': r['id'], "
              "'result': 'matches', 'how': '', 'source': ['a/Main.kt:1'], 'migrated': ['entry/x.ets:1']} "
              "for r in b['rows']]}))\n")
-    m, inv, snap, _ = _pass_env(monkeypatch, every, blocked=35)
+    m, inv, snap, _ = _pass_env(monkeypatch, every, blocked=35, limit=5)
     inspection.run(m, inv, State(m), snap)
     rec = inspection.record_for(m, snap)
     assert rec["state"] == "done" and len(rec["rows"]) == 36 and sorted(rec["reached"]) == sorted(rec["rows"])
@@ -269,7 +269,7 @@ def test_a_session_still_answering_is_never_cut(monkeypatch):
 def test_a_pass_writes_answers_per_batch_and_the_record_keeps_them(monkeypatch):
     # 12 blocked list rows and a sampled worked one -> 2 batches; the stand-in writes answer-1.json only, then stops
     # answering: the limit ends it
-    m, inv, snap, _ = _pass_env(monkeypatch, WRITE_1 + "time.sleep(30)\n")
+    m, inv, snap, _ = _pass_env(monkeypatch, WRITE_1 + "time.sleep(300)\n", limit=5)
     inspection.run(m, inv, State(m), snap)
     rec = inspection.record_for(m, snap)
     assert rec["state"] == "done" and len(rec["reached"]) == 10 and len(rec["answers"]) == 10

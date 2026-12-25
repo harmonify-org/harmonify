@@ -1,4 +1,7 @@
+import pytest
 from harmonify.devices import iphone
+
+pytestmark = pytest.mark.posix  # iOS apps migrate only on a Mac; Linux runs these too, as the quicker check
 
 # `xcrun devicectl list devices --json-output` from a real iPhone 12 on iOS 18.7.8 (name changed), trimmed to the
 # fields read, beside a Simulator and a paired phone that isn't plugged in

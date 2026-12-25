@@ -1,5 +1,6 @@
 """The app runs on API 21 and up: a function newer than 21 only inside a real version guard. The compiler finds every
-other use (as a warning) once `strict_guards.js` stops it counting a try as a guard; `hmfy build` fails on them."""
+other use (as a warning) once `strict_guards.js` stops it counting a try as a guard; `hmfy build` fails on them.
+It runs on real phones too: `hmfy build` fails on a library built only for the emulator's processor."""
 
 from __future__ import annotations
 
@@ -7,6 +8,9 @@ import re
 from pathlib import Path
 
 MIN_API = 21
+PHONES = ("built for the emulator (x86_64) and not for real phones (arm64-v8a), where the app would crash: {libs}. Add "
+          "\"arm64-v8a\" to every abiFilters in the build-profile.json5 of the module that builds them, and keep the "
+          "others; a ready-made library needs its arm64-v8a file too")
 PRELOAD = Path(__file__).with_name("strict_guards.js")
 VALIDATOR = "openharmony/ets/build-tools/ets-loader/lib/fast_build/system_api/api_validator/api_validate_node.js"
 UPDATE = "harmonify can't apply its API guard check to these HarmonyOS tools; update harmonify"
@@ -85,3 +89,14 @@ def hap_min_api(hap: Path) -> int | None:
     except Exception:  # the agent makes the HAP: anything unreadable is None
         return None
     return v % 1000 if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def emulator_only(hap: Path) -> list[str]:
+    """The libraries a built HAP has for an x64 computer's emulator (x86_64) and not for a phone (arm64-v8a). By name:
+    a dependency's own libraries are there for both, whatever the app's abiFilters says."""
+    import zipfile
+
+    with zipfile.ZipFile(hap) as zf:
+        names = set(zf.namelist())
+    ours = (n.removeprefix("libs/x86_64/") for n in names if n.startswith("libs/x86_64/") and not n.endswith("/"))
+    return sorted(n for n in ours if f"libs/arm64-v8a/{n}" not in names)

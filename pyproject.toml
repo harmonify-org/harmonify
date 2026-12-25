@@ -28,7 +28,9 @@ packages = ["src/harmonify", "src/harmonify_tools"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-faulthandler_timeout = 90  # a hung test prints every thread's stack instead of a silent job timeout
+# the one time limit: a test still running after it is hung, so it prints every thread's stack and fails
+faulthandler_timeout = 600
+faulthandler_exit_on_timeout = true
 # faulthandler's watchdog is a thread, so Python 3.12+ warns on every pty.fork() (test_terminal, test_consent,
 # test_screen, test_setup_screens); the children exec at once, so nothing can deadlock there
 filterwarnings = ["ignore:This process .* is multi-threaded, use of forkpty\\(\\) may lead to deadlocks:DeprecationWarning"]

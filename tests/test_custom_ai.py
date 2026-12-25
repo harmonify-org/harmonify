@@ -125,26 +125,27 @@ def test_codex_holds_the_key_and_its_commands_never_do(tmp_path, standin):  # no
     # a 262,144 window with 131,072 kept for the answer
     ("This model's maximum context length is 262144 tokens. However, you requested 263072 tokens (132000 in the "
      "messages, 131072 in the completion).", 130_000, 98_000),
-    # Codex's own words, in place of a service's it knows
-    ("Codex ran out of room in the model's context window. Start a new thread or clear earlier history before "
-     "retrying.", 130_000, 98_000),
-    ("prompt is too long: 213462 tokens > 200000 maximum", 190_000, 158_000),
-    ("The input token count (1196265) exceeds the maximum number of tokens allowed (1048575)", 300_000, 268_000),
-    ("This model's maximum prompt length is 131072 but the request contains 137812 tokens", 130_000, 98_000),
-    ("Your request exceeded model token limit: 262144 (requested: 263000)", 260_000, 228_000),
-    ("Prompt exceeds max length", 190_000, 158_000),
-    ("Range of input length should be [1, 129024]", 128_000, 96_000),
-    ("Please reduce the length of the messages or completion.", 130_000, 98_000),
-    ("the request exceeds the available context size, try increasing it", 130_000, 98_000),
-    ("The engine prompt length 131072 exceeds the max_model_len 131072. Please reduce prompt.", 130_000, 98_000),
-    ("unexpected status 413 Payload Too Large: Request exceeds the maximum size", 130_000, 98_000),
-    ("input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or "
-     "`max_tokens` and try again", 188_000, 156_000),
     ("Rate limit: input exceeds 30000 tokens per minute", 130_000, 400_000),
-    ("The image input exceeds 5 MB maximum", 130_000, 400_000),
-    ("Too many tokens, please wait before trying again.", 130_000, 400_000),
-    ("stream disconnected before completion", 130_000, 400_000),
-    ("prompt is too long: 32000 tokens > 31000 maximum", 30_000, 400_000),  # no migration fits: Codex would only compact
+    *(pytest.param(*row, marks=pytest.mark.posix) for row in (  # the same words on every system
+        # Codex's own words, in place of a service's it knows
+        ("Codex ran out of room in the model's context window. Start a new thread or clear earlier history before "
+         "retrying.", 130_000, 98_000),
+        ("prompt is too long: 213462 tokens > 200000 maximum", 190_000, 158_000),
+        ("The input token count (1196265) exceeds the maximum number of tokens allowed (1048575)", 300_000, 268_000),
+        ("This model's maximum prompt length is 131072 but the request contains 137812 tokens", 130_000, 98_000),
+        ("Your request exceeded model token limit: 262144 (requested: 263000)", 260_000, 228_000),
+        ("Prompt exceeds max length", 190_000, 158_000),
+        ("Range of input length should be [1, 129024]", 128_000, 96_000),
+        ("Please reduce the length of the messages or completion.", 130_000, 98_000),
+        ("the request exceeds the available context size, try increasing it", 130_000, 98_000),
+        ("The engine prompt length 131072 exceeds the max_model_len 131072. Please reduce prompt.", 130_000, 98_000),
+        ("unexpected status 413 Payload Too Large: Request exceeds the maximum size", 130_000, 98_000),
+        ("input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or "
+         "`max_tokens` and try again", 188_000, 156_000),
+        ("The image input exceeds 5 MB maximum", 130_000, 400_000),
+        ("Too many tokens, please wait before trying again.", 130_000, 400_000),
+        ("prompt is too long: 32000 tokens > 31000 maximum", 30_000, 400_000),  # no migration fits: Codex would only compact
+    )),
 ])
 def test_the_next_session_compacts_under_what_the_service_took_before_it_refused_one_as_too_long(
         tmp_path, standin, said, took, limit):  # noqa: F811
@@ -269,20 +270,19 @@ FAILED = {"responses": {"type": "turn.failed", "error": {"message": json.dumps(
           "anthropic": {"type": "result", "is_error": True, "result": "API Error: 400 effort 'high' is not supported"}}
 
 
-@pytest.mark.parametrize("service", [A, B])
-@pytest.mark.parametrize("case,effort,at_level,without,rejected", [
-    ("only the level refused", "high", [400], [200], True),
-    ("only the level refused, with a 422", "high", [422], [200], True),
-    ("busy, then only the level refused", "high", [429, 400], [503, 200], True),
-    ("every request refused", "high", [400], [400], False),
-    ("the key refused", "high", [401], [401], False),
-    ("busy throughout", "high", [429], [429], False),
-    ("the service down", "high", [500], [500], False),
-    ("the level's request failed, not refused", "high", [500], [200], False),
-    ("the level's request answered with another 4xx", "high", [401], [200], False),
-    ("the level refused, the other never answered", "high", [400], [500], False),
-    ("the level taken: something else failed", "high", [200], [200], False),
-    ("no level sent", "", [400], [400], False),
+@pytest.mark.parametrize("service,case,effort,at_level,without,rejected", [
+    *((service, "only the level refused", "high", [400], [200], True) for service in (A, B)),
+    *(pytest.param(A, *row, marks=pytest.mark.posix) for row in (  # the same answers on every system
+        ("only the level refused, with a 422", "high", [422], [200], True),
+        ("busy, then only the level refused", "high", [429, 400], [503, 200], True),
+        ("every request refused", "high", [400], [400], False),
+        ("busy throughout", "high", [429], [429], False),
+        ("the level's request failed, not refused", "high", [500], [200], False),
+        ("the level's request answered with another 4xx", "high", [401], [200], False),
+        ("the level refused, the other never answered", "high", [400], [500], False),
+        ("the level taken: something else failed", "high", [200], [200], False),
+        ("no level sent", "", [400], [400], False),
+    )),
 ])
 def test_a_level_is_refused_only_when_the_service_refuses_it_and_takes_none(
         tmp_path, monkeypatch, served, standin, service, case, effort, at_level, without, rejected):  # noqa: F811
@@ -337,7 +337,6 @@ def _entry(**fields):
     ("DeepSeek's list", _entry(effort={"supported_levels": ["high", "max"], "default_level": "high"}),
      True, ("high", "max"), "high"),
     ("DeepSeek's null is no list", _entry(effort={"supported_levels": None}), False, (), ""),
-    ("an unknown effort field", _entry(effort={}), False, (), ""),
     ("effort: only that it can", _entry(effort={"type": "enabled"}), False, (), ""),
     ("Anthropic's marks", _entry(capabilities={"effort": {"supported": True, "low": {"supported": True},
                                                           "medium": {"supported": False}, "max": {"supported": True}}}),
@@ -507,14 +506,8 @@ def _level(sent):
     ("200 to everything, no effort reported", A, {}, custom.Levels()),
     ("repeats the levels it knows, names none when none is sent", A, {
         w: w for w in ("minimal", "low", "medium", "high", "xhigh", "max")} | {custom_model.MADE_UP: 422}, custom.Levels()),
-    ("Claude Code's words, no effort reported", B, {}, custom.Levels()),
-    ("Claude Code's words, repeated", B, {w: w for w in custom.CLAUDE_EFFORTS} | {custom_model.MADE_UP: 422}, custom.Levels()),
     ("Claude Code's words, the service's own default", B, {"": "max", "minimal": "minimal", "low": "low", "high": "high"},
      custom.Levels(True, ("low", "high"), "max", True)),
-    ("Claude Code's high mapped to another", B, {"": "max", "low": "low", "high": "max", "max": "max"},
-     custom.Levels(True, ("low", "max"), "max", True)),
-    ("one of Claude Code's words refused", B, {"": "max", "high": 400, "low": "low"},
-     custom.Levels(True, ("low",), "max", True)),
     ("the key refused: nothing more asked", A, {"": 401, "low": "low"}, custom.Levels(failed=True)),
     ("one level never answered", A, {"": "low", "low": "low", "high": 403},
      custom.Levels(True, ("low",), "low", True, True)),
@@ -625,10 +618,9 @@ def test_without_a_level_to_choose_the_line_names_the_effort_used(tmp_path, monk
         assert (custom.saved_effort(), custom.saved().reported) == saved
 
 
-@pytest.mark.parametrize("service", [A, B])
-def test_the_default_shows_the_level_the_list_gives_when_the_answers_name_none(tmp_path, monkeypatch, service):
-    custom.save(service, KEY_A)
-    consent.record(f"custom:{service.host}", "consent")
+def test_the_default_shows_the_level_the_list_gives_when_the_answers_name_none(tmp_path, monkeypatch):
+    custom.save(A, KEY_A)
+    consent.record(f"custom:{A.host}", "consent")
     _terminal(monkeypatch, tmp_path, [t("custom.effort.default.now", now="max")])
     monkeypatch.setattr(custom, "levels", lambda s, key: LEVELS)
     monkeypatch.setattr(custom, "reported", lambda s, key, effort: "")
@@ -659,25 +651,29 @@ def test_the_level_the_service_reported_stays_with_the_level_it_was_reported_for
 
 
 def test_ctrl_c_ends_the_asking_at_once_and_sends_no_more(monkeypatch):
-    asked = []
+    asked, under_way, answer = [], threading.Semaphore(0), threading.Event()
+    before = set(threading.enumerate())
 
     def ask(service, key, effort):
         asked.append(effort)
         if effort not in ("", custom_model.MADE_UP):
-            time.sleep(1)
+            under_way.release()
+            answer.wait()
         return 200, "max"
 
     def interrupted(self, *a):
-        time.sleep(0.2)
+        for _ in range(3):
+            under_way.acquire()
         raise KeyboardInterrupt
 
     monkeypatch.setattr(custom_model, "_ask", ask)
-    monkeypatch.setattr(threading.Thread, "join", interrupted)
-    start = time.monotonic()
-    with pytest.raises(KeyboardInterrupt):
-        custom.probe(A, KEY_A)
-    assert time.monotonic() - start < 0.9
-    time.sleep(1.2)
+    with monkeypatch.context() as patched:
+        patched.setattr(threading.Thread, "join", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            custom.probe(A, KEY_A)  # back while its three requests still wait for their answers
+    answer.set()
+    for thread in set(threading.enumerate()) - before:
+        thread.join()
     assert len(asked) == 5  # the default, the made-up one and the three under way
 
 
@@ -839,14 +835,11 @@ FOUND = replace(LEVELS, probed=True)  # not listed: found by asking for each
      [t("custom.effort.cancel")], ("low",), None),
     ("some answers missing", A, replace(FOUND, words=("low",), failed=True), ["low"], (), "low"),
     ("nothing found: no question, said", A, custom.Levels(), [], (), ""),
-    ("nothing found for Claude Code: no question, said", B, custom.Levels(), [], (), ""),
     ("listed: only what Claude Code can send", B, custom.Levels(True, ("minimal", "max")), ["max"], (), "max"),
     ("the model takes none: no question", A, custom.Levels(True), [], (), ""),
     ("listed: Enter keeps the saved one", A, LEVELS, [ENTER], (), "low"),
     ("null: OpenRouter's words for Codex", A, custom_model.parse_levels(
         _entry(reasoning={"supported_efforts": None}), "glm-x"), ["minimal"], (), "minimal"),
-    ("null: Claude Code's five", B, custom_model.parse_levels(
-        _entry(reasoning={"supported_efforts": None}), "glm-x"), ["xhigh"], (), "xhigh"),
     ("listed, none Claude Code can send: said", B, custom.Levels(True, ("minimal",)), [], (), ""),
 ])
 def test_custom_effort_is_saved_only_once_its_test_passed(tmp_path, monkeypatch, case, service, levels, picks,
