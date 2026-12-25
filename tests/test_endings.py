@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from harmonify import config, messages
+from harmonify.ai import custom
 from harmonify.cli import migrations
 from harmonify.cli.migrate import frame
 from harmonify.migration import agent_loop, endings, features, index, log, pause, records, stall
@@ -42,7 +43,7 @@ def test_classification(tmp_path):
     said = json.dumps({"type": "assistant", "message": {"content": [
         {"type": "text", "text": "rate limit reached, please log in"}]}})
     assert classify([_rejected(1792438800), json.dumps(failed)], 1, failed) == (
-        "usage-limit", {"resets_at": 1792438800})  # the event wins over the limit's words
+        "usage-limit", {"resets_at": 1792438800, "text": failed["result"]})  # the event wins over the limit's words
     assert classify([json.dumps(failed)], 1, failed)[0] == "plan-limit"
     assert classify([auth], 1)[0] == "logged-out"
     assert classify(["error: unknown option '--effort'"], 1, reachable=False)[0] == "network"
@@ -255,6 +256,46 @@ def test_a_wait_follows_the_wall_clock(tmp_path, monkeypatch):
     slept = _clock(monkeypatch, jump=3000)
     pause.wait(m, "usage-limit", {"resets": time.time() + 3540}, lambda: True, [3600])
     assert sum(slept) == 600 and max(slept) <= pause.STEP  # the 3000 s asleep count: 10 min slept, not 60
+
+
+def test_a_usage_limit_without_a_reset_shows_what_the_ai_answered(tmp_path, monkeypatch):
+    """A service of the user's own answering 429 pauses with what it answered, short, never "usage limit reached";
+    the whole message goes to the log, and an older pause without it reads as before."""
+    own = custom.CustomCodex(custom.Service("https://openrouter.ai/api/v1", "responses", "z-ai/glm-5.4"))
+    said = "exceeded retry limit, last status: 429 Too Many Requests, request id: 0123456789abcdef-XYZ"
+    stream = tmp_path / "s.jsonl"
+    stream.write_text(json.dumps({"type": "turn.failed", "error": {"message": said}}) + "\n")
+    ending, info = endings.classify(stream, 1, endings.ended(stream, own), lambda: True, own)
+    assert ending == "usage-limit" and info["text"] == said
+    waits = []
+    monkeypatch.setattr(pause, "wait", lambda m_, cause, params, *a, **k: waits.append((cause, params)))
+    agent_loop._wait_after(mig(tmp_path), ending, info, None, "", "", "", "")
+    (cause, params), = waits
+    assert cause == "usage-limit" and params["said"] == said  # pause.wait logs its params: the whole message
+    shown = pause.cause_text(cause, params, "en")
+    assert shown.startswith("429 Too Many Requests · Next try at ") and "request" not in shown
+    assert pause.cause_text(cause, {"retry": params["retry"]}, "en").startswith("Usage limit reached · Next try at ")
+    state = State(mig(tmp_path / "s"), "Cool")
+    state.pause = Paused(cause, params, time.time(), params["retry"])
+    assert any(shown in line for line in frame(state, 80, 40, None))  # one line on an 80-column screen
+    # Claude Code's 429 (a service of the user's own in Anthropic's format) the same way
+    error = json.dumps({"type": "assistant", "error": "rate_limit", "message": {"content": [
+        {"type": "text", "text": "API Error: Request rejected (429) · try again later"}]}})
+    failed = {"type": "result", "is_error": True, "result": "API Error: Request rejected (429) · try again later"}
+    stream.write_text(error + "\n" + json.dumps(failed) + "\n")
+    ending, info = endings.classify(stream, 1, endings.ended(stream), lambda: True)
+    assert ending == "usage-limit" and pause.answered(info["text"]) == "429 Too Many Requests"
+
+
+@pytest.mark.parametrize("said, short", [
+    ("exceeded retry limit, last status: 429 Too Many Requests, request id: 0123456789abcdef-XYZ",
+     "429 Too Many Requests"),
+    ("API Error: Request rejected (429) · try again later",
+     "429 Too Many Requests"),
+    ("You've hit your usage limit. Upgrade to Pro or try again later.", "")])
+def test_what_the_ai_answered_is_shown_as_its_http_status(said, short):
+    """An HTTP status by its code and name; a plan's own limit keeps harmonify's sentence."""
+    assert pause.answered(said) == short
 
 
 def test_states(tmp_path):

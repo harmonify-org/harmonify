@@ -101,6 +101,7 @@ class CodexLog:
         self.since: list[Counts] = []  # the requests recorded after the last count
         self.beyond = Counts()  # recorded tokens no count holds: the foreground compactions'
         self.compactions = 0
+        self.largest = 0  # the input of the largest request the service took
         self.unknown = False
 
     def feed(self, ev: dict) -> None:
@@ -120,6 +121,8 @@ class CodexLog:
         if (u := _codex(info.get("total_token_usage") if isinstance(info, dict) else None)) is None:
             self.unknown = True
             return
+        if last := _codex(info.get("last_token_usage")):
+            self.largest = max(self.largest, last[0])
         now = Counts(self.total.turns, *u, self.total.turns)
         if now != self.total:  # a token_count repeated with the same sums is no new request
             old = dataclasses.astuple(self.total)[1:5]

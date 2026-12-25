@@ -715,6 +715,7 @@ class Codex(backend.Backend):
     oldest = tested.OLDEST
     efforts = ("low", "medium", "high", "xhigh", "max")
     sandboxed, login_text = True, "codex login"  # Mailbox routing; confinement is verified before each round.
+    settings = (*backend.Backend.settings, "fast")
 
     def __init__(self) -> None:
         self.reader = Reader()

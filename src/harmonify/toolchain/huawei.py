@@ -493,6 +493,10 @@ def warm(tl: Tools, backend: object) -> None:
                     files.remove_tree(h, name)
         work = Path(tempfile.mkdtemp(prefix=".warmup-", dir=h))
         try:
+            if os.name == "nt":  # mkdtemp's folder takes nothing from the build home, so not the build box's entry
+                from harmonify.system import win32
+
+                win32.inherit(work)
             app = work / "app"
             shutil.copytree(TEMPLATE, app, ignore=shutil.ignore_patterns("build"))
             # harmonify's certificates; in the build box with npm too: a fresh build home installs pnpm

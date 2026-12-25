@@ -42,6 +42,7 @@ from harmonify import config, messages, setup, signing  # noqa: E402
 from harmonify.ai import backend as ai_backend, codex  # noqa: E402
 from harmonify.ai import claude_code  # noqa: E402
 from harmonify.ai.claude_code import ClaudeCode  # noqa: E402
+from harmonify.ai.custom import model as custom_model  # noqa: E402
 from harmonify.agent.hmfy import settings  # noqa: E402
 from harmonify.devices import emulator, phone_state, servers, simulator  # noqa: E402
 from harmonify.migration import agent_loop  # noqa: E402
@@ -297,6 +298,10 @@ def isolate(tmp_path, monkeypatch, request):
     monkeypatch.setattr(network, "region_is_china", lambda: False)
     monkeypatch.setattr(network, "connect_ms", lambda url: None)  # never a real connection to an AI tool's host
     monkeypatch.setattr(network, "probe_all", lambda hosts: {})  # nor to the download servers, before every run
+    # nor to a customer's own AI service: only to a stand-in on this computer
+    listed = custom_model._listed
+    monkeypatch.setattr(custom_model, "_listed", lambda s, key: listed(s, key) if s.host == "127.0.0.1" else (None, True))
+    monkeypatch.setattr(custom_model, "_LIMITS", {})
     network.forget()
     network._direct.clear()
     # the required setup steps would route every in-process migrate into setup (marking them instead fails: a test

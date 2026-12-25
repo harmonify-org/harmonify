@@ -433,20 +433,14 @@ def _ai(ai: str | None = None, starting: bool = False) -> list[Line]:
         state = b.live(fresh=True)
     except config.ConfigError as e:  # a provider variable, a login in its settings, or a status it can't tell
         return _fail(_text(e), "")
-    if not state.ok and b.name == "custom":  # no address, model or passed test yet
-        return _fail(t("ai.custom.unset"), t("ai.custom.unset.fix"))
     if not state.ok:
-        return _fail(t("ai.logged_out", tool=b.tool), t("ai.logged_out.fix", command=b.customer_login_text()))
+        return _fail(t(b.wording("ai.logged_out"), tool=b.tool),
+                     t(b.wording("ai.logged_out.fix"), command=b.customer_login_text()))
     # its company settings and doctor read next: a login is no use without them
     checked = _codex(b) if b.driver == "codex" else []
     if any(line.mark == "fail" for line in checked):
         return checked
-    if b.name == "custom":  # the customer's own AI service: what it is, its key by presence, and what wasn't tested
-        s = b.service  # type: ignore[attr-defined]
-        return [*_ok(t("ai.ok.custom", tool=b.tool, version=version, how=b.how_words(state.how))),
-                *_ok(t("ai.custom.key.saved" if s.key else "ai.custom.key.none", host=s.host)),
-                Line("warn", t("ai.custom.no_images" if not s.images else "ai.custom.untested", model=s.model)), *checked]
-    lines = _ok(t("ai.ok", tool=b.tool, version=version, how=b.how_words(state.how, state.source, state.plan)))
+    lines = [Line(mark, text) for mark, text in b.about(version, state)]
     if state.both:  # which of the two the runs use, and how to change it
         choice, other = ("api_key", "subscription") if state.how in ai_backend.KEY_KINDS else ("subscription", "api_key")
         lines += _ok(t("ai.login_both", tool=b.tool, name=b.login_var("api_key_env"),

@@ -334,8 +334,7 @@ class Inventory:
         self.m, self.run, self.model, self.effort, self.stopping = m, run, model, effort, stopping
         self.state = state  # the run's screen state: its status line follows the session that runs
         self.backend_name = backend_name
-        # its own: no round state (reader, current) shared with the rounds'; a custom service's is the migration's own
-        self.backend = ai.of(ai.record(m)) if backend_name == "custom" else ai.get(backend_name)
+        self.backend = ai.get(backend_name).for_migration(m)  # its own: no round state shared
         self.current: _Pass | None = None
         self._units = itertools.count(1)
         # (reason, text) the loop ends the run with, as on a round's: codex-check when a pass couldn't start (the AI
@@ -344,6 +343,7 @@ class Inventory:
         self.run_end: tuple[str, str] | None = None
         self.ended = ""  # the last list pass's ending: one in WAITED waits before its retry
         self.resets_at: object = None  # a usage limit's reset, as the AI tool said it
+        self.said = ""  # a usage limit's words, as the AI tool said them
         self.no_pass_yet = True  # no pass started in this run yet: a failed list is an earlier run's (_again)
 
     def running(self) -> bool:
@@ -443,7 +443,7 @@ class Inventory:
         from harmonify.migration.agent_loop import NETWORK_GAPS
 
         if ending == "usage-limit":
-            agent_loop._wait_usage_limit(self.m, self.resets_at, state, event)
+            agent_loop._wait_usage_limit(self.m, self.resets_at, state, event, self.said)
         else:
             pause.wait(self.m, ending, {}, self._reachable, NETWORK_GAPS[-1:] if again else NETWORK_GAPS, state,
                        event=event)
@@ -499,6 +499,7 @@ class Inventory:
             ending, info = endings.classify(cur.stream, code, endings.ended(cur.stream, self.backend), lambda: True,
                                             self.backend)
             self.resets_at = info.get("resets_at")  # a usage limit's: wait_out waits until it
+            self.said = str(info.get("text") or "")
             why = "" if ending == "normal" else f"it ended with an error: {info.get('text') or ending}"[:200]
         LOG.info(f"{what} ended: {ending}" + (f": {why}" if why else ""), extra={"cut": 400})
         self._close(cur, code, ending, "", 0, why)
@@ -789,7 +790,7 @@ class Inventory:
         elif ending in WAITED:  # a cut (harmonify ended it, or the tool gave up), a usage limit or a busy service
             outcome = "retry"
             self._state(cur.name, "retry", "", cur.tried - 1)
-            self.resets_at = info.get("resets_at")
+            self.resets_at, self.said = info.get("resets_at"), str(info.get("text") or "")
         elif ending in (*endings.STOPS, "plan-limit"):  # the account: the run ends on it, as on a round's
             try:
                 login = backend.login_kind(self.m)

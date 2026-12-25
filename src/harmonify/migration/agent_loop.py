@@ -344,8 +344,7 @@ def run(m: Migration, record: dict[str, object], signer: signing.Signer | None, 
                 layout.write_record(m, saved | {"format": layout.OPEN_FORMAT, "harmonify": _version()})
             try:
                 model, effort = run_settings(m)  # after the reconcile, which may have replaced the model
-                if backend.name == "custom":  # its backend holds its service: the reconciled record's, model included
-                    backend = ai.of(saved)
+                backend = backend.for_migration(m)  # as the reconciled record says, model included
                 outcome = _run(m, model, signer, bundle, phones.source if phones else _source(record), state,
                                accounts, phones, backend=backend, effort=effort, tool_version=tool_version, left=left,
                                steps=steps)
@@ -451,7 +450,7 @@ def _run(m: Migration, model: str, signer: signing.Signer | None, bundle: str, s
         phones = phones or Phones(hm_serial(), source)
         phones.m, phones.state = m, state
         phones.save_answers()  # step 0's replace answers, now under the run lock
-        said = backend.service.reported if backend.name == "custom" else ""  # type: ignore[attr-defined]
+        said = backend.reported
         LOG.info(f"model {model}, effort {effort or 'none sent'}"
                  f"{f' (the service reported {said} at setup)' if said else ''}, HarmonyOS phone {phones.hm or 'none yet'}, source device "
                  f"{phones.source or 'none yet'}")
@@ -695,8 +694,7 @@ def _record_start(m: Migration, backend: Backend, model: str, effort: str, tool_
     last = [r for r in records.read(m) if r.get("type") == "run-start" and r.get("source") == "emulator"]
     records.append(m, "run-start", sync=True, harmonify=_version(), ai=backend.name, login=backend.login_kind(m),
                    tool_version=tool_version or "?", model=model, effort=effort, hm_serial=serial, source=source,
-                   # the customer's own AI service this run is on: status names its host from here
-                   **({"custom": backend.service.record()} if backend.name == "custom" else {}),  # type: ignore[attr-defined]
+                   **backend.recorded(),  # status names the customer's own AI service from here
                    **extra)
     return bool(extra) and bool(last) and last[-1].get("avd_home") != extra["avd_home"]
 
@@ -1753,7 +1751,7 @@ def _wait_after(m: Migration, ending: str, info: dict, state: State, event: str,
         tries = {"attempts": info["attempts"]} if info.get("attempts") else {}
         pause.wait(m, "retry", {"text": text, **tries}, lambda: True, (crash_wait,), state, event=event)
     elif ending == "usage-limit":
-        _wait_usage_limit(m, info.get("resets_at"), state, event)
+        _wait_usage_limit(m, info.get("resets_at"), state, event, str(info.get("text") or ""))
     elif ending in ("network", "ai-busy"):
         # the first wait checks at growing gaps; while the network stays away, a round every 5 minutes
         gaps = NETWORK_GAPS[-1:] if waited == ending else NETWORK_GAPS
@@ -1920,9 +1918,10 @@ def _disk_low(m: Migration, state: State) -> bool:
     return True
 
 
-def _wait_usage_limit(m: Migration, resets_at: object, state: State, event: str = "") -> None:
+def _wait_usage_limit(m: Migration, resets_at: object, state: State, event: str = "", said: str = "") -> None:
     """Until the reset plus a margin; a reset already past waits the margin, a missing one NO_RESET. The screen
-    shows the reset, or for those two harmonify's next try (never as the reset)."""
+    shows the reset, or for those two harmonify's next try (never as the reset) with what the AI tool `said`: without
+    a reset harmonify can't tell a limit from a refusal for now (a service's 429)."""
     now = time.time()
     reset = float(resets_at) if isinstance(resets_at, (int, float)) and not isinstance(resets_at, bool) else None
     if reset is not None and not (math.isfinite(reset) and reset < now + 8 * 86400):  # a weekly limit at most
@@ -1931,6 +1930,6 @@ def _wait_usage_limit(m: Migration, resets_at: object, state: State, event: str 
         RESET_MARGIN if reset is not None else NO_RESET
     # by the AI's name only with its reset: without one it may be a service of the user's own refusing
     params = {"resets": reset, "ai": state.activity.backend.shown} if reset is not None and reset > now else \
-        {"retry": now + seconds}
+        {"retry": now + seconds, **({"said": masking.active().text(said)[:300]} if said else {})}
     pause.wait(m, "usage-limit", params, lambda: True, [seconds], state, event=event)
 

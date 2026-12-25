@@ -15,6 +15,7 @@ import pytest
 
 from harmonify import config, consent, masking, terminal
 from harmonify.ai import backend, claude_code, custom
+from harmonify.ai.custom import model as custom_model, service as custom_service
 from harmonify.cli import custom_flow
 from harmonify.messages import t
 from harmonify.system import secret_store
@@ -70,11 +71,11 @@ def test_a_key_is_only_ever_given_to_the_host_it_was_entered_for():
     # the password store is one per account, shared by every settings folder: another folder's key for another host
     # is refused here by the host stored with it
     custom.save(A, KEY_A)
-    secret_store.put(custom.SECRET, f"{B.host}\n{KEY_B}")
+    secret_store.put(custom_service.SECRET, f"{B.host}\n{KEY_B}")
     with pytest.raises(config.ConfigError):
         custom.key_of(backend.of(_run(A)).service)
     # a run that started without a key gets the one entered for its host since (what a refused key's pause asks for)
-    secret_store.put(custom.SECRET, f"{A.host}\n{KEY_A}")
+    secret_store.put(custom_service.SECRET, f"{A.host}\n{KEY_A}")
     assert KEY_A in backend.of(_run(replace(A, key=False))).login_env(None).values()
     # a store that refuses the new key leaves the service that worked with its own key
     def refused(name, value):
@@ -118,6 +119,60 @@ def test_codex_holds_the_key_and_its_commands_never_do(tmp_path, standin):  # no
     b.prepare_round(m)
     assert "env_key" not in _table(b.command(m, A.model, ""), f"model_providers.{custom.PROVIDER}")
     assert backend.CUSTOM_KEY_VAR not in b.env(m)
+
+
+@pytest.mark.parametrize("said,took,limit", [
+    # a 262,144 window with 131,072 kept for the answer
+    ("This model's maximum context length is 262144 tokens. However, you requested 263072 tokens (132000 in the "
+     "messages, 131072 in the completion).", 130_000, 98_000),
+    # Codex's own words, in place of a service's it knows
+    ("Codex ran out of room in the model's context window. Start a new thread or clear earlier history before "
+     "retrying.", 130_000, 98_000),
+    ("prompt is too long: 213462 tokens > 200000 maximum", 190_000, 158_000),
+    ("The input token count (1196265) exceeds the maximum number of tokens allowed (1048575)", 300_000, 268_000),
+    ("This model's maximum prompt length is 131072 but the request contains 137812 tokens", 130_000, 98_000),
+    ("Your request exceeded model token limit: 262144 (requested: 263000)", 260_000, 228_000),
+    ("Prompt exceeds max length", 190_000, 158_000),
+    ("Range of input length should be [1, 129024]", 128_000, 96_000),
+    ("Please reduce the length of the messages or completion.", 130_000, 98_000),
+    ("the request exceeds the available context size, try increasing it", 130_000, 98_000),
+    ("The engine prompt length 131072 exceeds the max_model_len 131072. Please reduce prompt.", 130_000, 98_000),
+    ("unexpected status 413 Payload Too Large: Request exceeds the maximum size", 130_000, 98_000),
+    ("input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or "
+     "`max_tokens` and try again", 188_000, 156_000),
+    ("Rate limit: input exceeds 30000 tokens per minute", 130_000, 400_000),
+    ("The image input exceeds 5 MB maximum", 130_000, 400_000),
+    ("Too many tokens, please wait before trying again.", 130_000, 400_000),
+    ("stream disconnected before completion", 130_000, 400_000),
+    ("prompt is too long: 32000 tokens > 31000 maximum", 30_000, 400_000),  # no migration fits: Codex would only compact
+])
+def test_the_next_session_compacts_under_what_the_service_took_before_it_refused_one_as_too_long(
+        tmp_path, standin, said, took, limit):  # noqa: F811
+    custom.save(A, KEY_A)
+    custom_model._LIMITS[A.url, A.model] = custom_model.Limits(1_048_576, 943_718)  # what its list says
+    m, b = migration(tmp_path), backend.get("custom")
+    m.sessions.mkdir(parents=True)
+    doctor(standin, provider=b.model_provider)
+    sid, stream = "01a23f3c-fa63-7e20-8c47-6e016d4e1f4f", m.sessions / "features-1.jsonl"
+    stream.write_text("".join(json.dumps(e) + "\n" for e in (
+        {"type": "thread.started", "thread_id": sid}, {"type": "turn.failed", "error": {"message": said}})))
+    log = b.home() / f"sessions/2026/10/26/rollout-2026-10-26T15-30-10-{sid}.jsonl"
+    log.parent.mkdir(parents=True)
+    total = 0
+    with log.open("w") as f:  # Codex's own log: each request's input, then the zero it writes when it knows the refusal
+        for n in (20_000, took, 0):
+            usage = {"input_tokens": n, "cached_input_tokens": 0, "output_tokens": 10}
+            total += n
+            f.write(json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": {
+                "total_token_usage": usage | {"input_tokens": total}, "last_token_usage": usage}}}) + "\n")
+    b.session_started(m, stream)
+    b.after_round(m, None, stream, "inventory", 1)
+    again = backend.get("custom")  # another process, another kind of session: from the migration's own records
+    with masking.activate(masking.Mask()):
+        again.prepare_round(m)
+        assert _table(again.command(m, A.model, ""), "model_auto_compact_token_limit") == limit
+    custom_model._LIMITS[A.url, "larger"] = custom_model.Limits(1_048_576, 943_718)
+    assert custom.CustomCodex(replace(A, model="larger")).compact_at(m) == 400_000  # another model's refusals aren't its own
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Claude Code's own sandbox: Linux and macOS")
@@ -240,7 +295,7 @@ def test_a_level_is_refused_only_when_the_service_refuses_it_and_takes_none(
     server = served(answer)
     custom.save(replace(service, url=f"http://127.0.0.1:{server.server_port}"), KEY_A)
     doctor(standin, provider=custom.PROVIDER)
-    monkeypatch.setattr(custom, "BUSY_PAUSES", (0, 0))
+    monkeypatch.setattr(custom_model, "BUSY_PAUSES", (0, 0))
     monkeypatch.setattr(custom, "_session", lambda argv, env, cwd: (json.dumps(FAILED[service.format]) + "\n", ""))
     with masking.activate(masking.Mask()):
         tried = backend.get("custom").try_out(effort)
@@ -257,7 +312,7 @@ def test_codex_tests_the_service_at_the_chosen_level(tmp_path, monkeypatch, stan
     custom.save(A, KEY_A)
     doctor(standin, provider=custom.PROVIDER)
     sent = []
-    monkeypatch.setattr(custom, "_ask", lambda service, key, effort: (0, ""))  # never a.example.com itself
+    monkeypatch.setattr(custom_model, "_ask", lambda service, key, effort: (0, ""))  # never a.example.com itself
     monkeypatch.setattr(custom, "_session", lambda argv, env, cwd: sent.append(argv) or ("", "no answer"))
     b = backend.get("custom")
     with masking.activate(masking.Mask()):
@@ -306,7 +361,7 @@ def _entry(**fields):
     ("not an object", ["glm-x"], False, (), ""),
 ])
 def test_the_effort_levels_come_from_the_model_list_shapes_services_publish(case, body, known, words, default):
-    assert custom.parse_levels(body, "glm-x") == custom.Levels(known, words, default), case
+    assert custom_model.parse_levels(body, "glm-x") == custom.Levels(known, words, default), case
 
 
 class _Service(http.server.BaseHTTPRequestHandler):
@@ -375,12 +430,67 @@ def test_the_levels_are_read_from_the_service_own_address_with_its_key(served, m
     assert service.got[:3] == [("/v1/models", f"Bearer {KEY_A}"),
                                ("/anthropic/v1/models?limit=1000", f"Bearer {KEY_B}"),  # Anthropic's pages: its most
                                ("/v1/models", None)]
-    monkeypatch.setattr(custom, "LOOKUP", 1)
+    monkeypatch.setattr(custom_model, "LOOKUP", 1)
     for path in ("refused", "garbage", "deep", "slow", "moved", "busy", "broken"):
         assert custom.levels(replace(responses, url=f"{base}/{path}"), KEY_A) == custom.Levels(
             failed=path in ("slow", "busy", "broken")), path
     assert custom.levels(replace(responses, url="http://127.0.0.1:1/v1"), KEY_A) == custom.Levels(failed=True)  # nothing there
     assert other.got == []  # the redirect was never followed
+
+
+@pytest.mark.parametrize("case,entry,takes,at", [
+    # takes: the longest conversation the service takes beside the room it keeps for the answer
+    ("OpenRouter's, the reported model", {"context_length": 1_048_576, "top_provider": {
+        "context_length": 1_048_576, "max_completion_tokens": 943_718}}, 1_048_576 - 131_072, 400_000),
+    ("DeepSeek's own, at its highest effort", {"context_window": 1_048_576, "max_output_tokens": 393_216},
+     1_048_576 - 131_072, 400_000),
+    ("answers up to 65,536 tokens", {"context_length": 262_144, "max_output_tokens": 65_536}, 262_144 - 65_536, 164_608),
+    ("answers as long as the window", {"context_length": 262_144, "max_output_length": 262_144}, 262_144 - 131_072, 99_072),
+    ("GLM-5.1's default of 65,536", {"context_length": 202_752, "max_completion_tokens": 131_072}, 202_752 - 65_536, 69_376),
+    ("vLLM's, no answer length", {"max_model_len": 131_072}, 65_536, 50_000),
+    ("the provider behind it takes less", {"context_length": 1_048_576, "top_provider": {"context_length": 262_144}},
+     262_144 - 131_072, 99_072),
+    ("no size", {"max_output_tokens": 65_536}, 262_144 - 131_072, 99_072),
+    ("sizes harmonify can't read", {"context_length": "1M", "context_window": 128, "context_size": None, "top_provider": []},
+     262_144 - 131_072, 99_072),
+    ("too small to migrate with", {"context_length": 65_536}, 65_536, 50_000),
+])
+def test_a_session_is_shortened_before_the_service_refuses_it(case, entry, takes, at):
+    limits = custom_model.parse_limits(_entry(**entry), "glm-x")
+    assert limits.compact_at() == at < takes
+    assert custom_model.parse_limits(_entry(**entry), "glm-y") == custom_model.Limits()  # never another model's
+
+
+def test_a_migrations_sessions_learn_the_models_size_from_the_services_list(served, tmp_path, monkeypatch, standin):  # noqa: F811
+    """Read before the first session, once per command, and again while the service doesn't answer."""
+    status = [503]
+    entry = json.dumps(_entry(context_length=262_144, max_output_tokens=65_536)).encode()
+    service = served(lambda h: (status[0], {}, entry))
+    base, m = f"http://127.0.0.1:{service.server_port}", migration(tmp_path)
+    codex_on, claude_on = replace(A, url=f"{base}/v1", key=False), replace(B, url=base, model="glm-x", key=False)
+    doctor(standin, provider=custom.PROVIDER)
+
+    def compacts_at():
+        b = custom.CustomCodex(codex_on)
+        b.prepare_round(m)
+        return _table(b.command(m, codex_on.model, ""), "model_auto_compact_token_limit")
+
+    assert compacts_at() == 99_072  # no answer: as for a list without a size
+    status[0] = 200
+    assert compacts_at() == compacts_at() == 164_608
+    assert [path for path, _ in service.got] == ["/v1/models", "/v1/models"]
+    # Claude Code knows its own answers' length: it gets the size with a little off, 400,000 at the most to compact in
+    b = custom.CustomClaude(claude_on)
+    names = ("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+    assert [b.env(None).get(n) for n in names] == [None, None]  # the setup test asks for no list
+    for size, want in ((262_144, ["254144", "254144"]), (1_048_576, ["1040576", "400000"]), (100_000, ["92000", "92000"]),
+                       (99_999, [None, "400000"])):  # too small: Claude Code would give up, whatever the service takes
+        custom_model._LIMITS.clear()
+        entry = json.dumps(_entry(context_length=size)).encode()
+        assert [b.env(m).get(n) for n in names] == want
+    custom_model._LIMITS.clear()
+    status[0] = 404
+    assert [b.env(m).get(n) for n in names] == [None, "400000"]
 
 
 def _level(sent):
@@ -396,9 +506,9 @@ def _level(sent):
     ("only the default reported", A, {"": "high"}, custom.Levels(True, (), "high", True)),
     ("200 to everything, no effort reported", A, {}, custom.Levels()),
     ("repeats the levels it knows, names none when none is sent", A, {
-        w: w for w in ("minimal", "low", "medium", "high", "xhigh", "max")} | {custom.MADE_UP: 422}, custom.Levels()),
+        w: w for w in ("minimal", "low", "medium", "high", "xhigh", "max")} | {custom_model.MADE_UP: 422}, custom.Levels()),
     ("Claude Code's words, no effort reported", B, {}, custom.Levels()),
-    ("Claude Code's words, repeated", B, {w: w for w in custom.CLAUDE_EFFORTS} | {custom.MADE_UP: 422}, custom.Levels()),
+    ("Claude Code's words, repeated", B, {w: w for w in custom.CLAUDE_EFFORTS} | {custom_model.MADE_UP: 422}, custom.Levels()),
     ("Claude Code's words, the service's own default", B, {"": "max", "minimal": "minimal", "low": "low", "high": "high"},
      custom.Levels(True, ("low", "high"), "max", True)),
     ("Claude Code's high mapped to another", B, {"": "max", "low": "low", "high": "max", "max": "max"},
@@ -409,9 +519,9 @@ def _level(sent):
     ("one level never answered", A, {"": "low", "low": "low", "high": 403},
      custom.Levels(True, ("low",), "low", True, True)),
     ("may only repeat the request: that never answered", A, {
-        w: w for w in ("low", "high")} | {"": "high", custom.MADE_UP: 403}, custom.Levels(failed=True)),
+        w: w for w in ("low", "high")} | {"": "high", custom_model.MADE_UP: 403}, custom.Levels(failed=True)),
     ("only repeats the request, its default filled in", A, {"": "medium"} | {
-        w: w for w in ("minimal", "low", "medium", "high", "xhigh", "max", custom.MADE_UP)},
+        w: w for w in ("minimal", "low", "medium", "high", "xhigh", "max", custom_model.MADE_UP)},
      custom.Levels()),
 ])
 def test_a_level_counts_only_when_the_service_reports_that_same_level_back(served, case, service, answers, want):
@@ -428,10 +538,10 @@ def test_a_level_counts_only_when_the_service_reports_that_same_level_back(serve
     asked = [_level(sent) for _, _, sent in server.got]
     if answers.get("", 401) == 401:  # refused, or no level named: nothing more to learn
         assert asked == [""]
-    elif custom.MADE_UP in answers:
-        assert asked == ["", custom.MADE_UP]
+    elif custom_model.MADE_UP in answers:
+        assert asked == ["", custom_model.MADE_UP]
     else:
-        assert asked[:2] == ["", custom.MADE_UP] and sorted(asked[2:]) == sorted(custom.PROBED[service.format])
+        assert asked[:2] == ["", custom_model.MADE_UP] and sorted(asked[2:]) == sorted(custom_model.PROBED[service.format])
     for path, key, sent in server.got:  # the tool's own endpoint, the key, and nothing of a project
         assert (path, key) == ("/v1/responses" if service.format == "responses" else "/v1/v1/messages", f"Bearer {KEY_A}")
         assert sent.pop("input", None) == "hi" or sent.pop("messages") == [{"role": "user", "content": "hi"}]
@@ -451,7 +561,7 @@ def test_a_busy_service_is_asked_again_and_a_redirect_never_gets_the_key(served,
 
     server = served(answer)
     base = replace(A, url=f"http://127.0.0.1:{server.server_port}")
-    monkeypatch.setattr(custom, "BUSY_PAUSES", (0, 0))
+    monkeypatch.setattr(custom_model, "BUSY_PAUSES", (0, 0))
     assert custom.probe(base, KEY_A) == custom.Levels(True, ("low", "max"), "max", True)
     assert custom.reported(base, KEY_A, "medium") == "max"  # asked for one level, given another
     assert custom.probe(replace(base, url=base.url + "/moved"), KEY_A) == custom.Levels(failed=True) and other.got == []
@@ -553,7 +663,7 @@ def test_ctrl_c_ends_the_asking_at_once_and_sends_no_more(monkeypatch):
 
     def ask(service, key, effort):
         asked.append(effort)
-        if effort not in ("", custom.MADE_UP):
+        if effort not in ("", custom_model.MADE_UP):
             time.sleep(1)
         return 200, "max"
 
@@ -561,7 +671,7 @@ def test_ctrl_c_ends_the_asking_at_once_and_sends_no_more(monkeypatch):
         time.sleep(0.2)
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(custom, "_ask", ask)
+    monkeypatch.setattr(custom_model, "_ask", ask)
     monkeypatch.setattr(threading.Thread, "join", interrupted)
     start = time.monotonic()
     with pytest.raises(KeyboardInterrupt):
@@ -635,6 +745,8 @@ def test_setup_saves_a_service_only_once_its_test_passed(tmp_path, monkeypatch, 
         def refused(name, value):
             raise secret_store.SecretStoreError("cancelled")
         monkeypatch.setattr(secret_store, "put", refused)
+    monkeypatch.setattr(backend, "_LIVE", {})
+    custom.backend().live()  # as setup and doctor look at each AI first, in the same command
     assert custom_flow.run() is saves, case
     assert tests == looked[1:] == looked[:1] == ([] if tried is None else ["b.example.com"])  # never before the consent for that host
     assert consent.given("custom:b.example.com", "consent") is (consents == YES)
@@ -643,6 +755,7 @@ def test_setup_saves_a_service_only_once_its_test_passed(tmp_path, monkeypatch, 
         assert (now.url, now.format, now.model, now.images) == (B.url, B.format, B.model, confirms is None)
         assert custom.key_of(now) == KEY_B
         assert now.reported == ""
+        assert t("ai.how.custom", model=B.model, host=B.host) in consent.text(f"custom:{B.host}", "ack")
         assert custom.saved_effort() == ""  # another service: the level chosen for the one before isn't carried over
     elif before:
         assert settings.read_text(encoding="utf-8") == was
@@ -730,9 +843,9 @@ FOUND = replace(LEVELS, probed=True)  # not listed: found by asking for each
     ("listed: only what Claude Code can send", B, custom.Levels(True, ("minimal", "max")), ["max"], (), "max"),
     ("the model takes none: no question", A, custom.Levels(True), [], (), ""),
     ("listed: Enter keeps the saved one", A, LEVELS, [ENTER], (), "low"),
-    ("null: OpenRouter's words for Codex", A, custom.parse_levels(
+    ("null: OpenRouter's words for Codex", A, custom_model.parse_levels(
         _entry(reasoning={"supported_efforts": None}), "glm-x"), ["minimal"], (), "minimal"),
-    ("null: Claude Code's five", B, custom.parse_levels(
+    ("null: Claude Code's five", B, custom_model.parse_levels(
         _entry(reasoning={"supported_efforts": None}), "glm-x"), ["xhigh"], (), "xhigh"),
     ("listed, none Claude Code can send: said", B, custom.Levels(True, ("minimal",)), [], (), ""),
 ])

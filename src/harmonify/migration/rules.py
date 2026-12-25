@@ -80,16 +80,7 @@ def current(name: str | None = None) -> dict[str, object]:
         login = ai.get(name).login_kind(None)  # "" while signed out or unknown: doctor says why
     except config.ConfigError:
         login = ""
-    if name == "custom":  # the customer's own AI service: its model, its effort level ("": none) and the service
-        from harmonify.ai import custom
-
-        service = custom.current()
-        settings: dict[str, object] = {"ai": name, "login": login, "model": service.model,
-                                       "effort": custom.saved_effort(), "custom": service.record()}
-    else:
-        settings = {"ai": name, "login": login,
-                    "model": config.get(f"{name}_model")[0], "effort": config.get(f"{name}_effort")[0]}
-    settings |= tools_today()
+    settings: dict[str, object] = {"ai": name, "login": login} | ai.get(name).run_settings() | tools_today()
     try:
         home = config.java_home()
         if (v := java.version(home)) and (major := java.major(v)):
@@ -103,15 +94,7 @@ def current(name: str | None = None) -> dict[str, object]:
 
 def ai_words(run: dict[str, object]) -> str:
     """A run's AI as status shows it: the AI and how it is billed (ai.how.*), the model and the effort."""
-    name, login = str(run.get("ai") or "claude"), str(run.get("login") or "subscription")
-    if name == "custom":  # its words name the model and the host, and the effort level asked for
-        from harmonify.ai import custom
-
-        b = ai.of({"run": run})
-        return t("status.ai.custom", ai=t("config.value.custom"), how=b.how_words(login),
-                 effort=custom.effort_words(str(run.get("effort") or ""), b.service.reported))  # type: ignore[attr-defined]
-    words = t(f"config.value.{name}") + (", " + ai.get(name).how_words(login) if login in ai.LOGINS[1:] else "")
-    return t("status.ai", ai=words, model=run.get("model", "?"), effort=run.get("effort", "?"))
+    return ai.of({"run": run}).run_words(run, str(run.get("login") or "subscription"))
 
 
 def ai_change(recorded: dict[str, object], settings: dict[str, object]) -> dict[str, str] | None:
@@ -123,7 +106,7 @@ def ai_change(recorded: dict[str, object], settings: dict[str, object]) -> dict[
         v = run.get(k) or ""  # a key added for the same custom service, or what it reported, is no change to say
         return {x: y for x, y in v.items() if x not in ("key", "reported")} if isinstance(v, dict) else v
 
-    if (not (was.get("model") and (was.get("effort") or was.get("ai") == "custom"))
+    if (not (was.get("model") and (was.get("effort") or ai.of({"run": was}).effort_optional))
             or all(said(was, k) == said(settings, k) for k in keys)):
         return None
     return {"old": ai_words(was), "new": ai_words(settings)}
@@ -135,18 +118,9 @@ def kept_ai(m: Migration, run: dict[str, object]) -> tuple[dict[str, object], st
     kept: it is the AI tool's live one. Returns those and the refused model when it was replaced."""
     kept = {"ai": "claude"} | {k: run[k] for k in KEPT if run.get(k)}
     end = next((r for r in reversed(records.read(m)) if r.get("type") == "run-end"), {})
-    if end.get("reason") == "model-unavailable" and kept.get("model") and kept["ai"] == "custom":
-        from harmonify.ai import custom
-
-        # the same service with its model's name put right: never another address or format than it started with
-        was, now = custom.of_run(kept), custom.saved()
-        if (now.url, now.format) == (was.url, was.format) and now.model and now.model != was.model:
-            # the level chosen for the old model isn't the new one's: the one tested with it
-            return kept | {"model": now.model, "custom": now.record(), "effort": custom.saved_effort()}, was.model
-    elif end.get("reason") == "model-unavailable" and kept.get("model"):
-        new = config.get(f"{ai.of({'run': kept}).name}_model")[0]
-        if new != kept["model"]:
-            return kept | {"model": new}, str(kept["model"])
+    if (end.get("reason") == "model-unavailable" and (refused := kept.get("model"))
+            and (now := ai.of({"run": kept}).replacement(str(refused)))):
+        return kept | now, str(refused)
     return kept, None
 
 

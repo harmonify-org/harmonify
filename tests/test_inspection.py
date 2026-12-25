@@ -302,10 +302,10 @@ def test_a_check_a_usage_limit_or_a_busy_service_ended_waits_and_runs_again(monk
     m, inv, snap, _ = _pass_env(monkeypatch, WRITE_1.replace("b = json", tries + "if not n:\n    " + first.replace(
         "\n", "\n    ").rstrip() + "\nb = json", 1))
     waits = []
-    monkeypatch.setattr(agent_loop, "_wait_usage_limit", lambda m_, at, state, event="": waits.append(at))
+    monkeypatch.setattr(agent_loop, "_wait_usage_limit", lambda m_, at, state, event="", said="": waits.append((at, said)))
     monkeypatch.setattr(pause, "wait", lambda m_, cause, *a, **k: waits.append(cause))
     inspection.run(m, inv, State(m), snap)
-    assert waits == [resets if ending == "usage-limit" else "ai-busy"]
+    assert waits == [(resets, "You've hit your weekly limit") if ending == "usage-limit" else "ai-busy"]
     assert (m.work / "tries").read_text() == "2"
     rec = inspection.record_for(m, snap)
     assert rec["state"] == "done" and len(rec["reached"]) == 10

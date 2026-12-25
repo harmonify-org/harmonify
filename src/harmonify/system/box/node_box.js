@@ -3,12 +3,15 @@
 // not create, and retries the refusal forever, so any spawn with piped output never returns (measured: hvigor's
 // tools, npm). Pipes under \\.\pipe\LOCAL\ are the box's own: the child gets one end as a file descriptor, the
 // caller a stream joined to the other end; spawnSync (execSync, execFileSync) gets files in the box's temp folder.
+// A native build's cmake and ninja can't work in an AppContainer as they are: they run as copies (inBox).
 'use strict';
 if (process.platform === 'win32') {
   const cp = require('child_process'), fs = require('fs'), net = require('net'), os = require('os'), path = require('path');
-  const { PassThrough } = require('stream');
+  const { createHash } = require('crypto'), { PassThrough } = require('stream');
+  // each worker thread (hvigor builds native code in them) loads this file and counts from 0, under one process ID
+  const { threadId } = require('worker_threads');
   let n = 0;
-  const own = () => `harmonify-${process.pid}-${++n}`;
+  const own = () => `harmonify-${process.pid}-${threadId}-${++n}`;
   const piped = (s) => s === 'pipe' || s === 'overlapped';
 
   // Windows' own realpath (GetFinalPathNameByHandle: fs.realpath.native, fs.promises.realpath) turns a path on one
@@ -49,10 +52,63 @@ if (process.platform === 'win32') {
     js(p, o, (e, r) => (rootRefused(e) ? fs.realpath.native(p, o, cb) : cb(e, r)));
   }, { native: fs.realpath.native });
 
+  // A folder of `files` in the build home, which every build shares: a project's native build files name both copies,
+  // and must still find them after its migration's folder is renamed
+  const HOME = process.env.HVIGOR_USER_HOME || os.tmpdir();
+  const kept = (name, files) => {
+    const hash = createHash('sha256');
+    for (const data of Object.values(files)) hash.update(data);
+    const folder = path.join(HOME, `${name} ${hash.digest('hex').slice(0, 8)}`);
+    for (const [file, data] of Object.entries(files)) {
+      const there = path.join(folder, file), made = path.join(HOME, own());
+      if (fs.existsSync(there)) continue;
+      fs.mkdirSync(path.dirname(there), { recursive: true });
+      fs.writeFileSync(made, data);
+      const end = Date.now() + 2000;  // as files.replace waits: a virus scanner may hold a new program for a moment
+      while (!fs.existsSync(there)) {
+        try {
+          fs.renameSync(made, there);  // whole at once: another thread may start it this moment
+        } catch (e) {
+          if (Date.now() >= end) throw e;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        }
+      }
+      fs.rmSync(made, { force: true, recursive: true, maxRetries: 8, retryDelay: 50 });  // another thread's was first
+    }
+    return folder;
+  };
+  // hvigor's cmake and ninja run as copies. ninja makes a pipe whose name is in its program file: the copy's is under
+  // LOCAL\, and as long, so nothing else in the file moves
+  const PIPE = '\\\\.\\pipe\\';
+  const ninja = (program) => {
+    cmake(path.join(program, '..', 'cmake.exe'));  // the build files name it too, and `harmonify cache` may delete it
+    const data = fs.readFileSync(program), at = data.indexOf(`${PIPE}ninja_pid`);
+    if (at < 0) return program;
+    data.write('LOCAL\\nin', at + PIPE.length);
+    return path.join(kept('ninja', { 'ninja.exe': data }), 'ninja.exe');
+  };
+  // cmake writes its own path, Windows' real one, and COMSPEC into the commands ninja gives cmd, which starts no
+  // program by an unquoted path on a drive whose root the box can't read (measured). cmake quotes a path with a space,
+  // as the copy's is, and writes cmd.exe when COMSPEC is no full path. CMakeSourceDir.txt is where it looks for its
+  // modules with no share folder beside it
+  process.env.COMSPEC = 'cmd.exe';
+  const cmake = (program) => {
+    const share = path.join(program, '..', '..', 'share');
+    const modules = fs.existsSync(share) && fs.readdirSync(share).find((n) => n.startsWith('cmake-'));
+    if (!modules) return program;
+    return path.join(kept('cmake', { 'bin/cmake.exe': fs.readFileSync(program),
+      'CMakeFiles/CMakeSourceDir.txt': path.join(share, modules).replaceAll('\\', '/') }), 'bin', 'cmake.exe');
+  };
+  const inBox = (arg) => {
+    const [, option = '', program, tool] = /^(-DCMAKE_MAKE_PROGRAM=)?(.*[\\/](cmake|ninja)\.exe)$/i.exec(arg) || [];
+    return program && fs.existsSync(program) ? option + { cmake, ninja }[tool.toLowerCase()](program) : arg;
+  };
+
   // spawn, exec, execFile, fork. fork's IPC channel: none (libuv's IPC pipe can't be made either; a child that
   // sends then fails at once instead of hanging). hvigorw forks the build and only waits for its exit
   const spawn = cp.ChildProcess.prototype.spawn;
   cp.ChildProcess.prototype.spawn = function (options) {
+    options = { ...options, file: inBox(options.file), args: options.args && options.args.map(inBox) };
     let stdio = options.stdio ?? 'pipe';
     stdio = typeof stdio === 'string' ? (piped(stdio) ? ['pipe', 'pipe', 'pipe'] : stdio) : [...stdio];
     if (!Array.isArray(stdio)) return spawn.call(this, options);

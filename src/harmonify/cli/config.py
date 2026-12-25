@@ -174,8 +174,8 @@ def _set(key: str, raw: str) -> None:
     left = False
     if key == "ai":
         b = backend.get(config.SETTINGS[key].check(raw))
-        if b.name == "custom" and not b.live().ok:  # never the AI before its questions and test passed
-            raise config.ConfigError.keyed("ai.custom.unset")
+        if not b.set_up():  # never the AI before its questions and test passed
+            raise config.ConfigError.keyed(b.wording("ai.logged_out"))
         _gate(b)
     if key == "gpt_fast" and config.SETTINGS[key].check(raw) == "on":
         from harmonify.ai import codex
@@ -289,7 +289,7 @@ def _pick_model(ai: str) -> None:
 
 def _state(b: backend.Backend) -> str:
     """ready, missing (not installed), signed_out or unknown: the tool's own checks, no network."""
-    if b.name == "custom" and not b.service.ready:  # type: ignore[attr-defined]
+    if not b.set_up():
         return "unset"
     if b.program() is None:
         return "missing"
@@ -304,10 +304,8 @@ def _get_ready(b: backend.Backend) -> bool:
     when one stopped (Esc, a failed step): then nothing changed. Ctrl+C goes up, changing nothing either."""
     from harmonify.setup import ai as setup_ai
 
-    if b.name == "custom":  # its own questions, consent and test: saved only once they passed
-        from harmonify.cli import custom_flow
-
-        return custom_flow.run()
+    if (answered := b.ask_setup()) is not None:  # its own questions, consent and test: saved only once they passed
+        return answered
     login, ready = f"{b.name}_login", False
     old = config.value(login)  # the sign-in step may save the both-logins choice before a later step stops
     try:
@@ -444,9 +442,7 @@ def _keys(tab: str) -> list[str]:
     if tab == "ai":
         if (ai := config.get("ai")[0]) not in backend.AVAILABLE:
             return ["ai"]
-        if ai == "custom":
-            return ["ai", *(f"custom_{k}" for k in ("url", "format", "model", "effort", "key"))]
-        return ["ai", *(f"{ai}_{k}" for k in ("model", "effort", "login", "own_skills") + (("fast",) if ai == "gpt" else ()))]
+        return ["ai", *(f"{ai}_{k}" for k in backend.get(ai).settings)]
     apps = config.source_apps()
     hidden = ANDROID_ONLY if apps == "ios" else IOS_ONLY if apps == "android" else ()
     return [key for key, s in config.SETTINGS.items() if s.group == tab and key not in hidden]

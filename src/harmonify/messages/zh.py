@@ -1258,6 +1258,8 @@ TEXT: dict[str, str] = {
     "ai.shown.gpt": "GPT",
     # a wait's cause: a usage limit without a usable reset time; {time} harmonify's next try, "14:05" today, else a date and the time
     "pause.usage_limit_retry": "使用额度已用完 · {time} 再次尝试",
+    # a wait's cause: the AI service refused without a reset time; {said} its answer in short (like "429 Too Many Requests"), {time} harmonify's next try
+    "pause.ai_answered_retry": "{said} · {time} 再次尝试",
     # the migrate screen and harmonify status: under a usage-limit wait, what ends it
     "pause.usage_limit.then": "重置后 harmonify 会自动继续。",
     # a wait's cause: the AI service can't be reached

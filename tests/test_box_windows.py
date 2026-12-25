@@ -26,6 +26,7 @@ from harmonify_tools import ls
 
 from test_box_finder import DECOYS, NEVER, READABLE
 from test_box_finder import home as finder_home  # noqa: F401  (a fixture, by this name here)
+from test_hvigor_env import tools as harmonyos_tools  # noqa: F401  (a fixture, by this name here)
 
 HERE = Path(claude_code.__file__).parent
 AVAILABLE, POPEN, SELFCHECK = box.available, box.popen, selfcheck.run  # the real ones, before conftest stands them in
@@ -870,37 +871,67 @@ def test_a_box_cant_change_the_sign_ins_drive_letters_or_link_outside(tmp_path, 
 
 
 NODE_BOX = r"""
-const cp = require('child_process'), fs = require('fs');
+const cp = require('child_process'), fs = require('fs'), path = require('path'), { Worker } = require('worker_threads');
+const c = cp.spawn(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)']);  // runs until its input ends
 const sync = cp.execFileSync(process.execPath, ['-e', 'process.stdout.write("sync-ok")']).toString();
-const c = cp.spawn(process.execPath, ['-e', 'process.stdin.pipe(process.stdout)']);
-let piped = '';
+let piped = '', thread;
 c.stdout.on('data', (d) => piped += d);
-c.on('close', (code) => console.log(JSON.stringify({sync, piped, code, real: fs.realpathSync.native('.'),
-                                                     js: fs.realpathSync('.')})));
-c.stdin.end('async-ok');
+const run = (...a) => new Promise((done) => cp.execFile(...a, (_, out) => done(out.trim())));
+const [cmake, ninja] = ['cmake', 'ninja'].map((n) => path.join(path.dirname(process.execPath), `${n}.exe`));
+c.on('close', async (code) => console.log(JSON.stringify({sync, piped, thread, code, real: fs.realpathSync.native('.'),
+  js: fs.realpathSync('.'), ninja: await run(ninja, ['ninja.js']),
+  cmake: await run(cmake, ['cmake.js', `-DCMAKE_MAKE_PROGRAM=${ninja}`], { env: { ...process.env, NODE_OPTIONS: '' } })})));
+const answered = (a) => { thread = a; c.stdin.end('async-ok'); };
+new Worker(`require('child_process').execFile(process.execPath, ['-e', 'process.stdout.write("thread-ok")'],
+  (e, out) => require('worker_threads').parentPort.postMessage(e ? e.message : out))`, { eval: true })
+  .on('message', answered).on('error', (e) => answered(e.message));
+"""
+# what ninja does for each program it runs: makes the pipe its own program file names, or stops
+NINJA = r"""
+const exe = require('fs').readFileSync(process.execPath), name = exe.subarray(exe.lastIndexOf('\\\\.\\pipe\\'));
+require('net').createServer().on('error', (e) => { console.log(e.code); process.exit(1); })
+  .listen(name.toString(), () => { console.log('ran'); process.exit(); });
+"""
+# what cmake does: starts the ninja it is given, then has cmd run a command that names COMSPEC and cmake's real path, in
+# quotes only when that has a space
+CMAKE = r"""
+const cp = require('child_process'), own = require('fs').realpathSync.native(process.execPath);
+cp.spawnSync(process.argv[2].split('=')[1], ['ninja.js'], { stdio: 'inherit' });
+cp.spawnSync('cmd.exe', ['/C', `"cd . && ${process.env.COMSPEC} /C "${own.includes(' ') ? `"${own}"` : own} -p 1+1""`],
+  { stdio: 'inherit', windowsVerbatimArguments: true });
 """
 
 
 @pytest.mark.windows
 def test_node_in_a_box_runs_children_with_piped_output_and_keeps_its_letter(tmp_path, profile):
     """node's own pipes to a child can't be made in a box (libuv retries forever): node_box.js gives it the box's own;
-    Windows' realpath goes back onto the letter (hvigor compares the two)."""
+    a worker thread's child too while another thread's runs (hvigor builds each processor's native code in one);
+    a native build's ninja makes the pipe it names itself, started by node or by cmake, and cmd starts cmake by its real
+    path; Windows' realpath goes back onto the letter (hvigor compares the two)."""
     _need_box()
     node = shutil.which("node")
     if not node:
         pytest.skip("no node on PATH")
-    (tmp_path / "node").mkdir()
-    shutil.copy(node, tmp_path / "node" / "node.exe")  # the box reads a copy: no entry on the computer's node
+    tools = tmp_path / "node" / "bin"  # the box reads a copy: no entry on the computer's node
+    tools.mkdir(parents=True)
+    for name in ("node.exe", "cmake.exe"):
+        shutil.copy(node, tools / name)
+    (tmp_path / "node" / "share" / "cmake-3.28").mkdir(parents=True)
+    (tools / "ninja.exe").write_bytes(Path(node).read_bytes() + rb"\\.\pipe\ninja_pid%lu_sp%p")
     (tmp_path / "rw").mkdir()
+    (tmp_path / "rw" / "ninja.js").write_text(NINJA, encoding="utf-8")
+    (tmp_path / "rw" / "cmake.js").write_text(CMAKE, encoding="utf-8")
     with box.seen((tmp_path / "rw",)) as at:
         p = box.popen(box.Policy(ro=(tmp_path / "node", *box.program_paths()), rw=(tmp_path / "rw",),
-                                 cwd=at(tmp_path / "rw"), env=at.env()),
-                      [str(tmp_path / "node" / "node.exe"), "-e", NODE_BOX], stdin=subprocess.DEVNULL,
+                                 cwd=at(tmp_path / "rw"),
+                                 env=at.env() | {k: os.environ[k] for k in ("COMSPEC", "PATH")}),
+                      [str(tools / "node.exe"), "-e", NODE_BOX], stdin=subprocess.DEVNULL,
                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         out = p.communicate(timeout=120)[0].decode("utf-8", "replace")
         letter = str(at(tmp_path / "rw"))
-    assert json.loads(out.strip().splitlines()[-1]) == {"sync": "sync-ok", "piped": "async-ok", "code": 0,
-                                                       "real": letter, "js": letter}, out
+    assert json.loads(out.strip().splitlines()[-1]) == {"sync": "sync-ok", "piped": "async-ok", "thread": "thread-ok",
+                                                       "code": 0, "real": letter, "js": letter, "ninja": "ran",
+                                                       "cmake": "ran\n2"}, out
 
 
 def test_a_services_worker_runs_the_command_it_was_started_for(tmp_path):
@@ -2264,6 +2295,42 @@ def test_a_build_box_makes_new_folders_in_its_gradle_home_and_never_reads_a_hidd
                    "move-way-to-gradle": "refused", "read-hidden-in-home": "refused", "read-new-in-store": "ok",
                    "read-hidden-in-store": "refused"}, res
     assert (dist / "bin" / "gradle.bat").read_text(encoding="utf-8") == "@echo gradle"
+
+
+@pytest.mark.windows
+def test_the_warm_ups_build_writes_its_own_folders_in_the_build_box(harmonyos_tools, monkeypatch,  # noqa: F811
+                                                                   profile):
+    """The warm-up builds in a folder of its own inside the build home: its ohpm and hvigor, in the real build box,
+    write the box's home in that folder's scratch folder and the app, as a migration's build does."""
+    from harmonify.cli import migrate
+    from harmonify.system import network
+    from harmonify.toolchain import huawei, hvigor
+
+    _need_box()
+    real, out = hvigor.sh, []
+    # ohpm's first write in a fresh box: its .ohpm in the box's home; then one in the app (the build's cwd), and
+    # hvigor's guard mark in the scratch folder
+    script = ("import os; os.makedirs(os.path.join(os.environ['USERPROFILE'], '.ohpm'), exist_ok=True); "
+              "open('built', 'w').close(); mark = os.environ.get('HARMONIFY_GUARD_MARK'); "
+              "mark and open(mark, 'w').write('patched')")
+
+    def sh(argv, timeout=120, **kw):
+        r = real([sys.executable, "-I", "-c", script], timeout, **{**kw, "net": ()})  # no proxy: nothing to fetch
+        out.append((r.returncode, r.stdout))
+        return r
+
+    monkeypatch.setattr(hvigor, "sh", sh)
+    monkeypatch.setattr(network, "reachable", lambda url: True)
+    tl, b = huawei.tools(harmonyos_tools), migrate.ai_backend.get("claude")
+    # a first install, then after `harmonify cache clean` (no marker, the build home already has the box's entry)
+    for _ in range(2):
+        (hvigor.home() / huawei.MARKER).unlink(missing_ok=True)
+        try:
+            huawei.warm(tl, b)
+        except huawei.WarmFailed as e:
+            pytest.fail(f"the warm-up's build failed in its box: {e.detail} {out}")
+        assert huawei.warmed(tl, b)
+    assert [code for code, _ in out] == [0] * 4, out
 
 
 ADDED_PROBE = """import json, sys

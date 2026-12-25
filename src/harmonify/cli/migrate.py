@@ -580,15 +580,10 @@ def _switched(record: dict[str, object], ai: str | None) -> dict[str, object]:
 
 
 def _own_ai(m: Migration, record: dict[str, object]) -> ai_backend.Backend:
-    """A migration's backend. On the customer's own AI service, that service (the one it started with, its model put
-    right after "model not found" as the run will keep it) is the custom service for every check, consent and
-    question of this command, whatever the settings say now."""
-    b = ai_backend.of(record)
-    if b.name == "custom":
-        from harmonify.ai import custom
-
-        b = ai_backend.of({"run": rules.kept_ai(m, record["run"])[0]})  # type: ignore[arg-type]
-        custom.pin(b.service)  # type: ignore[attr-defined]
+    """A migration's backend, as the run will keep it (its model put right after "model not found"): its AI for every
+    check, consent and question of this command, whatever the settings say now."""
+    b = ai_backend.of({"run": rules.kept_ai(m, ai_backend.run_of(record))[0]})
+    b.pin()
     return b
 
 
@@ -1893,15 +1888,10 @@ def _earlier_profile(key: signing.Key, app_id: str, bundle: object = None) -> si
                  and (not bundle or p.bundle == bundle) and not signing.quick_check(key, p)), None)
 
 
-def _key_ok(b: ai_backend.Backend, login: ai_backend.Login) -> str:
-    """The danger question's yes as recorded for `login`: "<ai>:<kind>", with the host and model of a custom service."""
-    return f"{b.name}:{login.how}" + (f":{b.provider}:{b.service.model}" if b.name == "custom" else "")  # type: ignore[attr-defined]
-
-
 def _danger_due(b: ai_backend.Backend, recorded: object) -> bool:
     """Whether `_danger` would ask now."""
     login = b.live()
-    return login.how in ai_backend.KEY_KINDS and recorded != _key_ok(b, login)
+    return login.how in ai_backend.KEY_KINDS and recorded != b.billed_as(login)
 
 
 def _danger(b: ai_backend.Backend, recorded: object, question: str | None = None) -> str | None:
@@ -1913,27 +1903,22 @@ def _danger(b: ai_backend.Backend, recorded: object, question: str | None = None
     if not _danger_due(b, recorded):  # the one rule, which the interactive list's sort asks too
         return None
     login = b.live()
-    custom = b.name == "custom"  # the customer's own AI service: asked again for another host or model
-    ok = _key_ok(b, login)
+    ok = b.billed_as(login)
     source = t("ai.key_source.env", name=login.name) if login.source == "env" else \
         t(f"ai.key_source.{login.source or 'saved'}", tool=b.tool)
-    fix = t("ai.key_fix.custom") if custom else t("ai.key_fix.managed", tool=b.tool) if login.source == "managed" else \
+    fix = t("ai.key_fix.managed", tool=b.tool) if login.source == "managed" else \
         t("ai.key_fix.setting", key=f"{b.name}_login") if login.both else \
-        t("ai.key_fix.own", tool=b.tool, command=b.customer_login_text())
+        t(b.wording("ai.key_fix.own"), tool=b.tool, command=b.customer_login_text())
     if not terminal.is_interactive():
         raise config.ConfigError.keyed("ai.key_danger.stopped", fix=fix)
-    if custom:
-        how = b.how_words(login.how)
-        yes = terminal.confirm(t("ai.custom.danger.ask"), default=False, esc_cancels=False, details=fix,
-                               warn=[t("ai.custom.danger.warn", how=how), t("ai.custom.danger.untested"),
-                                     *([] if b.service.images else [t("ai.custom.danger.images")])],  # type: ignore[attr-defined]
-                               done=t("ai.key_danger.done"), answers=(t("ai.custom.danger.done.yes"), t("term.no")))
-    elif question is not None:
+    if question is not None:
         yes = terminal.confirm(t(question, tool=b.tool, source=source, fix=fix), default=False, esc_cancels=False)
     else:
-        yes = terminal.confirm(t("ai.key_danger.ask"), default=False, esc_cancels=False, details=fix,
-                               warn=[t("ai.key_danger.warn", tool=b.tool, source=source)],
-                               done=t("ai.key_danger.done"), answers=(t("ai.key_danger.done.yes"), t("term.no")))
+        yes = terminal.confirm(t(b.wording("ai.key_danger.ask")), default=False, esc_cancels=False, details=fix,
+                               warn=[t(b.wording("ai.key_danger.warn"), tool=b.tool, source=source,
+                                       how=b.how_words(login.how)), *b.cautions()],
+                               done=t("ai.key_danger.done"),
+                               answers=(t(b.wording("ai.key_danger.done.yes")), t("term.no")))
     if yes is not True:
         raise config.ConfigError.keyed("ai.key_danger.stopped", fix=fix)
     return ok
@@ -2010,7 +1995,7 @@ def _live(m: Migration, record: dict[str, object], sign: signing.Ready, prepare:
     login = run.get("login") if run.get("login") in ai_backend.LOGINS else b.login_kind(m)  # type: ignore[union-attr]
     if login in ai_backend.KEY_KINDS:  # the footer's billing line and the AI tool's cost estimate
         state.billing, state.tool = b.provider, b.tool
-        state.priced = b.name != "custom"  # the tool's estimate is at its maker's prices, not another service's
+        state.priced = b.priced
         state.recost()
     tool_version = b.version() or "?"  # the version doctor checked: run-start records it
     # hosts reached directly, the emulator's missing bypass list, an untrusted download server: said before the long
@@ -2454,9 +2439,8 @@ ACCOUNT_ENDS = ("logged-out", "plan-limit", "key-refused", "credit", "model-unav
 
 
 def _own(m: Migration, key: str) -> str:
-    """`key`, or its wording for a migration on the customer's own AI service where there is one (`key`.custom)."""
-    own = f"{key}.custom"
-    return own if messages.has(own) and ai_backend.of(ai_backend.record(m)).name == "custom" else key
+    """The message `key` as `m`'s AI words it."""
+    return ai_backend.of(ai_backend.record(m)).wording(key)
 
 
 def ending_params(m: Migration, reason: str, text: str) -> dict[str, object]:

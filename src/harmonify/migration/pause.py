@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from http import HTTPStatus
 
 from harmonify import messages, system
 from harmonify.messages import Key, t
@@ -24,6 +25,8 @@ from harmonify.migration.layout import Migration
 LOG = log.logger("loop")
 STEP = 60  # seconds: the longest sleep before the wall clock is read again (a computer that slept skips ahead)
 LABEL = re.compile(r"(?i)^(?:API )?Error:\s*")  # Claude Code's own "API Error:": the card says "Error:" once
+# an HTTP status in the AI tool's error: Codex's "last status: 429", Claude Code's "API Error: Request rejected (429)"
+HTTP = re.compile(r"(?:\bstatus:?\s*|\bHTTP\s*|API Error:\s*|Request rejected \()([1-5]\d\d)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -155,11 +158,24 @@ def _retry_text(params: dict, t: Callable[..., str]) -> str:
     return " · ".join(said) or t("pause.retry_silent")
 
 
+def answered(said: str) -> str:
+    """The HTTP status in what the AI tool said, by its code and name; "" without one (a plan's own limit: harmonify's
+    sentence says it in the user's language). The whole message stays in the log."""
+    if not (hit := HTTP.search(said)):
+        return ""
+    try:
+        return f"{hit[1]} {HTTPStatus(int(hit[1])).phrase}"
+    except ValueError:  # a code HTTP doesn't name
+        return hit[1]
+
+
 def cause_text(cause: str, params: object, lang: str | None = None, today: date | None = None) -> str:
     """What a pause is waiting for, in the user's language (a newer harmonify's cause: its own word)."""
     params = params if isinstance(params, dict) else {}
     t = functools.partial(messages.render, lang or messages.language())
     if cause == "usage-limit" and "retry" in params:  # no usable reset: harmonify's own next try
+        if said := answered(str(params.get("said") or "")):  # never "usage limit": a service's 429 ends so too
+            return t("pause.ai_answered_retry", said=said, time=clock(params["retry"], lang, today))
         return t("pause.usage_limit_retry", time=clock(params["retry"], lang, today))
     if cause == "usage-limit":  # by the AI's name; a pause an older harmonify saved has none
         return t("pause.usage_limit" if params.get("ai") else "pause.usage_limit_plain", ai=str(params.get("ai", "")),

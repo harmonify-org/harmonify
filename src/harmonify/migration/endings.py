@@ -66,20 +66,20 @@ def classify(stream: Path, code: int | str, end: Ended | None, reachable: Callab
     backend = backend or ClaudeCode()
     evs = events(stream, backend)
     abnormal = code != 0 or end is None or not end.ok
+    text = _last_words(evs, end)
     for ev in reversed(evs) if abnormal else ():
         if isinstance(ev, RateLimit) and ev.rejected:
-            return "usage-limit", {"resets_at": ev.resets_at}
+            return "usage-limit", {"resets_at": ev.resets_at, "text": text}
     account = [e for e in evs if isinstance(e, AccountError)]
     named = any(e.named for e in account) or any(isinstance(e, ServiceError) for e in evs)
     kinds = {e.kind for e in account if e.named or e.kind != "plan-limit" or not named}
-    text = _last_words(evs, end)
     for stop in (*STOPS, "plan-limit"):
         if stop in kinds:
             return stop, {"text": text}  # type: ignore[return-value]
     if not abnormal:
         return "normal", {}
     if usage := [e for e in account if e.kind == "usage-limit"]:
-        return "usage-limit", {"resets_at": usage[-1].resets_at}
+        return "usage-limit", {"resets_at": usage[-1].resets_at, "text": text}
     if any(isinstance(e, ServiceError) and e.busy for e in evs):
         return "ai-busy", {"text": text}  # the service is busy or down for now: waited out like the network
     return ("crash" if reachable() else "network"), {"text": text, "fix": backend.fix(text), **_gave_up(evs)}

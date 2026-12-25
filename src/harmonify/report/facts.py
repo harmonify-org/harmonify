@@ -2004,11 +2004,9 @@ def _effort_said(start: dict[str, object]) -> str:
     """A run's effort level; on the customer's own AI service also the level the service reported at setup, when it
     used another or none was asked for."""
     effort = str(start.get("effort") or "")
-    if start.get("ai") != "custom":
-        return effort
-    service = start.get("custom") if isinstance(start.get("custom"), dict) else {}
-    said = str(service.get("reported") or "")  # type: ignore[union-attr]
-    if not effort:
+    b = ai.of({"run": start})
+    said = b.reported
+    if not effort and b.effort_optional:
         return tr("default ({now})").format(now=said) if said else tr("default")
     return tr("{effort} (the service used {used})").format(effort=effort, used=said) if said not in ("", effort) else effort
 
@@ -2313,13 +2311,12 @@ def _backend(m: Migration) -> Backend:
 
 
 def _run_backend(own: Backend, run: dict | None) -> Backend:
-    """The AI a run-start names, as that run used it: Claude when it names none (as ai.of reads a record),, a custom service with its own address and model, the migration's own backend when it is that one or
-    when there is no run-start (None)."""
+    """The AI a run-start names, as that run used it: Claude when it names none (as ai.of reads a record), a custom
+    service with its own address and model, the migration's own backend when it is that one or when there is no
+    run-start (None)."""
     if run is None:
         return own
-    name = run["ai"] if isinstance(run.get("ai"), str) and run.get("ai") else "claude"
-    b = ai.of({"run": {"ai": name, "custom": run["custom"], "model": run.get("model") or ""}}) \
-        if name == "custom" and isinstance(run.get("custom"), dict) else own if name == own.name else ai.get(name)
+    b = ai.of({"run": own.recorded() | run})
     return own if (b.name, b.provider) == (own.name, own.provider) else b
 
 
@@ -2360,8 +2357,7 @@ def _backends(m: Migration) -> list[tuple[Backend, datetime | None]]:
 def own_service(m: Migration) -> tuple[str, bool] | None:
     """For a migration with rounds on the customer's own AI service: its host, and whether its model read harmonify's
     test picture (False: the customer accepted one that didn't); None when every round ran on Claude or GPT."""
-    b = next((b for b, _ in _backends(m) if b.name == "custom"), None)
-    return (b.provider, b.service.images) if b is not None else None  # type: ignore[attr-defined]
+    return next(((b.provider, b.service.images) for b, _ in _backends(m) if b.service is not None), None)
 
 
 def resources(m: Migration) -> list[tuple[str, int, int, int, int]] | None:

@@ -110,10 +110,8 @@ def ai_step(ctx: Ctx) -> Outcome:
         if i is None:
             return "stop"
         ai = MENU[i]
-        if ai == "custom":  # its own questions, consent and test; saved only once they passed
-            from harmonify.cli import custom_flow
-
-            if not custom_flow.run():  # Esc or a failed test: nothing changed, pick again
+        if (answered := backend.get(ai).ask_setup()) is not None:  # its own questions, consent and test
+            if not answered:  # Esc or a failed test: nothing changed, pick again
                 continue
             config.set_value("ai", ai)
             if sys.platform == "darwin":  # an AI round's git or python3 may open Apple's install dialog

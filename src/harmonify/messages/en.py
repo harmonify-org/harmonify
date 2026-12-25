@@ -714,6 +714,7 @@ TEXT: dict[str, str] = {
     "pause.usage_limit": "{ai} usage limit reached · Resets {time}",
     "pause.usage_limit_plain": "Usage limit reached · Resets {time}",
     "pause.usage_limit_retry": "Usage limit reached · Next try at {time}",
+    "pause.ai_answered_retry": "{said} · Next try at {time}",
     "ai.shown.claude": "Claude",
     "ai.shown.gpt": "GPT",
     "pause.usage_limit.then": "harmonify continues by itself after the reset.",

@@ -16,6 +16,7 @@ from harmonify.system import files
 
 if TYPE_CHECKING:
     from harmonify.ai import session_log
+    from harmonify.ai.custom import Service
     from harmonify.system import box
     from harmonify.migration.layout import Migration
 
@@ -233,6 +234,76 @@ class Backend(ABC):
     # Routing only, never proof of confinement: box_ready() is that
     sandboxed: bool
     login_text: str  # the tool's own login command, as customers type it
+    settings: tuple[str, ...] = ("model", "effort", "login", "own_skills")  # its `<ai>_<name>` settings, as listed
+    priced = True  # the tool's own cost estimate is at this service's prices
+    effort_optional = False  # a run may ask for no effort level: the service's own default
+    reported = ""  # the effort level the service itself named at setup
+    service: Service | None = None  # the customer's own AI service it runs on; None: the AI maker's
+
+    def for_run(self, run: dict[str, object]) -> Backend:
+        """The backend of a migration whose record holds `run`, whatever the settings say now."""
+        return self
+
+    def for_migration(self, m: Migration) -> Backend:
+        """`for_run` with the record of `m`, read only by an AI that needs it."""
+        return self
+
+    def pin(self) -> None:
+        """This backend, a continued migration's own, is its AI's for the rest of the command."""
+
+    def recorded(self) -> dict[str, object]:
+        """What a migration's `run` and each run-start keep beside its AI, login, model and effort."""
+        return {}
+
+    def run_settings(self) -> dict[str, object]:
+        """The model, the effort and what `recorded` adds, for a new migration."""
+        from harmonify import config
+
+        return {k: config.get(f"{self.name}_{k}")[0] for k in ("model", "effort")}
+
+    def replacement(self, model: str) -> dict[str, object]:
+        """What a migration's `run` takes from today's settings once the service refused its `model`; {}: nothing."""
+        from harmonify import config
+
+        new = config.get(f"{self.name}_model")[0]
+        return {"model": new} if new != model else {}
+
+    def wording(self, key: str) -> str:
+        """The message `key` as this AI words it: `<key>.<ai>` where messages/ has one."""
+        from harmonify import messages
+
+        own = f"{key}.{self.name}"
+        return own if messages.has(own) else key
+
+    def run_words(self, run: dict[str, object], login: str) -> str:
+        """A migration's `run` as status shows it: the AI and how `login` is billed, the model and the effort."""
+        from harmonify.messages import t
+
+        name = t(f"config.value.{self.name}") + (", " + self.how_words(login) if login in LOGINS[1:] else "")
+        return t("status.ai", ai=name, model=run.get("model", "?"), effort=run.get("effort", "?"))
+
+    def billed_as(self, login: Login) -> str:
+        """The danger question's yes for `login`, as recorded: another one is asked again."""
+        return f"{self.name}:{login.how}"
+
+    def cautions(self) -> list[str]:
+        """What the danger question warns of beside the bill."""
+        return []
+
+    def about(self, version: str, login: Login) -> list[tuple[Literal["ok", "warn"], str]]:
+        """Doctor's lines for a tool that is ready."""
+        from harmonify.messages import t
+
+        return [("ok", t("ai.ok", tool=self.tool, version=version, how=self.how_words(login.how, login.source, login.plan)))]
+
+    def set_up(self) -> bool:
+        """Its questions were answered: always, for an AI that is ready once its tool is signed in."""
+        return True
+
+    def ask_setup(self) -> bool | None:
+        """Asks an AI's own setup questions, install, consent and test included; whether they were answered. None:
+        it has none, and setup installs its tool and signs in."""
+        return None
 
     @property
     def consent_id(self) -> str:
@@ -667,6 +738,12 @@ def record(m: Migration) -> dict[str, object]:
         return {}
 
 
+def run_of(record: dict[str, object]) -> dict[str, object]:
+    """A migration record's `run`; {} for one without."""
+    run = record.get("run")
+    return run if isinstance(run, dict) else {}
+
+
 def numbers(version: str) -> tuple[int, ...]:
     return tuple(int(n) for n in re.findall(r"\d+", version))
 
@@ -693,13 +770,9 @@ def get(name: str) -> Backend:
 def of(record: dict[str, object]) -> Backend:
     """A migration's backend: its recorded AI (claude for one that recorded none), and for a custom
     service the one its run started with, whatever the settings say now."""
-    run = record.get("run")
-    ai = run.get("ai") if isinstance(run, dict) else None
-    if ai == "custom":
-        from harmonify.ai import custom
-
-        return custom.backend(run)  # type: ignore[arg-type]
-    return get(ai if isinstance(ai, str) and ai else "claude")
+    run = run_of(record)
+    ai = run.get("ai")
+    return get(ai if isinstance(ai, str) and ai else "claude").for_run(run)
 
 
 def every() -> list[Backend]:

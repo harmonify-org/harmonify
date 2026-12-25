@@ -167,23 +167,17 @@ def text(provider: str, which: Which) -> str:
 
     b = _backend(provider)
     claude = b.driver == "claude"
-    if which == "consent" and b.name == "custom":  # an address harmonify doesn't know: no settings or policy to name
-        keys = ["consent.sent.custom", "consent.follow_up", "consent.names.custom", "consent.provider.custom", "consent.web", "consent.rules"]
-        return "\n\n".join([t("consent.title", provider=b.provider), *(t(k, provider=b.provider, tool=b.tool)
-                                                                       for k in keys)])
     if which == "consent":
-        training, privacy = LINKS[provider]
-        own = ".claude" if claude else ".gpt"
-        keys = ["consent.sent", "consent.follow_up", f"consent.names{own}", "consent.provider", "consent.web",
+        training, privacy = LINKS.get(provider, ("", ""))  # none: an address harmonify doesn't know
+        keys = ["consent.sent", "consent.follow_up", "consent.names", "consent.provider", "consent.web",
                 *(["consent.own_skills"] if b.own_skills() else []), "consent.rules"]
         params = {"provider": b.provider, "tool": b.tool, "training_url": training, "privacy_url": privacy,
                   "which": b.own_skills_words() if b.own_skills() else ""}
-        return "\n\n".join([t("consent.title", provider=b.provider), *(t(k, **params) for k in keys)])
+        return "\n\n".join([t("consent.title", provider=b.provider), *(t(b.wording(k), **params) for k in keys)])
     paras = [t("ack.title"), t("ack.claude" if claude else "ack.gpt")]
-    if b.name == "custom":
-        paras.append(t("ack.own_tool.custom", tool=b.tool, provider=b.provider, how=b.how_words("api_key")))
-    elif (login := b.live()).how:  # signed out: the AI check says so before anything is asked
-        own = t("ack.own_tool", tool=b.tool, how=b.how_words(login.how, login.source, login.plan))
+    if (login := b.live()).how:  # signed out: the AI check says so before anything is asked
+        own = t(b.wording("ack.own_tool"), tool=b.tool, provider=b.provider,
+                how=b.how_words(login.how, login.source, login.plan))
         own += " " + t("ack.own_tool.env", tool=b.tool) if b.login_var(login.how) else ""
         own += " " + t("ack.own_tool.subscription", tool=b.tool) if login.how not in backend.KEY_KINDS else ""
         paras.append(own)
@@ -200,14 +194,11 @@ def points(provider: str, which: Which) -> list[str]:
     b = _backend(provider)
     claude = b.driver == "claude"
     p = {"provider": b.provider, "tool": b.tool}
-    own = ".custom" if b.name == "custom" else ""
     if which == "consent":
-        return [t("consent.short.intro" + own, **p), t("consent.short.keeps" + own, **p)]
+        return [t(b.wording("consent.short.intro"), **p), t(b.wording("consent.short.keeps"), **p)]
     lines = [t("ack.short.works.claude" if claude else "ack.short.works", **p)]
-    if own:
-        lines.append(t("ack.short.custom", **p))
-    elif how := b.live().how:  # signed out: no login line, as in `text`
-        lines.append(t("ack.short.key") if how in backend.KEY_KINDS
+    if how := b.live().how:  # signed out: no login line, as in `text`
+        lines.append(t(b.wording("ack.short.key"), **p) if how in backend.KEY_KINDS
                      else t("ack.short.subscription", account=ACCOUNTS.get(b.name, b.provider)))
     rights = t(("ack.short.rights.claude" if claude else "ack.short.rights.gpt") + old_windows())
     return [lines[0], *(DOT + line for line in [*lines[1:], rights, *tip(), t("ack.short.phones"),
@@ -280,14 +271,13 @@ def ask_merged(provider: str) -> bool:
 
     b = _backend(provider)
     p = {"provider": b.provider, "tool": b.tool}
-    own = ".custom" if b.name == "custom" else ""
     prefix = "consent.merged.works.gpt" if b.driver == "codex" else "consent.merged.works"
     works = t(prefix + ".key" + old_windows(), **p) if _kind(provider) in backend.KEY_KINDS else \
         t(prefix + old_windows(), account=ACCOUNTS.get(b.name, b.provider), **p)
     done, answers = _done(provider, "consent")
     if terminal.confirm(t("consent.merged.title" if _first() else "consent.merged.title.again"), default=None, esc_cancels=False, yes=t("consent.merged.agree"),
-                        warn=[t("consent.merged.sent" + own, **p), works, *tip()],
-                        note=t("consent.merged.keeps" + own, **p),
+                        warn=[t(b.wording("consent.merged.sent"), **p), works, *tip()],
+                        note=t(b.wording("consent.merged.keeps"), **p),
                         details=text(provider, "consent") + "\n\n" + text(provider, "ack"), done=done,
                         answers=answers) is not True:
         return False

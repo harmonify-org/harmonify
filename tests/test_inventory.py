@@ -362,14 +362,14 @@ def test_a_usage_limit_waits_for_its_reset_without_using_a_try(monkeypatch):
     class Reset(Exception):
         pass
 
-    def wait(m_, resets_at, state, event=""):
-        waits.append(resets_at)
+    def wait(m_, resets_at, state, event="", said=""):
+        waits.append((resets_at, said))
         raise Reset
 
     monkeypatch.setattr(agent_loop, "_wait_usage_limit", wait)
     with pytest.raises(Reset):
         inv.wait(State(m))
-    assert waits == [resets]
+    assert waits == [(resets, "You've hit your weekly limit")]
     assert _ends(m) == [("usage-limit", "retry")]
     lst = features.load(m.data)["list"]
     assert lst["maker"]["state"] == "retry" and lst["maker"].get("tries", 0) == 0
